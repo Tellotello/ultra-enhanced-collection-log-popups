@@ -97,8 +97,24 @@ public class DataTest
 		assertEquals("King Black Dragon", r.find("Dragon pickaxe", "King Black Dragon", null).getSource());
 		// Several sources and no hint: no guess.
 		assertNull(r.find("Dragon pickaxe", "Miscellaneous", null));
-		// Raid chests are conditional: no rate.
-		assertNull(r.find("Twisted bow", "Chambers of Xeric", "Chambers of Xeric"));
+		// Raid chests give a share of purples, flagged as conditional.
+		assertTrue(r.find("Twisted bow", "Chambers of Xeric", "Chambers of Xeric").isConditional());
+	}
+
+	@Test
+	public void raidEstimates()
+	{
+		// CoX: 2/60 of purples at 30,000 points (3.46% purple).
+		final RaidRates.Estimate cox = RaidRates.estimate("Ancient chest#Normal Mode", 2 / 60.0, 0, 0);
+		assertEquals(2 / 60.0 * 30_000 / 867_600, cox.getChance(), 1e-12);
+		assertTrue(cox.getNote().contains("typical"));
+		assertEquals(2 / 60.0 * 60_000 / 867_600, RaidRates.estimate("Ancient chest", 2 / 60.0, 60_000, 0).getChance(), 1e-12);
+		// ToB: team purple 1/9.1 over four players.
+		assertEquals(1 / 19.0 / 9.1 / 4, RaidRates.estimate("Monumental chest#Normal Mode", 1 / 19.0, 0, 0).getChance(), 1e-12);
+		// ToA: 20,000 points at level 300 is 20,000 / 4,500 = 4.44% purple; capped at 55%.
+		assertEquals(20_000 / 4_500.0 / 100, RaidRates.toaPurple(300, 20_000), 1e-12);
+		assertEquals(0.55, RaidRates.toaPurple(600, 2_000_000), 1e-12);
+		assertNull(RaidRates.estimate("Zulrah", 0.01, 0, 0));
 	}
 
 	@Test

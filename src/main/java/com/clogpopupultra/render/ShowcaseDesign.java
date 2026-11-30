@@ -25,38 +25,38 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * "Grand showcase": a wide stage for the middle of the screen. The item floats huge over a glowing pedestal inside a
- * turning rune circle; its name types itself in, with the kill count as the headline under it. Left: the drop (rate,
- * luck meter and curve, records). Right: the page with every slot. Bottom: trip, value, log slot and tab tiles.
+ * "Grand showcase": a stage for the middle of the screen. The item floats over a glowing pedestal inside a turning
+ * rune circle; its name types itself in, with the kill count as the headline under it. Left: the drop (rate, luck
+ * meter and curve, records). Right: the page with every slot. Bottom: trip, value, log slot and tab tiles.
  * <p>
- * Type is large on purpose: the smallest text is 20px at 100% so it stays readable when the card is scaled down.
+ * At 100% every string uses the game fonts' own sizes (16, 32 and 48 px), so text is as crisp as the game's.
  */
 public class ShowcaseDesign implements PopupDesign
 {
-	static final int W = 1200;
-	static final int H = 740;
+	static final int W = 760;
+	static final int H = 488;
 	private static final int CX = W / 2;
-	private static final int HERO_Y = 440;
-	private static final int HERO_R = 120;
-	private static final int PED_Y = 548;
+	private static final int HERO_Y = 286;
+	private static final int HERO_R = 76;
+	private static final int PED_Y = 360;
 
-	private static final int PANEL_Y = 230;
-	private static final int PANEL_H = 382;
-	private static final int PANEL_W = 340;
-	private static final int LEFT_X = 40;
-	private static final int RIGHT_X = W - 40 - PANEL_W;
-	private static final int PAD = 22;
+	private static final int PANEL_Y = 136;
+	private static final int PANEL_H = 268;
+	private static final int PANEL_W = 214;
+	private static final int LEFT_X = 24;
+	private static final int RIGHT_X = W - 24 - PANEL_W;
+	private static final int PAD = 14;
+	private static final int ROW0 = PANEL_Y + 52;
 
-	private static final int TILE_Y = 628;
-	private static final int TILE_H = 92;
-	private static final int TILE_GAP = 16;
-	private static final int TILE_W = (W - 80 - 3 * TILE_GAP) / 4;
+	private static final int TILE_Y = 414;
+	private static final int TILE_H = 58;
+	private static final int TILE_GAP = 10;
+	private static final int TILE_W = (W - 48 - 3 * TILE_GAP) / 4;
 
-	private static final int CURVE_Y = PANEL_Y + 262;
-	private static final int CURVE_H = 56;
-	private static final int SLOTS_Y = PANEL_Y + 190;
-
-	private static final float LABEL = 20f;
+	private static final int LUCK_Y = ROW0 + 60;
+	private static final int CURVE_Y = LUCK_Y + 60;
+	private static final int CURVE_H = 40;
+	private static final int SLOTS_Y = ROW0 + 84;
 
 	@Override
 	public int width(PopupModel m)
@@ -73,7 +73,7 @@ public class ShowcaseDesign implements PopupDesign
 	@Override
 	public Shape outline(PopupModel m)
 	{
-		return Gfx.chamfer(0, 0, W, H, 30);
+		return Gfx.chamfer(0, 0, W, H, 20);
 	}
 
 	@Override
@@ -103,7 +103,7 @@ public class ShowcaseDesign implements PopupDesign
 	@Override
 	public int heroScale()
 	{
-		return 6;
+		return 4;
 	}
 
 	@Override
@@ -131,33 +131,33 @@ public class ShowcaseDesign implements PopupDesign
 		g.setPaint(new GradientPaint(0, 0, Gfx.alpha(Gfx.darker(t.getSecondary(), 0.8f), bg),
 			0, H, Gfx.alpha(new Color(0x07060A), bg)));
 		g.fill(body);
-		g.setPaint(new RadialGradientPaint(new Point2D.Float(CX, HERO_Y), 440, new float[]{0f, 0.5f, 1f},
+		g.setPaint(new RadialGradientPaint(new Point2D.Float(CX, HERO_Y), 290, new float[]{0f, 0.5f, 1f},
 			new Color[]{Gfx.alpha(t.getSecondary(), 0.55f * bg), Gfx.alpha(t.getSecondary(), 0.15f * bg),
 				Gfx.alpha(t.getSecondary(), 0f)}));
 		g.fill(body);
 		Parts.noise(g, body, W, H, 23, 18);
 
-		g.setStroke(new BasicStroke(5f));
+		g.setStroke(new BasicStroke(3f));
 		g.setPaint(new GradientPaint(0, 0, Gfx.lighter(t.getPrimary(), 0.45f), 0, H, t.getSecondary()));
-		g.draw(Gfx.chamfer(2.5, 2.5, W - 5, H - 5, 29));
-		g.setStroke(new BasicStroke(1.5f));
+		g.draw(Gfx.chamfer(1.5, 1.5, W - 3, H - 3, 19));
+		g.setStroke(new BasicStroke(1f));
 		g.setColor(Gfx.alpha(t.getPrimary(), 100));
-		g.draw(Gfx.chamfer(14, 14, W - 28, H - 28, 21));
+		g.draw(Gfx.chamfer(9.5, 9.5, W - 19, H - 19, 14));
 		corners(g, t);
-		crest(g, t, CX, 5, 22);
+		crest(g, t, CX, 3, 14);
 
 		// Pedestal.
-		g.setPaint(new RadialGradientPaint(new Point2D.Float(CX, PED_Y), 180, new float[]{0f, 1f},
+		g.setPaint(new RadialGradientPaint(new Point2D.Float(CX, PED_Y), 118, new float[]{0f, 1f},
 			new Color[]{Gfx.alpha(t.getPrimary(), 110), Gfx.alpha(t.getPrimary(), 0)}));
-		g.fill(new Ellipse2D.Double(CX - 180, PED_Y - 36, 360, 72));
+		g.fill(new Ellipse2D.Double(CX - 118, PED_Y - 24, 236, 48));
 		g.setColor(new Color(0, 0, 0, 120));
-		g.fill(new Ellipse2D.Double(CX - 126, PED_Y - 17, 252, 34));
-		g.setStroke(new BasicStroke(2.5f));
+		g.fill(new Ellipse2D.Double(CX - 82, PED_Y - 11, 164, 22));
+		g.setStroke(new BasicStroke(2f));
 		g.setColor(Gfx.alpha(t.getPrimary(), 210));
-		g.draw(new Ellipse2D.Double(CX - 126, PED_Y - 17, 252, 34));
+		g.draw(new Ellipse2D.Double(CX - 82, PED_Y - 11, 164, 22));
 		g.setStroke(new BasicStroke(1f));
 		g.setColor(Gfx.alpha(t.getPrimary(), 90));
-		g.draw(new Ellipse2D.Double(CX - 154, PED_Y - 24, 308, 48));
+		g.draw(new Ellipse2D.Double(CX - 100, PED_Y - 16, 200, 32));
 
 		panel(g, s, t, LEFT_X, "THE DROP");
 		panel(g, s, t, RIGHT_X, "THE PAGE");
@@ -169,21 +169,21 @@ public class ShowcaseDesign implements PopupDesign
 
 	private static int tileX(int i)
 	{
-		return 40 + i * (TILE_W + TILE_GAP);
+		return 24 + i * (TILE_W + TILE_GAP);
 	}
 
 	private static void corners(Graphics2D g, RarityTier t)
 	{
 		g.setColor(t.getPrimary());
-		g.setStroke(new BasicStroke(2.5f));
-		final int l = 40;
-		final int i = 24;
+		g.setStroke(new BasicStroke(2f));
+		final int l = 26;
+		final int i = 16;
 		final int[][] cs = {{i, i, 1, 1}, {W - i, i, -1, 1}, {i, H - i, 1, -1}, {W - i, H - i, -1, -1}};
 		for (int[] c : cs)
 		{
-			g.draw(new Line2D.Double(c[0], c[1] + c[3] * 10, c[0], c[1] + c[3] * l));
-			g.draw(new Line2D.Double(c[0] + c[2] * 10, c[1], c[0] + c[2] * l, c[1]));
-			g.fill(Gfx.star(c[0], c[1], 7, 0.3));
+			g.draw(new Line2D.Double(c[0], c[1] + c[3] * 7, c[0], c[1] + c[3] * l));
+			g.draw(new Line2D.Double(c[0] + c[2] * 7, c[1], c[0] + c[2] * l, c[1]));
+			g.fill(Gfx.star(c[0], c[1], 5, 0.3));
 		}
 		g.setStroke(new BasicStroke(1f));
 	}
@@ -191,21 +191,19 @@ public class ShowcaseDesign implements PopupDesign
 	/** A cut gem on the frame with thin wings either side. */
 	private static void crest(Graphics2D g, RarityTier t, int cx, int cy, int r)
 	{
-		g.setPaint(new LinearGradientPaint(cx - 200, 0, cx + 200, 0, new float[]{0f, 0.5f, 1f},
+		g.setPaint(new LinearGradientPaint(cx - 140, 0, cx + 140, 0, new float[]{0f, 0.5f, 1f},
 			new Color[]{Gfx.alpha(t.getPrimary(), 0), t.getPrimary(), Gfx.alpha(t.getPrimary(), 0)},
 			MultipleGradientPaint.CycleMethod.NO_CYCLE));
-		g.fillRect(cx - 200, cy - 1, 400, 3);
+		g.fillRect(cx - 140, cy - 1, 280, 2);
 		final Path2D gem = diamond(cx, cy, r);
 		g.setColor(new Color(0x0B0A0D));
 		g.fill(gem);
 		g.setPaint(new GradientPaint(cx, cy - r, Gfx.lighter(t.getPrimary(), 0.6f), cx, cy + r, t.getSecondary()));
 		g.fill(diamond(cx, cy, r * 0.62));
 		g.setColor(Gfx.lighter(t.getPrimary(), 0.3f));
-		g.setStroke(new BasicStroke(2f));
+		g.setStroke(new BasicStroke(1.5f));
 		g.draw(gem);
 		g.setStroke(new BasicStroke(1f));
-		g.setColor(new Color(255, 255, 255, 200));
-		g.fill(new Ellipse2D.Double(cx - r * 0.25, cy - r * 0.42, r * 0.22, r * 0.22));
 	}
 
 	private static Path2D diamond(double cx, double cy, double r)
@@ -222,29 +220,29 @@ public class ShowcaseDesign implements PopupDesign
 	private static void panel(Graphics2D g, Style s, RarityTier t, int x, String title)
 	{
 		g.setColor(new Color(0, 0, 0, 125));
-		g.fill(Gfx.chamfer(x, PANEL_Y, PANEL_W, PANEL_H, 12));
+		g.fill(Gfx.chamfer(x, PANEL_Y, PANEL_W, PANEL_H, 8));
 		g.setColor(Gfx.alpha(t.getPrimary(), 80));
-		g.draw(Gfx.chamfer(x + 0.5, PANEL_Y + 0.5, PANEL_W - 1, PANEL_H - 1, 12));
-		final Font f = s.bold(24f);
+		g.draw(Gfx.chamfer(x + 0.5, PANEL_Y + 0.5, PANEL_W - 1, PANEL_H - 1, 8));
+		final Font f = s.bold(16f);
 		g.setColor(t.getPrimary());
-		g.fill(Gfx.star(x + PAD, PANEL_Y + 30, 8, 0.35));
-		Gfx.spaced(g, title, x + PAD + 16, PANEL_Y + 39, f, Gfx.lighter(t.getPrimary(), 0.55f), 3);
-		final int tw = Gfx.spacedWidth(g, title, f, 3);
-		g.setPaint(new GradientPaint(x + PAD + 28 + tw, 0, Gfx.alpha(t.getPrimary(), 160), x + PANEL_W - PAD, 0,
+		g.fill(Gfx.star(x + PAD + 2, PANEL_Y + 21, 5, 0.35));
+		Gfx.spaced(g, title, x + PAD + 12, PANEL_Y + 27, f, Gfx.lighter(t.getPrimary(), 0.55f), 2);
+		final int tw = Gfx.spacedWidth(g, title, f, 2);
+		g.setPaint(new GradientPaint(x + PAD + 20 + tw, 0, Gfx.alpha(t.getPrimary(), 160), x + PANEL_W - PAD, 0,
 			Gfx.alpha(t.getPrimary(), 0)));
-		g.fillRect(x + PAD + 28 + tw, PANEL_Y + 31, PANEL_W - 2 * PAD - 28 - tw, 2);
+		g.fillRect(x + PAD + 20 + tw, PANEL_Y + 21, PANEL_W - 2 * PAD - 20 - tw, 1);
 	}
 
 	private static void tile(Graphics2D g, RarityTier t, int x)
 	{
 		g.setColor(new Color(0, 0, 0, 125));
-		g.fill(Gfx.chamfer(x, TILE_Y, TILE_W, TILE_H, 10));
+		g.fill(Gfx.chamfer(x, TILE_Y, TILE_W, TILE_H, 7));
 		g.setColor(Gfx.alpha(t.getPrimary(), 70));
-		g.draw(Gfx.chamfer(x + 0.5, TILE_Y + 0.5, TILE_W - 1, TILE_H - 1, 10));
+		g.draw(Gfx.chamfer(x + 0.5, TILE_Y + 0.5, TILE_W - 1, TILE_H - 1, 7));
 		g.setPaint(new LinearGradientPaint(x, 0, x + TILE_W, 0, new float[]{0f, 0.5f, 1f},
 			new Color[]{Gfx.alpha(t.getPrimary(), 0), t.getPrimary(), Gfx.alpha(t.getPrimary(), 0)},
 			MultipleGradientPaint.CycleMethod.NO_CYCLE));
-		g.fillRect(x + 10, TILE_Y, TILE_W - 20, 3);
+		g.fillRect(x + 8, TILE_Y, TILE_W - 16, 2);
 	}
 
 	// ---------------------------------------------------------------- content
@@ -256,8 +254,8 @@ public class ShowcaseDesign implements PopupDesign
 		final float r = clamp(reveal);
 		final float count = ease(clamp((r - 0.15f) / 0.75f));
 
-		Gfx.caption(g, m.isPreview() ? "PREVIEW - NEW COLLECTION LOG SLOT" : "NEW COLLECTION LOG SLOT", CX, 66,
-			s.bold(24f), Gfx.OSRS_ORANGE, 4, 600);
+		Gfx.caption(g, m.isPreview() ? "PREVIEW - NEW COLLECTION LOG SLOT" : "NEW COLLECTION LOG SLOT", CX, 36,
+			s.bold(16f), Gfx.OSRS_ORANGE, 2, 330);
 		corner(g, m, s);
 		title(g, m, s, clamp(r / 0.55f));
 		ribbon(g, s, t, alpha(r, 0.25f, 0.5f));
@@ -269,21 +267,21 @@ public class ShowcaseDesign implements PopupDesign
 
 		final Graphics2D b = (Graphics2D) g.create();
 		Gfx.composite(b, alpha(r, 0.6f, 0.9f));
-		Parts.badgesCentered(b, s, m, CX, 584);
+		Parts.badgesCentered(b, s, m, CX, 382);
 		b.dispose();
 	}
 
 	/** Name and world top left, date and time top right, like a trophy plate. */
 	private static void corner(Graphics2D g, PopupModel m, Style s)
 	{
-		final Font f = s.bold(LABEL);
+		final Font f = s.bold(16f);
 		final String left = (m.getPlayerName() != null ? m.getPlayerName() : "")
-			+ (m.getWorld() > 0 ? (m.getPlayerName() != null ? "  -  " : "") + "W" + m.getWorld() : "");
+			+ (m.getWorld() > 0 ? (m.getPlayerName() != null ? " - " : "") + "W" + m.getWorld() : "");
 		if (!left.isEmpty())
 		{
-			Gfx.text(g, Gfx.fitText(g, left, f, 300), 52, 66, f, Gfx.TEXT_DIM);
+			Gfx.text(g, Gfx.fitText(g, left, f, 170), 32, 36, f, Gfx.TEXT_DIM);
 		}
-		Gfx.textRight(g, Gfx.date(m.getTimestampMillis()) + "  " + Gfx.time(m.getTimestampMillis()), W - 52, 66, f,
+		Gfx.textRight(g, Gfx.date(m.getTimestampMillis()) + " " + Gfx.time(m.getTimestampMillis()), W - 32, 36, f,
 			Gfx.TEXT_DIM);
 	}
 
@@ -291,12 +289,12 @@ public class ShowcaseDesign implements PopupDesign
 	private static void title(Graphics2D g, PopupModel m, Style s, float r)
 	{
 		final RarityTier t = m.getTier();
-		final int maxW = W - 300;
-		final Font f = Gfx.fit(g, m.getItemName(), s.getBold(), new float[]{72f, 64f, 56f, 48f, 40f}, maxW);
+		final int maxW = W - 200;
+		final Font f = Gfx.fit(g, m.getItemName(), s.getBold(), new float[]{48f, 40f, 32f}, maxW);
 		final String name = Gfx.fitText(g, m.getItemName(), f, maxW);
 		final FontMetrics fm = g.getFontMetrics(f);
 		final int x0 = CX - fm.stringWidth(name) / 2;
-		final int base = 146;
+		final int base = 86;
 		final LinearGradientPaint metal = metal(t, base, fm.getAscent());
 		final int n = name.length();
 		for (int i = 0; i < n; i++)
@@ -309,21 +307,21 @@ public class ShowcaseDesign implements PopupDesign
 			final Graphics2D cg = (Graphics2D) g.create();
 			Gfx.composite(cg, a);
 			Gfx.crisp(cg, name.substring(i, i + 1), x0 + fm.stringWidth(name.substring(0, i)),
-				base - Math.round((1 - a) * 12), f, metal, true, true);
+				base - Math.round((1 - a) * 8), f, metal, true, true);
 			cg.dispose();
 		}
 		final float ra = clamp(r * 1.5f - 0.5f);
 		if (ra > 0)
 		{
-			final int gap = fm.stringWidth(name) / 2 + 26;
-			final int len = Math.round(100 * ra);
+			final int gap = fm.stringWidth(name) / 2 + 18;
+			final int len = Math.round(70 * ra);
 			for (int side = -1; side <= 1; side += 2)
 			{
 				final int sx = CX + side * gap;
 				g.setPaint(new GradientPaint(sx, 0, t.getPrimary(), sx + side * len, 0, Gfx.alpha(t.getPrimary(), 0)));
-				g.fillRect(Math.min(sx, sx + side * len), base - 24, len, 3);
+				g.fillRect(Math.min(sx, sx + side * len), base - 16, len, 2);
 				g.setColor(Gfx.lighter(t.getPrimary(), 0.4f));
-				g.fill(Gfx.star(sx, base - 23, 7, 0.3));
+				g.fill(Gfx.star(sx, base - 15, 5, 0.3));
 			}
 		}
 	}
@@ -345,33 +343,32 @@ public class ShowcaseDesign implements PopupDesign
 		final Graphics2D rg = (Graphics2D) g.create();
 		Gfx.composite(rg, a);
 		final String label = t.getLabel().toUpperCase();
-		final Font f = s.bold(24f);
-		final int w = Gfx.spacedWidth(rg, label, f, 4) + 80;
+		final Font f = s.bold(16f);
+		final int w = Gfx.spacedWidth(rg, label, f, 3) + 56;
 		final int x = CX - w / 2;
-		final int y = 164;
-		final int h = 36;
+		final int y = 98;
+		final int h = 24;
 		for (int side = -1; side <= 1; side += 2)
 		{
 			final Path2D tail = new Path2D.Double();
-			final int tx = side < 0 ? x - 8 : x + w + 8;
-			tail.moveTo(tx, y + 7);
-			tail.lineTo(tx + side * 42, y + 7);
-			tail.lineTo(tx + side * 30, y + 7 + h / 2.0);
-			tail.lineTo(tx + side * 42, y + 7 + h);
-			tail.lineTo(tx, y + 7 + h);
+			final int tx = side < 0 ? x - 6 : x + w + 6;
+			tail.moveTo(tx, y + 5);
+			tail.lineTo(tx + side * 28, y + 5);
+			tail.lineTo(tx + side * 20, y + 5 + h / 2.0);
+			tail.lineTo(tx + side * 28, y + 5 + h);
+			tail.lineTo(tx, y + 5 + h);
 			tail.closePath();
 			rg.setColor(Gfx.darker(t.getSecondary(), 0.35f));
 			rg.fill(tail);
 			rg.setColor(Gfx.alpha(t.getPrimary(), 170));
 			rg.draw(tail);
 		}
-		final Shape band = Gfx.chamfer(x, y, w, h, 8);
+		final Shape band = Gfx.chamfer(x, y, w, h, 5);
 		rg.setPaint(new GradientPaint(0, y, Gfx.lighter(t.getSecondary(), 0.15f), 0, y + h, Gfx.darker(t.getSecondary(), 0.3f)));
 		rg.fill(band);
 		rg.setColor(Gfx.lighter(t.getPrimary(), 0.3f));
-		rg.setStroke(new BasicStroke(1.5f));
 		rg.draw(band);
-		Gfx.spacedCentered(rg, label, CX, y + 27, f, Color.WHITE, 4);
+		Gfx.spacedCentered(rg, label, CX, y + 18, f, Color.WHITE, 3);
 		rg.dispose();
 	}
 
@@ -387,15 +384,15 @@ public class ShowcaseDesign implements PopupDesign
 		if (m.hasKillCount())
 		{
 			final String label = (m.getKillCountLabel() == null ? "KILL COUNT" : m.getKillCountLabel()).toUpperCase();
-			Gfx.caption(hg, label, CX, 238, s.bold(24f), Gfx.TEXT_LIGHT, 3, 440);
-			final Font f = s.bold(64f);
+			Gfx.caption(hg, label, CX, 146, s.bold(16f), Gfx.TEXT_LIGHT, 2, PANEL_W + 60);
+			final Font f = s.bold(48f);
 			final String n = Gfx.number(Math.max(1, Math.round(m.getKillCount() * c)));
 			final FontMetrics fm = hg.getFontMetrics(f);
-			Gfx.crisp(hg, n, CX - fm.stringWidth(n) / 2f, 298, f, metal(m.getTier(), 298, fm.getAscent()), true, true);
+			Gfx.crisp(hg, n, CX - fm.stringWidth(n) / 2f, 190, f, metal(m.getTier(), 190, fm.getAscent()), true, true);
 		}
 		else
 		{
-			Gfx.caption(hg, Parts.sourceLine(m).toUpperCase(), CX, 250, s.bold(24f), Gfx.TEXT_LIGHT, 3, 440);
+			Gfx.caption(hg, Parts.sourceLine(m).toUpperCase(), CX, 160, s.bold(16f), Gfx.TEXT_LIGHT, 2, PANEL_W + 60);
 		}
 		hg.dispose();
 	}
@@ -404,42 +401,43 @@ public class ShowcaseDesign implements PopupDesign
 	{
 		final int x = LEFT_X + PAD;
 		final int w = PANEL_W - 2 * PAD;
-		final Font label = s.bold(LABEL);
-		int y = PANEL_Y + 84;
-		Gfx.text(g, "DROP RATE", x, y, label, Gfx.TEXT_DIM);
+		final Font label = s.bold(16f);
+		Gfx.text(g, "DROP RATE", x, ROW0, label, Gfx.TEXT_DIM);
 		if (!m.hasDropChance())
 		{
-			Gfx.text(g, "No fixed rate", x, y + 44, s.bold(40f), Gfx.TEXT_LIGHT);
-			int ly = y + 84;
-			for (String l : Gfx.wrap(g, "Raids, rewards and minigames have no single per-kill rate.", label, w, 3))
+			Gfx.text(g, "No fixed rate", x, ROW0 + 34, Gfx.fit(g, "No fixed rate", s.getBold(), new float[]{32f, 24f}, w),
+				Gfx.TEXT_LIGHT);
+			int ly = ROW0 + 60;
+			for (String l : Gfx.wrap(g, "Rewards, shops and minigames have no per-kill rate.", label, w, 3))
 			{
 				Gfx.text(g, l, x, ly, label, Gfx.TEXT_DIM);
-				ly += 26;
+				ly += 18;
 			}
 			footer(g, m, s, x, w);
 			return;
 		}
-		if (m.getDropSource() != null)
+		final int lw = g.getFontMetrics(label).stringWidth("DROP RATE") + 10;
+		final String src = m.isRateEstimated() ? "estimate" : m.getDropSource();
+		if (src != null)
 		{
-			final int lw = g.getFontMetrics(label).stringWidth("DROP RATE") + 16;
-			Gfx.textRight(g, Gfx.fitText(g, m.getDropSource(), label, w - lw), x + w, y, label, Gfx.TEXT_DIM);
+			Gfx.textRight(g, Gfx.fitText(g, src, label, w - lw), x + w, ROW0, label,
+				m.isRateEstimated() ? new Color(0xFFD54A) : Gfx.TEXT_DIM);
 		}
-		Gfx.text(g, LuckMath.formatRate(m.getDropChance()), x, y + 48, Gfx.fit(g, LuckMath.formatRate(m.getDropChance()),
-			s.getBold(), new float[]{48f, 40f, 32f}, w), Color.WHITE);
-		y += 92;
+		final String rate = (m.isRateEstimated() ? "~" : "") + LuckMath.formatRate(m.getDropChance());
+		Gfx.text(g, rate, x, ROW0 + 34, Gfx.fit(g, rate, s.getBold(), new float[]{32f, 24f, 16f}, w), Color.WHITE);
 		if (!m.hasKillCount())
 		{
-			Gfx.text(g, "No kill count seen.", x, y, label, Gfx.TEXT_DIM);
+			Gfx.text(g, "No kill count seen.", x, LUCK_Y, label, Gfx.TEXT_DIM);
 			footer(g, m, s, x, w);
 			return;
 		}
 		final Color lc = Parts.luckColor(m);
-		Gfx.text(g, "LUCK", x, y, label, Gfx.TEXT_DIM);
+		Gfx.text(g, "LUCK", x, LUCK_Y, label, Gfx.TEXT_DIM);
 		final String verdict = LuckMath.verdict(m.getDropChance(), m.getKillCount());
-		Gfx.textRight(g, verdict, x + w, y + 4, Gfx.fit(g, verdict, s.getBold(), new float[]{32f, 24f}, w - 70), lc);
+		Gfx.textRight(g, verdict, x + w, LUCK_Y, label, lc);
 		final PopupModel slid = m.toBuilder().killCount(Math.max(1, Math.round(m.getKillCount() * c))).build();
-		Parts.luckBar(g, s, slid, x, y + 16, w, 16);
-		Gfx.text(g, Gfx.fitText(g, Parts.luckSentence(m), label, w), x, y + 72, label, Gfx.TEXT_LIGHT);
+		Parts.luckBar(g, s, slid, x, LUCK_Y + 9, w, 12);
+		Gfx.text(g, Gfx.fitText(g, Parts.luckSentence(m), label, w), x, LUCK_Y + 50, label, Gfx.TEXT_LIGHT);
 		curve(g, m, x, CURVE_Y, w, CURVE_H, c);
 		footer(g, m, s, x, w);
 	}
@@ -447,7 +445,7 @@ public class ShowcaseDesign implements PopupDesign
 	/** Expected kill count, dry streak and record, at the bottom of the drop panel. */
 	private static void footer(Graphics2D g, PopupModel m, Style s, int x, int w)
 	{
-		final Font f = s.bold(LABEL);
+		final Font f = s.bold(16f);
 		final List<String[]> lines = new ArrayList<>();
 		if (m.hasDropChance() && m.hasKillCount())
 		{
@@ -468,7 +466,7 @@ public class ShowcaseDesign implements PopupDesign
 		{
 			lines.add(new String[]{"Rarest: " + m.getRecordName(), "dim"});
 		}
-		int y = PANEL_Y + PANEL_H - 18 - (lines.size() - 1) * 26;
+		int y = PANEL_Y + PANEL_H - 12 - (lines.size() - 1) * 19;
 		for (String[] l : lines)
 		{
 			final Color c;
@@ -487,7 +485,7 @@ public class ShowcaseDesign implements PopupDesign
 					c = Gfx.TEXT_DIM;
 			}
 			Gfx.text(g, Gfx.fitText(g, l[0], f, w), x, y, f, c);
-			y += 26;
+			y += 19;
 		}
 	}
 
@@ -500,7 +498,7 @@ public class ShowcaseDesign implements PopupDesign
 		final Path2D area = new Path2D.Double();
 		final Path2D line = new Path2D.Double();
 		area.moveTo(x, y + h);
-		final int steps = 60;
+		final int steps = 50;
 		final int drawn = Math.round(steps * c);
 		double lx = x;
 		for (int i = 0; i <= drawn; i++)
@@ -524,7 +522,7 @@ public class ShowcaseDesign implements PopupDesign
 		g.setPaint(new GradientPaint(0, y, Gfx.alpha(m.getTier().getPrimary(), 130), 0, y + h,
 			Gfx.alpha(m.getTier().getPrimary(), 10)));
 		g.fill(area);
-		g.setStroke(new BasicStroke(2f));
+		g.setStroke(new BasicStroke(1.5f));
 		g.setColor(Gfx.lighter(m.getTier().getPrimary(), 0.35f));
 		g.draw(line);
 		g.setStroke(new BasicStroke(1f));
@@ -535,11 +533,9 @@ public class ShowcaseDesign implements PopupDesign
 			g.setColor(new Color(255, 255, 255, 140));
 			g.draw(new Line2D.Double(kx, y, kx, y + h));
 			g.setColor(Parts.luckColor(m));
-			g.fill(new Ellipse2D.Double(kx - 6, ky - 6, 12, 12));
+			g.fill(new Ellipse2D.Double(kx - 4, ky - 4, 8, 8));
 			g.setColor(Color.WHITE);
-			g.setStroke(new BasicStroke(2f));
-			g.draw(new Ellipse2D.Double(kx - 6, ky - 6, 12, 12));
-			g.setStroke(new BasicStroke(1f));
+			g.draw(new Ellipse2D.Double(kx - 4, ky - 4, 8, 8));
 		}
 	}
 
@@ -552,28 +548,25 @@ public class ShowcaseDesign implements PopupDesign
 	{
 		final int x = RIGHT_X + PAD;
 		final int w = PANEL_W - 2 * PAD;
-		final Font label = s.bold(LABEL);
-		int y = PANEL_Y + 84;
+		final Font label = s.bold(16f);
 		if (m.getTabName() != null)
 		{
-			Gfx.text(g, m.getTabName().toUpperCase(), x, y, label, Gfx.TEXT_DIM);
+			Gfx.text(g, m.getTabName().toUpperCase(), x, ROW0, label, Gfx.TEXT_DIM);
 		}
-		y += 40;
 		final String name = m.getPageName() == null ? "Unknown page" : m.getPageName();
-		final Font nf = Gfx.fit(g, name, s.getBold(), new float[]{32f, 24f}, w);
-		Gfx.text(g, Gfx.fitText(g, name, nf, w), x, y, nf, Gfx.OSRS_ORANGE);
-		y += 36;
+		final Font nf = Gfx.fit(g, name, s.getBold(), new float[]{32f, 24f, 16f}, w);
+		Gfx.text(g, Gfx.fitText(g, name, nf, w), x, ROW0 + 30, nf, Gfx.OSRS_ORANGE);
 		if (m.getPageTotal() > 0)
 		{
 			final boolean known = m.hasPageProgress();
 			final double before = known ? (m.getPageObtained() - 1) / (double) m.getPageTotal() : 0;
 			final double after = known ? m.getPageObtained() / (double) m.getPageTotal() : 0;
-			Gfx.text(g, "OBTAINED", x, y, label, Gfx.TEXT_DIM);
+			Gfx.text(g, "OBTAINED", x, ROW0 + 56, label, Gfx.TEXT_DIM);
 			final Color oc = !known ? Color.WHITE
 				: m.getPageObtained() >= m.getPageTotal() ? Gfx.OSRS_GREEN : Gfx.OSRS_YELLOW;
 			Gfx.textRight(g, known ? m.getPageObtained() + " / " + m.getPageTotal() : "? / " + m.getPageTotal(), x + w,
-				y + 2, s.bold(24f), oc);
-			Parts.bar(g, x, y + 10, w, 10, before + (after - before) * c,
+				ROW0 + 56, label, oc);
+			Parts.bar(g, x, ROW0 + 63, w, 8, before + (after - before) * c,
 				m.isPageComplete() ? Parts.LUCKY : m.getTier().getPrimary());
 		}
 		slots(g, m, s, c);
@@ -596,14 +589,14 @@ public class ShowcaseDesign implements PopupDesign
 		{
 			return gr;
 		}
-		final int x = RIGHT_X + PAD - 4;
-		final int w = PANEL_W - 2 * PAD + 8;
+		final int x = RIGHT_X + PAD - 6;
+		final int w = PANEL_W - 2 * PAD + 12;
 		final int y = SLOTS_Y;
-		final int h = PANEL_Y + PANEL_H - 14 - y;
+		final int h = PANEL_Y + PANEL_H - 6 - y;
 		// Biggest cells that fit every slot: 2x icons for small pages, then 1x at shrinking spacing.
-		final int[][] sizes = {{80, 72, 2}, {60, 54, 1}, {50, 45, 1}, {44, 40, 1}};
-		int cw = 44;
-		int ch = 40;
+		final int[][] sizes = {{76, 66, 2}, {50, 44, 1}, {40, 38, 1}, {40, 34, 1}};
+		int cw = 40;
+		int ch = 34;
 		for (int[] sz : sizes)
 		{
 			if ((w / sz[0]) * (h / sz[1]) >= list.size())
@@ -645,16 +638,16 @@ public class ShowcaseDesign implements PopupDesign
 			final Rectangle r = gr.cells.get(i);
 			final boolean isNew = slot.getItemId() == m.getItemId();
 			g.setColor(new Color(255, 255, 255, 12));
-			g.fill(Gfx.round(r.x + 2, r.y + 2, r.width - 4, r.height - 4, 5));
+			g.fill(Gfx.round(r.x + 1, r.y + 1, r.width - 2, r.height - 2, 4));
 			if (isNew)
 			{
 				g.setPaint(new RadialGradientPaint(new Point2D.Float((float) r.getCenterX(), (float) r.getCenterY()),
 					r.width * 0.8f, new float[]{0f, 1f}, new Color[]{Gfx.alpha(m.getTier().getPrimary(), 0.75f * c),
 					Gfx.alpha(m.getTier().getPrimary(), 0f)}));
-				g.fillRect(r.x - 10, r.y - 10, r.width + 20, r.height + 20);
-				g.setStroke(new BasicStroke(2f));
+				g.fillRect(r.x - 8, r.y - 8, r.width + 16, r.height + 16);
+				g.setStroke(new BasicStroke(1.5f));
 				g.setColor(Gfx.alpha(Gfx.lighter(m.getTier().getPrimary(), 0.4f), c));
-				g.draw(Gfx.round(r.x + 2, r.y + 2, r.width - 4, r.height - 4, 5));
+				g.draw(Gfx.round(r.x + 1, r.y + 1, r.width - 2, r.height - 2, 4));
 				g.setStroke(new BasicStroke(1f));
 			}
 			if (slot.getIcon() != null)
@@ -675,8 +668,8 @@ public class ShowcaseDesign implements PopupDesign
 		}
 		if (gr.more != null)
 		{
-			Gfx.textCentered(g, "+" + (list.size() - gr.shown), (int) gr.more.getCenterX(), (int) gr.more.getCenterY() + 8,
-				s.bold(24f), Gfx.TEXT_DIM);
+			Gfx.textCentered(g, "+" + (list.size() - gr.shown), (int) gr.more.getCenterX(), (int) gr.more.getCenterY() + 6,
+				s.bold(16f), Gfx.TEXT_DIM);
 		}
 	}
 
@@ -685,7 +678,7 @@ public class ShowcaseDesign implements PopupDesign
 		final RarityTier t = m.getTier();
 		if (m.hasSession())
 		{
-			tileText(g, s, 0, "THIS TRIP - " + duration(m.getSessionMinutes()),
+			tileText(g, s, 0, "TRIP - " + duration(m.getSessionMinutes()),
 				Gfx.number(Math.round(m.getSessionKills() * c)) + " kills", Color.WHITE);
 		}
 		else
@@ -705,9 +698,9 @@ public class ShowcaseDesign implements PopupDesign
 		{
 			final int next = Math.min(m.getLogTotal(), (m.getLogObtained() / 100 + 1) * 100);
 			final String label = m.getLogObtained() >= m.getLogTotal() ? "LOG COMPLETE"
-				: "LOG SLOT - " + (next - m.getLogObtained()) + " TO " + Gfx.number(next);
+				: "LOG - " + (next - m.getLogObtained()) + " TO " + Gfx.number(next);
 			tileText(g, s, 2, label, "#" + Gfx.number(Math.round(m.getLogObtained() * (0.9 + 0.1 * c))), Color.WHITE);
-			Parts.bar(g, tileX(2) + 20, TILE_Y + TILE_H - 16, TILE_W - 40, 6,
+			Parts.bar(g, tileX(2) + 14, TILE_Y + TILE_H - 9, TILE_W - 28, 4,
 				m.getLogObtained() / (double) m.getLogTotal() * c, t.getPrimary());
 		}
 		else
@@ -718,8 +711,8 @@ public class ShowcaseDesign implements PopupDesign
 		{
 			tileText(g, s, 3, m.getTabName().toUpperCase() + " - "
 					+ Gfx.percent(100.0 * m.getTabObtained() / m.getTabTotal()),
-				m.getTabObtained() + " / " + m.getTabTotal(), Color.WHITE);
-			Parts.bar(g, tileX(3) + 20, TILE_Y + TILE_H - 16, TILE_W - 40, 6,
+				m.getTabObtained() + "/" + m.getTabTotal(), Color.WHITE);
+			Parts.bar(g, tileX(3) + 14, TILE_Y + TILE_H - 9, TILE_W - 28, 4,
 				m.getTabObtained() / (double) m.getTabTotal() * c, new Color(0xC9A227));
 		}
 		else
@@ -740,9 +733,9 @@ public class ShowcaseDesign implements PopupDesign
 	private static void tileText(Graphics2D g, Style s, int i, String label, String value, Color c)
 	{
 		final int x = tileX(i);
-		Gfx.caption(g, label, x + TILE_W / 2, TILE_Y + 32, s.bold(LABEL), Gfx.TEXT_DIM, 2, TILE_W - 24);
-		final Font vf = Gfx.fit(g, value, s.getBold(), new float[]{40f, 32f, 24f}, TILE_W - 24);
-		Gfx.textCentered(g, Gfx.fitText(g, value, vf, TILE_W - 24), x + TILE_W / 2, TILE_Y + 70, vf, c);
+		Gfx.caption(g, label, x + TILE_W / 2, TILE_Y + 19, s.bold(16f), Gfx.TEXT_DIM, 1, TILE_W - 16);
+		final Font vf = Gfx.fit(g, value, s.getBold(), new float[]{32f, 24f, 16f}, TILE_W - 16);
+		Gfx.textCentered(g, Gfx.fitText(g, value, vf, TILE_W - 16), x + TILE_W / 2, TILE_Y + 46, vf, c);
 	}
 
 	// ---------------------------------------------------------------- hover
@@ -770,6 +763,10 @@ public class ShowcaseDesign implements PopupDesign
 				out.add(new Hotspot(gr.more, fx -> rest));
 			}
 		}
+		if (m.hasDropChance())
+		{
+			out.add(new Hotspot(new Rectangle(LEFT_X + PAD, ROW0 - 14, PANEL_W - 2 * PAD, 54), fx -> rateLines(m)));
+		}
 		if (m.hasDropChance() && m.hasKillCount())
 		{
 			final double maxK = curveMax(m);
@@ -779,7 +776,7 @@ public class ShowcaseDesign implements PopupDesign
 				return Arrays.asList("By kill " + Gfx.number(k) + ":",
 					Gfx.percent(100 * LuckMath.chanceWithin(m.getDropChance(), k)) + " of players have it");
 			}));
-			out.add(new Hotspot(new Rectangle(LEFT_X + PAD, PANEL_Y + 160, PANEL_W - 2 * PAD, 90), fx -> Arrays.asList(
+			out.add(new Hotspot(new Rectangle(LEFT_X + PAD, LUCK_Y - 14, PANEL_W - 2 * PAD, 70), fx -> Arrays.asList(
 				Parts.luckSentence(m), Parts.ratesSentence(m),
 				"Expected around kill " + Gfx.number(Math.round(1 / m.getDropChance())),
 				"Half of players have it by kill " + Gfx.number(Math.round(Math.log(0.5) / Math.log1p(-m.getDropChance()))))));
@@ -803,6 +800,22 @@ public class ShowcaseDesign implements PopupDesign
 		}
 		out.add(new Hotspot(new Rectangle(CX - HERO_R, HERO_Y - HERO_R, HERO_R * 2, HERO_R * 2), fx -> heroLines(m)));
 		return out;
+	}
+
+	static List<String> rateLines(PopupModel m)
+	{
+		final List<String> l = new ArrayList<>();
+		l.add((m.isRateEstimated() ? "About " : "") + LuckMath.formatRate(m.getDropChance())
+			+ (m.isRateEstimated() ? " per raid (estimate)" : " per kill"));
+		if (m.getRateNote() != null)
+		{
+			l.add(m.getRateNote());
+		}
+		if (m.getDropSource() != null)
+		{
+			l.add("Source: " + m.getDropSource());
+		}
+		return l;
 	}
 
 	static List<String> slotLines(PopupModel m, PopupModel.PageSlot slot)
@@ -832,7 +845,8 @@ public class ShowcaseDesign implements PopupDesign
 	{
 		final List<String> lines = new ArrayList<>();
 		lines.add(m.getItemName());
-		lines.add(m.getTier().getLabel() + (m.hasDropChance() ? ", " + LuckMath.formatRate(m.getDropChance()) : ""));
+		lines.add(m.getTier().getLabel() + (m.hasDropChance() ? ", " + (m.isRateEstimated() ? "~" : "")
+			+ LuckMath.formatRate(m.getDropChance()) : ""));
 		if (m.getPageName() != null)
 		{
 			lines.add(Parts.sourceLine(m));

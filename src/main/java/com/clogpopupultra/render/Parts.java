@@ -79,17 +79,17 @@ final class Parts
 		}
 	}
 
-	/** A pill with a label, e.g. "PET" or "PAGE COMPLETE", 28 high. Returns its width. */
+	/** A pill with a label, e.g. "PAGE COMPLETE", 22 high. Returns its width. */
 	static int chip(Graphics2D g, Style s, int x, int y, String label, Color c)
 	{
-		final Font f = s.bold(20f);
-		final int w = Gfx.spacedWidth(g, label, f, 2) + 24;
+		final Font f = s.bold(16f);
+		final int w = Gfx.spacedWidth(g, label, f, 1) + 18;
 		g.setColor(Gfx.alpha(Gfx.darker(c, 0.65f), 230));
-		g.fill(Gfx.round(x, y, w, 28, 14));
+		g.fill(Gfx.round(x, y, w, 22, 11));
 		g.setColor(c);
-		g.setStroke(new BasicStroke(1.5f));
-		g.draw(Gfx.round(x + 0.75, y + 0.75, w - 1.5, 26.5, 13.25));
-		Gfx.spaced(g, label, x + 12, y + 21, f, Gfx.lighter(c, 0.45f), 2);
+		g.setStroke(new BasicStroke(1f));
+		g.draw(Gfx.round(x + 0.5, y + 0.5, w - 1, 21, 10.5));
+		Gfx.spaced(g, label, x + 9, y + 16, f, Gfx.lighter(c, 0.45f), 1);
 		return w;
 	}
 
@@ -141,11 +141,11 @@ final class Parts
 		{
 			return;
 		}
-		final Font f = s.bold(20f);
+		final Font f = s.bold(16f);
 		int total = -10;
 		for (String[] x : b)
 		{
-			total += Gfx.spacedWidth(g, x[0], f, 2) + 24 + 10;
+			total += Gfx.spacedWidth(g, x[0], f, 1) + 18 + 10;
 		}
 		int x = cx - total / 2;
 		for (String[] it : b)

@@ -10,6 +10,7 @@ import com.clogpopupultra.render.ShowcaseDesign;
 import com.clogpopupultra.render.Style;
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.ArrayDeque;
@@ -202,16 +203,20 @@ public class PopupOverlay extends Overlay
 		return null;
 	}
 
-	/** Dims the game and slides black bars in from the top and bottom, like a cutscene. */
+	/** Lightly dims the game and fades the top and bottom edges darker, like a cutscene vignette. */
 	private void cinematic(Graphics2D g, int w, int h, float life)
 	{
 		final float ease = 1 - (float) Math.pow(1 - life, 3);
-		g.setColor(new Color(0, 0, 0, Math.round(110 * ease)));
+		g.setColor(new Color(0, 0, 0, Math.round(55 * ease)));
 		g.fillRect(0, 0, w, h);
-		final int bar = Math.round(h * 0.085f * ease);
-		g.setColor(new Color(0, 0, 0, Math.round(235 * ease)));
-		g.fillRect(0, 0, w, bar);
-		g.fillRect(0, h - bar, w, bar);
+		final int band = Math.round(h * 0.16f);
+		final Color edge = new Color(0, 0, 0, Math.round(120 * ease));
+		final Color clear = new Color(0, 0, 0, 0);
+		g.setPaint(new GradientPaint(0, 0, edge, 0, band, clear));
+		g.fillRect(0, 0, w, band);
+		g.setPaint(new GradientPaint(0, h - band, clear, 0, h, edge));
+		g.fillRect(0, h - band, w, band);
+		g.setPaint(null);
 	}
 
 	private void hover(PopupModel m)
@@ -246,16 +251,8 @@ public class PopupOverlay extends Overlay
 		sceneCanvasH = ch;
 		final PopupDesign design = design(config.design());
 		final float fit = Math.min(cw / (float) design.width(m), ch / (float) design.height(m));
-		float scale;
-		if (config.sizeMode() == ClogPopupUltraConfig.SizeMode.FIT_SCREEN)
-		{
-			scale = fit * config.screenShare() / 100f;
-		}
-		else
-		{
-			// No cap beyond the game window itself.
-			scale = Math.min(config.scale() / 100f, fit);
-		}
+		// No cap beyond the game window itself (a little margin so the frame and glow stay on screen).
+		float scale = config.fillScreen() ? fit * 0.96f : Math.min(config.scale() / 100f, fit * 0.96f);
 		scale = Math.max(0.2f, scale);
 		final Style style = Style.builder()
 			.bold(FontManager.getRunescapeBoldFont())

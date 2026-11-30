@@ -13,10 +13,11 @@ A huge, detailed, animated popup for every new collection log slot.
 - **Personal records**: celebrates your rarest slot ever.
 - **Rarity tiers** (Common, Uncommon, Rare, Very rare, Legendary, Pet) by drop rate, value or both, with every
   threshold editable. Each tier has its own colours, glow, light rays, sparkles and sound.
-- **Flair**: cinematic letterbox and screen dim for big drops, confetti for completed pages and pets.
+- **Flair**: a soft cinematic vignette for the biggest drops, confetti for completed pages and pets.
 - **Hover** the popup to pause it and read details about slots and the luck curve. It never takes clicks: everything
   under it stays clickable.
-- **Size**: any scale up to your whole game window, or "fit screen" to take a share of it.
+- **Size**: 100% uses the game's own font sizes, so text is as sharp as the game's. Scale it up freely (no cap but
+  your game window), or turn on **Fill screen**.
 
 Use **Show a preview** in the settings to see any tier without waiting for a drop.
 
@@ -30,8 +31,10 @@ Use **Show a preview** in the settings to see any tier without waiting for a dro
   it sees each time you open the log (open it and click Search once to see everything), plus every new slot it
   detects. Without that, page slots are shown without "obtained" shading.
 - Drop rates come from a table bundled with the plugin, generated from the
-  [Old School RuneScape Wiki](https://oldschool.runescape.wiki/) drop tables (CC BY-NC-SA 3.0). Raid uniques have no
-  fixed per-raid rate, so they show none.
+  [Old School RuneScape Wiki](https://oldschool.runescape.wiki/) drop tables (CC BY-NC-SA 3.0).
+- Raid uniques show an estimated chance per raid (marked "~" and "estimate"): the wiki's share of purples times your
+  chance of a purple. Chambers of Xeric uses your own points; Theatre of Blood assumes a four-player team; Tombs of
+  Amascut uses your raid level and about 20,000 points. Hover the rate to see how it was worked out.
 - Nothing is sent over the network.
 
 ### Other plugins
@@ -42,15 +45,6 @@ Discord loot loggers, and the core Screenshot plugin keep working as before.
 
 ## Credits
 
-Sounds from [freesound.org](https://freesound.org), converted to mono 22 kHz:
-
-| Sound | Author | Licence |
-|---|---|---|
-| [Completed.wav](https://freesound.org/people/Kenneth_Cooney/sounds/609336/) | Kenneth_Cooney | CC0 |
-| [Collected Item](https://freesound.org/people/PearceWilsonKing/sounds/238855/) | PearceWilsonKing | CC0 |
-| [Magical thing.wav](https://freesound.org/people/jobro/sounds/198808/) | jobro | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| [Short Brass Fanfare 2.wav](https://freesound.org/people/_MC5_/sounds/524848/) | _MC5_ | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [piglevelwin2.mp3](https://freesound.org/people/Tuudurt/sounds/275104/) | Tuudurt | CC0 |
-
-The sound choices follow [Collection Log Popup Enhanced](https://github.com/TimHeessels/collection-log-popup-enhanced)
-by SnakeSteak, which inspired this plugin.
+The tier sounds (harp, bells, sparkles and the fanfare) are synthesized for this plugin; the generator is in
+`src/test/java/com/clogpopupultra/sound/SoundSynth.java`. The alternative jingles are from Kenney's
+[Music Jingles](https://kenney.nl/assets/music-jingles) (CC0).

@@ -25,8 +25,8 @@ import lombok.extern.slf4j.Slf4j;
 public class DropRates
 {
 	/**
-	 * Raid chests list their uniques as a share of the unique roll, which depends on points and team size, so a single
-	 * per-raid chance would mislead. They are treated as having no fixed rate.
+	 * Raid chests list their uniques as a share of the unique (purple) roll; the chance of a purple depends on points,
+	 * raid level and team size, so {@link RaidRates} turns the share into a per-raid estimate.
 	 */
 	private static final Pattern CONDITIONAL = Pattern.compile(
 		"^(ancient chest|monumental chest|chest \\(tombs of amascut\\)|chest \\(theatre of blood\\)|tombs of amascut|theatre of blood|chambers of xeric).*");
@@ -36,6 +36,12 @@ public class DropRates
 	{
 		String source;
 		double chance;
+
+		/** A raid chest rate: the share of uniques (purples), not a per-raid chance. */
+		public boolean isConditional()
+		{
+			return CONDITIONAL.matcher(norm(source)).matches();
+		}
 	}
 
 	private final Map<String, List<Rate>> byName;
@@ -86,7 +92,7 @@ public class DropRates
 	 * @param itemName the item's name
 	 * @param page     its collection log page, e.g. "Callisto and Artio"; may be null
 	 * @param killedNpc the source of the last kill count message, e.g. "Callisto"; may be null
-	 * @return the rate, or null if the item has no rate, only conditional ones, or several that can't be told apart
+	 * @return the rate (a raid chest share if that is all there is), or null if none, or several that can't be told apart
 	 */
 	public Rate find(String itemName, String page, String killedNpc)
 	{
@@ -98,14 +104,23 @@ public class DropRates
 		final List<Rate> rates = new ArrayList<>();
 		for (Rate r : all)
 		{
-			if (!CONDITIONAL.matcher(norm(r.getSource())).matches())
+			if (!r.isConditional())
 			{
 				rates.add(r);
 			}
 		}
 		if (rates.isEmpty())
 		{
-			return null;
+			// Only raid chest shares: prefer normal mode (the variant without a mode, or "#Normal").
+			Rate pick = null;
+			for (Rate r : all)
+			{
+				if (pick == null || !r.getSource().contains("#") || r.getSource().toLowerCase(Locale.ROOT).contains("#normal"))
+				{
+					pick = r;
+				}
+			}
+			return pick;
 		}
 		// The last thing killed is the strongest hint: "Callisto" picks Callisto out of Callisto and Artio.
 		final Rate byKill = best(rates, killedNpc);

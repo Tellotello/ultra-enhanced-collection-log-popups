@@ -4,6 +4,7 @@ import com.clogpopupultra.data.ClogIndex;
 import com.clogpopupultra.data.DropRates;
 import com.clogpopupultra.data.KillCounts;
 import com.clogpopupultra.data.ProfileStore;
+import com.clogpopupultra.data.RaidRates;
 import com.clogpopupultra.data.TierRules;
 import com.clogpopupultra.model.PopupModel;
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ import net.runelite.api.Client;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.Player;
 import net.runelite.api.gameval.VarPlayerID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.game.ItemManager;
 
 /**
@@ -107,7 +109,7 @@ public class PopupFactory
 				continue;
 			}
 			final ClogIndex.Page page = index.bestPage(id, null);
-			final DropRates.Rate rate = rates.find(index.name(id), page == null ? null : page.getName(), null);
+			final RaidRates.Estimate rate = effective(rates.find(index.name(id), page == null ? null : page.getName(), null));
 			final RarityTier tier = tierFor(pet, rate == null ? Double.NaN : rate.getChance(), price(id)[0]);
 			if (want == null || tier == want)
 			{
@@ -124,7 +126,7 @@ public class PopupFactory
 	public PopupModel forItemPreview(int itemId)
 	{
 		final ClogIndex.Page page = index.bestPage(itemId, null);
-		final DropRates.Rate rate = rates.find(index.name(itemId), page == null ? null : page.getName(), null);
+		final RaidRates.Estimate rate = effective(rates.find(index.name(itemId), page == null ? null : page.getName(), null));
 		final int kc = rate == null ? -1
 			: Math.max(1, (int) Math.round(-Math.log(ThreadLocalRandom.current().nextDouble()) / rate.getChance()));
 		return build(itemId, index.name(itemId), System.currentTimeMillis(), true, kc);
@@ -150,7 +152,8 @@ public class PopupFactory
 
 		final DropRates.Rate rate = rates == null ? null
 			: rates.find(name, pageName, kc != null ? kc.getName() : lastSource);
-		final double chance = rate == null ? Double.NaN : rate.getChance();
+		final RaidRates.Estimate eff = effective(rate);
+		final double chance = eff == null ? Double.NaN : eff.getChance();
 		final long[] price = price(itemId);
 		final RarityTier tier = tierFor(pet, chance, price[0]);
 
@@ -174,7 +177,7 @@ public class PopupFactory
 					pageKnown = true;
 				}
 				final String slotName = index.name(id);
-				final DropRates.Rate r = rates == null ? null : rates.find(slotName, pageName, null);
+				final RaidRates.Estimate r = rates == null ? null : effective(rates.find(slotName, pageName, null));
 				slots.add(new PopupModel.PageSlot(id, slotName, got, itemManager.getImage(id), r == null ? Double.NaN : r.getChance()));
 			}
 		}
@@ -238,7 +241,9 @@ public class PopupFactory
 			.sessionMinutes(sessionMinutes)
 			.killsSinceLastSlot(sinceLast)
 			.dropChance(chance)
-			.dropSource(rate == null ? null : rate.getSource().replaceAll("#.*", ""))
+			.dropSource(rate == null ? null : rate.isConditional() ? pageName : rate.getSource().replaceAll("#.*", ""))
+			.rateEstimated(rate != null && rate.isConditional())
+			.rateNote(eff == null ? null : eff.getNote())
 			.value(price[0])
 			.valueIsAlch(price[1] == 1)
 			.pet(pet)
@@ -252,6 +257,21 @@ public class PopupFactory
 			.timestampMillis(now)
 			.preview(preview)
 			.build();
+	}
+
+	/** A table rate as a per-kill chance; raid chest shares become a per-raid estimate. Null if none. */
+	private RaidRates.Estimate effective(DropRates.Rate r)
+	{
+		if (r == null)
+		{
+			return null;
+		}
+		if (!r.isConditional())
+		{
+			return new RaidRates.Estimate(r.getChance(), null);
+		}
+		return RaidRates.estimate(r.getSource(), r.getChance(), client.getVarpValue(VarPlayerID.RAIDS_PLAYERSCORE),
+			client.getVarbitValue(VarbitID.TOA_CLIENT_RAID_LEVEL));
 	}
 
 	/** What a count is called for a page: "Hard clues", "Chambers of Xeric completions", "Zulrah kills". */

@@ -55,6 +55,10 @@ public class PopupModel
 	double dropChance;
 	/** Where the rate is from, e.g. "Zulrah". */
 	String dropSource;
+	/** The rate is a best-effort estimate (raids), not a fixed table rate. */
+	boolean rateEstimated;
+	/** How the rate was worked out, for the tooltip, e.g. "2/60 of purples at 31,200 points". */
+	String rateNote;
 
 	/** Grand Exchange price, else high alchemy value; 0 if neither. */
 	long value;

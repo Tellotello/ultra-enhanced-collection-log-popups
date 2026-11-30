@@ -43,31 +43,22 @@ public interface ClogPopupUltraConfig extends Config
 		return Design.SHOWCASE;
 	}
 
-	@ConfigItem(keyName = "sizeMode", name = "Size mode",
-		description = "Scale: a fixed percentage of the design's size. Fit screen: a share of your game window.",
-		position = 2, section = lookSection)
-	default SizeMode sizeMode()
-	{
-		return SizeMode.FIT_SCREEN;
-	}
-
-	@Range(min = 20, max = 1000)
+	@Range(min = 50, max = 1000)
 	@Units(Units.PERCENT)
-	@ConfigItem(keyName = "scale", name = "Scale", description = "Size when Size mode is Scale. No upper cap besides your screen.",
+	@ConfigItem(keyName = "scale", name = "Scale",
+		description = "Popup size. 100% uses the game's own font sizes (sharpest); 200% doubles them. Capped only by your game window.",
 		position = 3, section = lookSection)
 	default int scale()
 	{
 		return 100;
 	}
 
-	@Range(min = 20, max = 100)
-	@Units(Units.PERCENT)
-	@ConfigItem(keyName = "screenShare", name = "Screen share",
-		description = "When Size mode is Fit screen: how much of the game window the popup may fill. 100 fills it.",
+	@ConfigItem(keyName = "fillScreen", name = "Fill screen",
+		description = "Make the popup as big as your game window allows. Overrides Scale.",
 		position = 4, section = lookSection)
-	default int screenShare()
+	default boolean fillScreen()
 	{
-		return 85;
+		return false;
 	}
 
 	@ConfigItem(keyName = "anchor", name = "Position", description = "Where on screen the popup sits. Auto: the banner at the top, the showcase in the middle.", position = 5,
@@ -156,10 +147,10 @@ public interface ClogPopupUltraConfig extends Config
 	}
 
 	@ConfigItem(keyName = "cinematicFrom", name = "Cinematic from",
-		description = "From this tier up, the screen dims and letterbox bars slide in", position = 1, section = flairSection)
+		description = "From this tier up, the game dims slightly and the screen edges fade darker while the popup shows", position = 1, section = flairSection)
 	default TierThreshold cinematicFrom()
 	{
-		return TierThreshold.VERY_RARE;
+		return TierThreshold.LEGENDARY;
 	}
 
 	@ConfigItem(keyName = "confetti", name = "Confetti", description = "Confetti when a page is completed or a pet arrives",
@@ -256,26 +247,26 @@ public interface ClogPopupUltraConfig extends Config
 	@ConfigItem(keyName = "soundCommon", name = "Common", description = "Sound for Common", position = 2, section = soundSection)
 	default Sound soundCommon()
 	{
-		return Sound.COMPLETED;
+		return Sound.HARP_CHIME;
 	}
 
 	@ConfigItem(keyName = "soundUncommon", name = "Uncommon", description = "Sound for Uncommon", position = 3, section = soundSection)
 	default Sound soundUncommon()
 	{
-		return Sound.COLLECTED;
+		return Sound.HARP_AND_BELL;
 	}
 
 	@ConfigItem(keyName = "soundRare", name = "Rare", description = "Sound for Rare", position = 4, section = soundSection)
 	default Sound soundRare()
 	{
-		return Sound.MAGICAL;
+		return Sound.HARP_ARPEGGIO;
 	}
 
 	@ConfigItem(keyName = "soundVeryRare", name = "Very rare", description = "Sound for Very rare", position = 5,
 		section = soundSection)
 	default Sound soundVeryRare()
 	{
-		return Sound.FANFARE;
+		return Sound.GLISSANDO;
 	}
 
 	@ConfigItem(keyName = "soundLegendary", name = "Legendary", description = "Sound for Legendary", position = 6,
@@ -288,7 +279,7 @@ public interface ClogPopupUltraConfig extends Config
 	@ConfigItem(keyName = "soundPet", name = "Pet", description = "Sound for pets", position = 7, section = soundSection)
 	default Sound soundPet()
 	{
-		return Sound.LEVEL_WIN;
+		return Sound.MUSIC_BOX;
 	}
 
 	// ------------------------------------------------------------------ enums
@@ -301,25 +292,6 @@ public interface ClogPopupUltraConfig extends Config
 		private final String label;
 
 		Design(String label)
-		{
-			this.label = label;
-		}
-
-		@Override
-		public String toString()
-		{
-			return label;
-		}
-	}
-
-	enum SizeMode
-	{
-		SCALE("Scale"),
-		FIT_SCREEN("Fit screen");
-
-		private final String label;
-
-		SizeMode(String label)
 		{
 			this.label = label;
 		}
