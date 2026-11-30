@@ -1,0 +1,304 @@
+package com.clogpopupultra;
+
+import com.clogpopupultra.data.ClogIndex;
+import com.clogpopupultra.data.DropRates;
+import com.clogpopupultra.data.KillCounts;
+import com.clogpopupultra.data.ProfileStore;
+import com.clogpopupultra.data.TierRules;
+import com.clogpopupultra.model.PopupModel;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
+import javax.inject.Inject;
+import javax.inject.Singleton;
+import lombok.Setter;
+import net.runelite.api.Client;
+import net.runelite.api.ItemComposition;
+import net.runelite.api.Player;
+import net.runelite.api.gameval.VarPlayerID;
+import net.runelite.client.game.ItemManager;
+
+/**
+ * Gathers everything a popup shows from the client and the plugin's own memory. Runs on the client thread.
+ */
+@Singleton
+public class PopupFactory
+{
+	/** A kill count line older than this is not tied to a drop. */
+	private static final long KC_MAX_AGE = 60_000;
+
+	private final Client client;
+	private final ItemManager itemManager;
+	private final ClogPopupUltraConfig config;
+	private final KillCounts killCounts;
+	private final ProfileStore store;
+
+	@Setter
+	private ClogIndex index;
+	@Setter
+	private DropRates rates;
+
+	@Inject
+	PopupFactory(Client client, ItemManager itemManager, ClogPopupUltraConfig config, KillCounts killCounts, ProfileStore store)
+	{
+		this.client = client;
+		this.itemManager = itemManager;
+		this.config = config;
+		this.killCounts = killCounts;
+		this.store = store;
+	}
+
+	public ClogIndex getIndex()
+	{
+		return index;
+	}
+
+	/** Log item id for a chat/notification name, or -1. */
+	public int resolve(String name)
+	{
+		if (index == null)
+		{
+			return -1;
+		}
+		final List<Integer> ids = index.idsForName(name);
+		return ids.isEmpty() ? -1 : ids.get(0);
+	}
+
+	/**
+	 * Builds a popup for a real unlock and updates the plugin's memory (obtained set, records, last slot per page).
+	 */
+	public PopupModel forUnlock(int itemId, String chatName)
+	{
+		final long now = System.currentTimeMillis();
+		final PopupModel m = build(itemId, chatName, now, false, -1);
+		if (index != null && index.contains(itemId))
+		{
+			store.addObtained(Collections.singletonList(itemId));
+		}
+		if (m.getPageName() != null && m.hasKillCount())
+		{
+			store.setLastSlotKc(m.getPageName(), m.getKillCount());
+		}
+		if (m.isNewRecord())
+		{
+			store.setRarest(new ProfileStore.Record(m.getItemName(), m.getDropChance(), now));
+		}
+		return m;
+	}
+
+	/** A sample popup for the preview option: a random log item of the wanted tier, nothing remembered. */
+	public PopupModel forPreview(RarityTier want)
+	{
+		if (index == null)
+		{
+			return null;
+		}
+		final List<Integer> ids = new ArrayList<>(index.allItems());
+		Collections.shuffle(ids);
+		final long now = System.currentTimeMillis();
+		for (int id : ids)
+		{
+			final boolean pet = index.isPet(id);
+			if (want != null && (want == RarityTier.PET) != pet)
+			{
+				continue;
+			}
+			final ClogIndex.Page page = index.bestPage(id, null);
+			final DropRates.Rate rate = rates.find(index.name(id), page == null ? null : page.getName(), null);
+			final RarityTier tier = tierFor(pet, rate == null ? Double.NaN : rate.getChance(), price(id)[0]);
+			if (want == null || tier == want)
+			{
+				// A plausible kill count around the drop rate, so the luck parts have something to show.
+				final int kc = rate == null ? -1
+					: Math.max(1, (int) Math.round(-Math.log(ThreadLocalRandom.current().nextDouble()) / rate.getChance()));
+				return build(id, index.name(id), now, true, kc);
+			}
+		}
+		return null;
+	}
+
+	/** A preview of one specific log item (dev command). */
+	public PopupModel forItemPreview(int itemId)
+	{
+		final ClogIndex.Page page = index.bestPage(itemId, null);
+		final DropRates.Rate rate = rates.find(index.name(itemId), page == null ? null : page.getName(), null);
+		final int kc = rate == null ? -1
+			: Math.max(1, (int) Math.round(-Math.log(ThreadLocalRandom.current().nextDouble()) / rate.getChance()));
+		return build(itemId, index.name(itemId), System.currentTimeMillis(), true, kc);
+	}
+
+	private PopupModel build(int itemId, String chatName, long now, boolean preview, int fakeKc)
+	{
+		final String name = index != null && index.name(itemId) != null ? index.name(itemId) : chatName;
+		final KillCounts.Count last = killCounts.getLast();
+		final String lastSource = last != null && now - last.getMillis() <= KC_MAX_AGE ? last.getName() : null;
+		final ClogIndex.Page page = index == null ? null : index.bestPage(itemId, lastSource);
+		final String pageName = page == null ? null : page.getName();
+		final boolean pet = index != null && index.isPet(itemId);
+
+		// Kill count: the chat line for this page, else for the last thing killed if it matches.
+		final KillCounts.Count kc = preview ? null : killCounts.forPage(pageName, now, KC_MAX_AGE);
+		final int killCount = preview ? fakeKc : kc != null ? kc.getCount() : -1;
+		String kcLabel = kc != null ? kc.getLabel() : null;
+		if (kcLabel == null && pageName != null && killCount >= 0)
+		{
+			kcLabel = pageName + " kills";
+		}
+
+		final DropRates.Rate rate = rates == null ? null
+			: rates.find(name, pageName, kc != null ? kc.getName() : lastSource);
+		final double chance = rate == null ? Double.NaN : rate.getChance();
+		final long[] price = price(itemId);
+		final RarityTier tier = tierFor(pet, chance, price[0]);
+
+		// Page slots and progress, from what the plugin has learned so far.
+		final Set<Integer> obtained = store.obtained();
+		final List<PopupModel.PageSlot> slots = new ArrayList<>();
+		int have = 0;
+		boolean pageKnown = false;
+		if (page != null)
+		{
+			for (int id : page.getItems())
+			{
+				final boolean isNew = id == itemId;
+				final boolean got = isNew || obtained.contains(id);
+				if (got)
+				{
+					have++;
+				}
+				if (!isNew && obtained.contains(id))
+				{
+					pageKnown = true;
+				}
+				final String slotName = index.name(id);
+				final DropRates.Rate r = rates == null ? null : rates.find(slotName, pageName, null);
+				slots.add(new PopupModel.PageSlot(id, slotName, got, itemManager.getImage(id), r == null ? Double.NaN : r.getChance()));
+			}
+		}
+		final int pageTotal = page == null ? 0 : page.getItems().size();
+		final boolean haveSync = store.isSynced();
+		final int pageObtained = pageKnown || haveSync ? have : -1;
+
+		// Personal record: lowest drop chance yet.
+		boolean newRecord = false;
+		String recordName = null;
+		double recordChance = Double.NaN;
+		if (config.showRecords() && !Double.isNaN(chance))
+		{
+			final ProfileStore.Record r = store.rarest();
+			if (r != null)
+			{
+				recordName = r.getName();
+				recordChance = r.getChance();
+			}
+			newRecord = !preview && (r == null || chance < r.getChance()) && !name.equalsIgnoreCase(recordName == null ? "" : recordName);
+		}
+
+		// Trip and dry streak.
+		int sessionKills = -1;
+		int sessionMinutes = 0;
+		int sinceLast = -1;
+		if (config.showSession() && !preview && pageName != null && killCount >= 0)
+		{
+			final KillCounts.Session s = killCounts.session(kc != null ? kc.getPage() : pageName);
+			if (s != null)
+			{
+				sessionKills = killCount - s.getFirstCount() + 1;
+				sessionMinutes = (int) ((now - s.getFirstMillis()) / 60_000);
+			}
+			final int lastSlot = store.lastSlotKc(pageName);
+			if (lastSlot >= 0 && lastSlot <= killCount)
+			{
+				sinceLast = killCount - lastSlot;
+			}
+		}
+
+		final int[] tab = tabCounts(page == null ? null : page.getTab());
+		final Player me = client.getLocalPlayer();
+		return PopupModel.builder()
+			.itemId(itemId)
+			.itemName(name)
+			.icon(itemManager.getImage(itemId))
+			.tier(tier)
+			.tabName(page == null ? null : page.getTab())
+			.pageName(pageName)
+			.pageSlots(slots)
+			.pageObtained(pageObtained)
+			.pageTotal(pageTotal)
+			.logObtained(varp(VarPlayerID.COLLECTION_COUNT))
+			.logTotal(varp(VarPlayerID.COLLECTION_COUNT_MAX))
+			.tabObtained(tab[0])
+			.tabTotal(tab[1])
+			.killCount(killCount)
+			.killCountLabel(kcLabel)
+			.sessionKills(sessionKills)
+			.sessionMinutes(sessionMinutes)
+			.killsSinceLastSlot(sinceLast)
+			.dropChance(chance)
+			.dropSource(rate == null ? null : rate.getSource().replaceAll("#.*", ""))
+			.value(price[0])
+			.valueIsAlch(price[1] == 1)
+			.pet(pet)
+			.firstOnPage(pageObtained == 1)
+			.pageComplete(pageObtained >= 0 && pageObtained == pageTotal && pageTotal > 0)
+			.newRecord(newRecord)
+			.recordName(recordName)
+			.recordChance(recordChance)
+			.playerName(config.showSignature() && me != null ? me.getName() : null)
+			.world(config.showSignature() ? client.getWorld() : -1)
+			.timestampMillis(now)
+			.preview(preview)
+			.build();
+	}
+
+	RarityTier tierFor(boolean pet, double chance, long value)
+	{
+		return TierRules.tier(config.rarityBasis(), pet, chance, value,
+			new int[]{config.rateUncommon(), config.rateRare(), config.rateVeryRare(), config.rateLegendary()},
+			new long[]{config.valueUncommon(), config.valueRare(), config.valueVeryRare(), config.valueLegendary()});
+	}
+
+	/** {value, 1 if it is the high alchemy value}. */
+	private long[] price(int itemId)
+	{
+		final long ge = itemManager.getItemPrice(itemId);
+		if (ge > 0)
+		{
+			return new long[]{ge, 0};
+		}
+		final ItemComposition c = itemManager.getItemComposition(itemId);
+		return new long[]{Math.max(0, c.getHaPrice()), 1};
+	}
+
+	private int varp(int id)
+	{
+		final int v = client.getVarpValue(id);
+		return v > 0 ? v : -1;
+	}
+
+	private int[] tabCounts(String tab)
+	{
+		if (tab == null)
+		{
+			return new int[]{-1, -1};
+		}
+		switch (tab.toLowerCase(Locale.ROOT))
+		{
+			case "bosses":
+				return new int[]{varp(VarPlayerID.COLLECTION_COUNT_BOSSES), varp(VarPlayerID.COLLECTION_COUNT_BOSSES_MAX)};
+			case "raids":
+				return new int[]{varp(VarPlayerID.COLLECTION_COUNT_RAIDS), varp(VarPlayerID.COLLECTION_COUNT_RAIDS_MAX)};
+			case "clues":
+				return new int[]{varp(VarPlayerID.COLLECTION_COUNT_CLUES), varp(VarPlayerID.COLLECTION_COUNT_CLUES_MAX)};
+			case "minigames":
+				return new int[]{varp(VarPlayerID.COLLECTION_COUNT_MINIGAMES), varp(VarPlayerID.COLLECTION_COUNT_MINIGAMES_MAX)};
+			case "other":
+				return new int[]{varp(VarPlayerID.COLLECTION_COUNT_OTHER), varp(VarPlayerID.COLLECTION_COUNT_OTHER_MAX)};
+			default:
+				return new int[]{-1, -1};
+		}
+	}
+}

@@ -1,0 +1,188 @@
+package com.clogpopupultra.data;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.IntFunction;
+import lombok.Value;
+import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.Client;
+import net.runelite.api.EnumComposition;
+import net.runelite.api.StructComposition;
+
+/**
+ * The whole collection log read from the game cache: tabs, pages and the items on each page. Nothing is bundled, so
+ * new content shows up the day it ships. Built once on the client thread.
+ * <p>
+ * Structure (as used by WikiSync and others): enum 2102 lists the tab structs; a tab struct's param 682 is its name
+ * and 683 an enum of page structs; a page struct's param 689 is its name and 690 an enum of item ids.
+ */
+@Slf4j
+public class ClogIndex
+{
+	static final int TABS_ENUM = 2102;
+	static final int PARAM_TAB_NAME = 682;
+	static final int PARAM_TAB_PAGES = 683;
+	static final int PARAM_PAGE_NAME = 689;
+	static final int PARAM_PAGE_ITEMS = 690;
+	static final String PETS_PAGE = "all pets";
+
+	@Value
+	public static class Page
+	{
+		int structId;
+		String tab;
+		String name;
+		List<Integer> items;
+	}
+
+	private final List<Page> pages;
+	private final Map<Integer, List<Page>> pagesByItem = new HashMap<>();
+	private final Map<String, List<Integer>> idsByName = new HashMap<>();
+	private final Map<Integer, String> nameById = new HashMap<>();
+
+	public ClogIndex(List<Page> pages, IntFunction<String> itemName)
+	{
+		this.pages = Collections.unmodifiableList(pages);
+		for (Page p : pages)
+		{
+			for (int id : p.getItems())
+			{
+				pagesByItem.computeIfAbsent(id, k -> new ArrayList<>()).add(p);
+				if (!nameById.containsKey(id))
+				{
+					final String name = itemName.apply(id);
+					if (name != null)
+					{
+						nameById.put(id, name);
+						idsByName.computeIfAbsent(norm(name), k -> new ArrayList<>()).add(id);
+					}
+				}
+			}
+		}
+	}
+
+	/** Reads the index from the cache. Must run on the client thread. */
+	public static ClogIndex load(Client client, IntFunction<String> itemName)
+	{
+		final List<Page> pages = new ArrayList<>();
+		final EnumComposition tabs = client.getEnum(TABS_ENUM);
+		for (int tabStructId : tabs.getIntVals())
+		{
+			final StructComposition tab = client.getStructComposition(tabStructId);
+			final String tabName = tab.getStringValue(PARAM_TAB_NAME);
+			for (int pageStructId : client.getEnum(tab.getIntValue(PARAM_TAB_PAGES)).getIntVals())
+			{
+				final StructComposition page = client.getStructComposition(pageStructId);
+				final List<Integer> items = new ArrayList<>();
+				for (int id : client.getEnum(page.getIntValue(PARAM_PAGE_ITEMS)).getIntVals())
+				{
+					items.add(id);
+				}
+				pages.add(new Page(pageStructId, tabName, page.getStringValue(PARAM_PAGE_NAME), items));
+			}
+		}
+		final ClogIndex index = new ClogIndex(pages, itemName);
+		log.debug("Collection log index: {} pages, {} items", pages.size(), index.itemCount());
+		return index;
+	}
+
+	public List<Page> getPages()
+	{
+		return pages;
+	}
+
+	public int itemCount()
+	{
+		return pagesByItem.size();
+	}
+
+	public boolean contains(int itemId)
+	{
+		return pagesByItem.containsKey(itemId);
+	}
+
+	public List<Page> pagesFor(int itemId)
+	{
+		return pagesByItem.getOrDefault(itemId, Collections.emptyList());
+	}
+
+	public String name(int itemId)
+	{
+		return nameById.get(itemId);
+	}
+
+	/** Log item ids with this name (case-insensitive), in log order; empty if it isn't a log item. */
+	public List<Integer> idsForName(String name)
+	{
+		return idsByName.getOrDefault(norm(name), Collections.emptyList());
+	}
+
+	public boolean isPet(int itemId)
+	{
+		for (Page p : pagesFor(itemId))
+		{
+			if (PETS_PAGE.equals(norm(p.getName())))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The page an item most likely came from: one whose name matches the last kill count source, else the first that
+	 * isn't the pets page.
+	 */
+	public Page bestPage(int itemId, String lastSource)
+	{
+		final List<Page> list = pagesFor(itemId);
+		if (list.isEmpty())
+		{
+			return null;
+		}
+		if (lastSource != null)
+		{
+			final String s = norm(lastSource);
+			for (Page p : list)
+			{
+				final String n = norm(p.getName());
+				if (n.equals(s) || n.contains(s) || s.contains(n))
+				{
+					return p;
+				}
+			}
+		}
+		for (Page p : list)
+		{
+			if (!PETS_PAGE.equals(norm(p.getName())))
+			{
+				return p;
+			}
+		}
+		return list.get(0);
+	}
+
+	/** Every log item id, in log order, each once. */
+	public List<Integer> allItems()
+	{
+		final Map<Integer, Boolean> seen = new LinkedHashMap<>();
+		for (Page p : pages)
+		{
+			for (int id : p.getItems())
+			{
+				seen.put(id, Boolean.TRUE);
+			}
+		}
+		return new ArrayList<>(seen.keySet());
+	}
+
+	static String norm(String s)
+	{
+		return s == null ? "" : s.toLowerCase(Locale.ROOT).replace(' ', ' ').trim();
+	}
+}

@@ -1,0 +1,122 @@
+package com.clogpopupultra.model;
+
+import com.clogpopupultra.RarityTier;
+import java.awt.image.BufferedImage;
+import java.util.List;
+import lombok.Builder;
+import lombok.Value;
+
+/**
+ * Everything one popup shows, gathered once when the unlock is detected. Renderers only read it. Any field may be
+ * missing (null or -1) when the client could not tell, and every design must cope with that.
+ */
+@Value
+@Builder(toBuilder = true)
+public class PopupModel
+{
+	int itemId;
+	String itemName;
+	/** The client's 36x32 inventory sprite, or null while it is still loading. */
+	BufferedImage icon;
+	RarityTier tier;
+
+	/** Collection log tab, e.g. "Bosses". Null if the item is not in the cache's log index. */
+	String tabName;
+	/** Collection log page, e.g. "Zulrah". */
+	String pageName;
+
+	/** Items on the page, in log order, with whether each is known to be obtained. Empty when unknown. */
+	List<PageSlot> pageSlots;
+	/** Obtained slots on the page after this unlock, or -1 if not known. */
+	int pageObtained;
+	int pageTotal;
+
+	/** Whole log, from the game's own counters; -1 when unknown. */
+	int logObtained;
+	int logTotal;
+	/** The tab's counters (Bosses 312/512); -1 when unknown. */
+	int tabObtained;
+	int tabTotal;
+
+	/** Kill count (or completions, opens...) at the time of the drop, -1 if unknown. */
+	int killCount;
+	/** What the count counts, e.g. "Zulrah kills" or "Hard clues". */
+	String killCountLabel;
+	/** Kills of this source since the plugin started watching this session, -1 if unknown. */
+	@Builder.Default
+	int sessionKills = -1;
+	/** Minutes since the first of those kills. */
+	int sessionMinutes;
+	/** Kills since the last new slot from this page, -1 if unknown. */
+	@Builder.Default
+	int killsSinceLastSlot = -1;
+
+	/** Chance per kill (0..1) from the bundled table, or NaN if there is no single rate. */
+	double dropChance;
+	/** Where the rate is from, e.g. "Zulrah". */
+	String dropSource;
+
+	/** Grand Exchange price, else high alchemy value; 0 if neither. */
+	long value;
+	boolean valueIsAlch;
+
+	boolean pet;
+	/** First item ever obtained on this page. */
+	boolean firstOnPage;
+	/** This unlock completes the page. */
+	boolean pageComplete;
+
+	/** This is the rarest slot (lowest drop chance) the plugin has seen this account get. */
+	boolean newRecord;
+	/** The previous rarest slot, for comparison ("was: Magic fang 1/512"). */
+	String recordName;
+	@Builder.Default
+	double recordChance = Double.NaN;
+
+	String playerName;
+	int world;
+	long timestampMillis;
+	/** True for the preview option and the dev command, so the popup can say so. */
+	boolean preview;
+
+	@Value
+	public static class PageSlot
+	{
+		int itemId;
+		String name;
+		boolean obtained;
+		BufferedImage icon;
+		/** Per-kill chance from the table, NaN if none. */
+		double chance;
+	}
+
+	public boolean hasKillCount()
+	{
+		return killCount >= 0;
+	}
+
+	public boolean hasDropChance()
+	{
+		return !Double.isNaN(dropChance) && dropChance > 0;
+	}
+
+	public boolean hasPageProgress()
+	{
+		return pageObtained >= 0 && pageTotal > 0;
+	}
+
+	public boolean hasLogProgress()
+	{
+		return logObtained >= 0 && logTotal > 0;
+	}
+
+	public boolean hasTabProgress()
+	{
+		return tabObtained >= 0 && tabTotal > 0;
+	}
+
+	public boolean hasSession()
+	{
+		return sessionKills > 0;
+	}
+}

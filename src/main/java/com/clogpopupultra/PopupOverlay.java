@@ -1,0 +1,277 @@
+package com.clogpopupultra;
+
+import com.clogpopupultra.model.PopupModel;
+import com.clogpopupultra.render.BannerDesign;
+import com.clogpopupultra.render.Confetti;
+import com.clogpopupultra.render.Hotspot;
+import com.clogpopupultra.render.LogPageDesign;
+import com.clogpopupultra.render.LuckReportDesign;
+import com.clogpopupultra.render.PopupDesign;
+import com.clogpopupultra.render.RelicCardDesign;
+import com.clogpopupultra.render.Scene;
+import com.clogpopupultra.render.ShowcaseDesign;
+import com.clogpopupultra.render.Style;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import javax.inject.Inject;
+import javax.inject.Singleton;
+import net.runelite.api.Client;
+import net.runelite.api.Point;
+import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.overlay.Overlay;
+import net.runelite.client.ui.overlay.OverlayLayer;
+import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.ui.overlay.OverlayPriority;
+import net.runelite.client.ui.overlay.tooltip.Tooltip;
+import net.runelite.client.ui.overlay.tooltip.TooltipManager;
+
+/**
+ * Draws the popups, one at a time from a queue. The overlay covers the whole game view but never takes input: it has
+ * no menu entries and no mouse listener, so every click goes through to the game. It only reads the mouse position to
+ * pause and show hover details.
+ * <p>
+ * Nothing is drawn and nothing is computed when no popup is queued.
+ */
+@Singleton
+public class PopupOverlay extends Overlay
+{
+	private static final double CLOSE_SECONDS = 0.6;
+	/** Time for item sprites to load before a popup is painted. */
+	private static final long SETTLE_MILLIS = 250;
+	private static final int MAX_QUEUE = 20;
+
+	private final Client client;
+	private final ClogPopupUltraConfig config;
+	private final TooltipManager tooltipManager;
+	private final SoundPlayer sounds;
+
+	private final Deque<Pending> queue = new ArrayDeque<>();
+	private Scene scene;
+	private int sceneCanvasW;
+	private int sceneCanvasH;
+	private double elapsed;
+	private double closing;
+	private long lastNanos;
+	private boolean hovered;
+	private Rectangle cardOnScreen;
+	private boolean dirty;
+
+	private static final class Pending
+	{
+		final PopupModel model;
+		final long at;
+
+		Pending(PopupModel model, long at)
+		{
+			this.model = model;
+			this.at = at;
+		}
+	}
+
+	@Inject
+	PopupOverlay(Client client, ClogPopupUltraConfig config, TooltipManager tooltipManager, SoundPlayer sounds)
+	{
+		this.client = client;
+		this.config = config;
+		this.tooltipManager = tooltipManager;
+		this.sounds = sounds;
+		setPosition(OverlayPosition.DYNAMIC);
+		setLayer(OverlayLayer.ABOVE_WIDGETS);
+		setPriority(OverlayPriority.HIGHEST);
+		setMovable(false);
+		setResettable(false);
+	}
+
+	public void enqueue(PopupModel m)
+	{
+		if (queue.size() < MAX_QUEUE)
+		{
+			queue.addLast(new Pending(m, System.currentTimeMillis()));
+		}
+	}
+
+	public boolean isActive()
+	{
+		return scene != null || !queue.isEmpty();
+	}
+
+	public void clear()
+	{
+		queue.clear();
+		scene = null;
+	}
+
+	/** Rebuild the current popup with new settings (size, design, opacity) without restarting it. */
+	public void markDirty()
+	{
+		dirty = true;
+	}
+
+	@Override
+	public Dimension render(Graphics2D g)
+	{
+		if (scene == null && queue.isEmpty())
+		{
+			lastNanos = 0;
+			return null;
+		}
+		final long now = System.nanoTime();
+		final double dt = lastNanos == 0 ? 0 : Math.min(0.1, (now - lastNanos) / 1e9);
+		lastNanos = now;
+
+		final int cw = client.getCanvasWidth();
+		final int ch = client.getCanvasHeight();
+		if (scene == null)
+		{
+			final Pending p = queue.peekFirst();
+			if (System.currentTimeMillis() - p.at < SETTLE_MILLIS)
+			{
+				return null;
+			}
+			queue.removeFirst();
+			scene = build(p.model, cw, ch);
+			elapsed = 0;
+			closing = 0;
+			sounds.play(p.model.getTier());
+		}
+		else if (dirty || cw != sceneCanvasW || ch != sceneCanvasH)
+		{
+			scene = build(scene.getModel(), cw, ch);
+		}
+		dirty = false;
+
+		// Hover pauses the clock once the popup has opened, so it can be read at leisure.
+		final boolean pause = hovered && config.hoverDetails() && elapsed > Scene.ENTRY && closing == 0;
+		if (!pause)
+		{
+			if (elapsed >= config.duration())
+			{
+				closing += dt / CLOSE_SECONDS;
+			}
+			elapsed += dt;
+		}
+		if (closing >= 1)
+		{
+			scene = null;
+			hovered = false;
+			return null;
+		}
+
+		final PopupModel m = scene.getModel();
+		final int x = (cw - scene.getWidth()) / 2;
+		final int y;
+		switch (config.anchor())
+		{
+			case TOP:
+				y = Math.max(scene.margin() / 3, (int) (ch * 0.05));
+				break;
+			case BOTTOM:
+				y = ch - scene.getHeight() - (int) (ch * 0.08);
+				break;
+			default:
+				y = (ch - scene.getHeight()) / 2;
+		}
+		cardOnScreen = new Rectangle(x, y, scene.getWidth(), scene.getHeight());
+
+		final float life = (float) (Math.min(1, elapsed / 0.4) * (1 - closing));
+		if (config.cinematicFrom().includes(m.getTier()))
+		{
+			cinematic(g, cw, ch, life);
+		}
+		scene.draw(g, x, y, elapsed, closing);
+		if (config.confetti() && (m.isPageComplete() || m.isPet()) && Confetti.isActive(elapsed))
+		{
+			Confetti.paint(g, cw, ch, m.getTier(), m.isPet(), elapsed, 1f - (float) closing);
+		}
+		hover(m);
+		return null;
+	}
+
+	/** Dims the game and slides black bars in from the top and bottom, like a cutscene. */
+	private void cinematic(Graphics2D g, int w, int h, float life)
+	{
+		final float ease = 1 - (float) Math.pow(1 - life, 3);
+		g.setColor(new Color(0, 0, 0, Math.round(110 * ease)));
+		g.fillRect(0, 0, w, h);
+		final int bar = Math.round(h * 0.085f * ease);
+		g.setColor(new Color(0, 0, 0, Math.round(235 * ease)));
+		g.fillRect(0, 0, w, bar);
+		g.fillRect(0, h - bar, w, bar);
+	}
+
+	private void hover(PopupModel m)
+	{
+		final Point mouse = client.getMouseCanvasPosition();
+		hovered = mouse != null && cardOnScreen != null && cardOnScreen.contains(mouse.getX(), mouse.getY());
+		if (!hovered || !config.hoverDetails() || elapsed < Scene.ENTRY)
+		{
+			return;
+		}
+		final double s = scene.getScale();
+		final double bx = (mouse.getX() - cardOnScreen.x) / s;
+		final double by = (mouse.getY() - cardOnScreen.y) / s;
+		for (Hotspot h : scene.getDesign().hotspots(m))
+		{
+			final Rectangle r = h.getBounds();
+			if (r.contains(bx, by))
+			{
+				final List<String> lines = h.getText().apply((bx - r.x) / Math.max(1, r.width));
+				if (lines != null && !lines.isEmpty())
+				{
+					tooltipManager.add(new Tooltip(String.join("</br>", lines)));
+				}
+				return;
+			}
+		}
+	}
+
+	private Scene build(PopupModel m, int cw, int ch)
+	{
+		sceneCanvasW = cw;
+		sceneCanvasH = ch;
+		final PopupDesign design = design(config.design());
+		final float fit = Math.min(cw / (float) design.width(m), ch / (float) design.height(m));
+		float scale;
+		if (config.sizeMode() == ClogPopupUltraConfig.SizeMode.FIT_SCREEN)
+		{
+			scale = fit * config.screenShare() / 100f;
+		}
+		else
+		{
+			// No cap beyond the game window itself.
+			scale = Math.min(config.scale() / 100f, fit);
+		}
+		scale = Math.max(0.2f, scale);
+		final Style style = Style.builder()
+			.bold(FontManager.getRunescapeBoldFont())
+			.plain(FontManager.getRunescapeFont())
+			.small(FontManager.getRunescapeSmallFont())
+			.smoothIcons(config.smoothIcons())
+			.backgroundOpacity(config.backgroundOpacity())
+			.build();
+		return new Scene(design, m, style, scale, config.effects() / 100f);
+	}
+
+	static PopupDesign design(ClogPopupUltraConfig.Design d)
+	{
+		switch (d)
+		{
+			case RELIC_CARD:
+				return new RelicCardDesign();
+			case BANNER:
+				return new BannerDesign();
+			case LOG_PAGE:
+				return new LogPageDesign();
+			case LUCK_REPORT:
+				return new LuckReportDesign();
+			default:
+				return new ShowcaseDesign();
+		}
+	}
+
+}

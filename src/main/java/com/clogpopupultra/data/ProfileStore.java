@@ -1,0 +1,155 @@
+package com.clogpopupultra.data;
+
+import com.clogpopupultra.ClogPopupUltraConfig;
+import java.util.HashSet;
+import java.util.Set;
+import javax.inject.Inject;
+import javax.inject.Singleton;
+import lombok.Value;
+import net.runelite.client.config.ConfigManager;
+
+/**
+ * Small per-account memory, kept in RuneLite's profile config (so it follows the account, and never leaves the
+ * machine): which log items the plugin has seen you obtain, your rarest slot, and the kill count of your last slot per
+ * page.
+ */
+@Singleton
+public class ProfileStore
+{
+	private static final String OBTAINED = "obtained";
+	private static final String RAREST = "rarest";
+	private static final String LAST_SLOT_KC = "lastSlotKc.";
+
+	@Value
+	public static class Record
+	{
+		String name;
+		double chance;
+		long millis;
+	}
+
+	private final ConfigManager configManager;
+	private Set<Integer> obtained;
+
+	@Inject
+	public ProfileStore(ConfigManager configManager)
+	{
+		this.configManager = configManager;
+	}
+
+	/** Drop the cache when the account changes. */
+	public void invalidate()
+	{
+		obtained = null;
+	}
+
+	public Set<Integer> obtained()
+	{
+		if (obtained == null)
+		{
+			obtained = new HashSet<>();
+			final String s = configManager.getRSProfileConfiguration(ClogPopupUltraConfig.GROUP, OBTAINED);
+			if (s != null && !s.isEmpty())
+			{
+				for (String part : s.split(","))
+				{
+					try
+					{
+						obtained.add(Integer.parseInt(part.trim()));
+					}
+					catch (NumberFormatException ignored)
+					{
+						// skip a damaged entry
+					}
+				}
+			}
+		}
+		return obtained;
+	}
+
+	/** Records items as obtained; saves only when something new was learned. */
+	public boolean addObtained(Iterable<Integer> ids)
+	{
+		boolean changed = false;
+		for (int id : ids)
+		{
+			changed |= obtained().add(id);
+		}
+		if (changed)
+		{
+			final StringBuilder sb = new StringBuilder();
+			for (int id : obtained)
+			{
+				if (sb.length() > 0)
+				{
+					sb.append(',');
+				}
+				sb.append(id);
+			}
+			configManager.setRSProfileConfiguration(ClogPopupUltraConfig.GROUP, OBTAINED, sb.toString());
+		}
+		return changed;
+	}
+
+	/** Whether the whole log has been seen once (the log's search view lists every obtained item). */
+	public boolean isSynced()
+	{
+		return "true".equals(configManager.getRSProfileConfiguration(ClogPopupUltraConfig.GROUP, "synced"));
+	}
+
+	public void setSynced()
+	{
+		configManager.setRSProfileConfiguration(ClogPopupUltraConfig.GROUP, "synced", "true");
+	}
+
+	public Record rarest()
+	{
+		final String s = configManager.getRSProfileConfiguration(ClogPopupUltraConfig.GROUP, RAREST);
+		if (s == null)
+		{
+			return null;
+		}
+		final String[] p = s.split("\\|");
+		if (p.length != 3)
+		{
+			return null;
+		}
+		try
+		{
+			return new Record(p[0], Double.parseDouble(p[1]), Long.parseLong(p[2]));
+		}
+		catch (NumberFormatException e)
+		{
+			return null;
+		}
+	}
+
+	public void setRarest(Record r)
+	{
+		configManager.setRSProfileConfiguration(ClogPopupUltraConfig.GROUP, RAREST,
+			r.getName().replace("|", "") + "|" + r.getChance() + "|" + r.getMillis());
+	}
+
+	public int lastSlotKc(String page)
+	{
+		final String s = configManager.getRSProfileConfiguration(ClogPopupUltraConfig.GROUP, LAST_SLOT_KC + key(page));
+		try
+		{
+			return s == null ? -1 : Integer.parseInt(s);
+		}
+		catch (NumberFormatException e)
+		{
+			return -1;
+		}
+	}
+
+	public void setLastSlotKc(String page, int kc)
+	{
+		configManager.setRSProfileConfiguration(ClogPopupUltraConfig.GROUP, LAST_SLOT_KC + key(page), Integer.toString(kc));
+	}
+
+	private static String key(String page)
+	{
+		return page.toLowerCase().replaceAll("[^a-z0-9]+", "_");
+	}
+}

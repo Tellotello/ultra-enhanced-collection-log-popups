@@ -1,0 +1,158 @@
+package com.clogpopupultra.data;
+
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import lombok.Value;
+
+/**
+ * Kill counts from the game's chat lines ("Your Zulrah kill count is: 1,234."), and per-session tallies built from
+ * them. Pure Java: the plugin feeds it chat text and the time, so it is unit tested without a client.
+ */
+@javax.inject.Singleton
+public class KillCounts
+{
+	private static final Pattern KC = Pattern.compile(
+		"Your (?:completed |subdued )?(?<name>.+?) (?:kill|harvest|completion|success|lap|chest|opened)? ?count is: ?(?<n>[0-9,]+)",
+		Pattern.CASE_INSENSITIVE);
+	private static final Pattern CLUE = Pattern.compile(
+		"You have completed (?<n>[0-9,]+) (?<tier>beginner|easy|medium|hard|elite|master) Treasure Trails?",
+		Pattern.CASE_INSENSITIVE);
+	private static final Pattern BARROWS = Pattern.compile("Your Barrows chest count is: ?(?<n>[0-9,]+)", Pattern.CASE_INSENSITIVE);
+	private static final Pattern TAGS = Pattern.compile("<[^>]*>");
+
+	/** Chat names that differ from the log page name. */
+	private static final Map<String, String> ALIASES = new HashMap<>();
+
+	static
+	{
+		ALIASES.put("dagannoth rex", "dagannoth kings");
+		ALIASES.put("dagannoth prime", "dagannoth kings");
+		ALIASES.put("dagannoth supreme", "dagannoth kings");
+		ALIASES.put("callisto", "callisto and artio");
+		ALIASES.put("artio", "callisto and artio");
+		ALIASES.put("venenatis", "venenatis and spindel");
+		ALIASES.put("spindel", "venenatis and spindel");
+		ALIASES.put("vet'ion", "vet'ion and calvar'ion");
+		ALIASES.put("calvar'ion", "vet'ion and calvar'ion");
+		ALIASES.put("barrows", "barrows chests");
+		ALIASES.put("tztok-jad", "the fight caves");
+		ALIASES.put("tzkal-zuk", "the inferno");
+		ALIASES.put("lunar chest", "moons of peril");
+		ALIASES.put("theatre of blood", "theatre of blood");
+		ALIASES.put("tombs of amascut", "tombs of amascut");
+		ALIASES.put("royal titans", "royal titans");
+	}
+
+	@Value
+	public static class Count
+	{
+		/** As the chat line says it, e.g. "Zulrah" or "Hard clues". */
+		String name;
+		/** The log page name it maps to, lower case. */
+		String page;
+		int count;
+		long millis;
+		String label;
+	}
+
+	@Value
+	public static class Session
+	{
+		int firstCount;
+		long firstMillis;
+	}
+
+	private Count last;
+	private final Map<String, Count> latestByPage = new HashMap<>();
+	private final Map<String, Session> sessions = new HashMap<>();
+
+	/** Feeds one chat line; returns the count it carried, or null. */
+	public Count onChat(String message, long now)
+	{
+		final String m = TAGS.matcher(message).replaceAll("");
+		Matcher x = BARROWS.matcher(m);
+		Count c = null;
+		if (x.find())
+		{
+			c = new Count("Barrows", "barrows chests", num(x.group("n")), now, "Barrows chests");
+		}
+		else if ((x = CLUE.matcher(m)).find())
+		{
+			final String tier = x.group("tier").toLowerCase(Locale.ROOT);
+			final String cap = tier.substring(0, 1).toUpperCase(Locale.ROOT) + tier.substring(1);
+			c = new Count(cap + " clues", tier + " treasure trails", num(x.group("n")), now, cap + " clues");
+		}
+		else if ((x = KC.matcher(m)).find())
+		{
+			String name = x.group("name").trim();
+			if (name.toLowerCase(Locale.ROOT).startsWith("the "))
+			{
+				name = name.substring(4);
+			}
+			final String lower = name.toLowerCase(Locale.ROOT);
+			final String page = ALIASES.getOrDefault(lower, lower);
+			final boolean raid = m.toLowerCase(Locale.ROOT).contains("completed");
+			c = new Count(name, page, num(x.group("n")), now, name + (raid ? " completions" : " kills"));
+		}
+		if (c == null)
+		{
+			return null;
+		}
+		last = c;
+		latestByPage.put(c.getPage(), c);
+		sessions.putIfAbsent(c.getPage(), new Session(c.getCount(), now));
+		return c;
+	}
+
+	/** Forget everything (logout or account switch). */
+	public void reset()
+	{
+		last = null;
+		latestByPage.clear();
+		sessions.clear();
+	}
+
+	public Count getLast()
+	{
+		return last;
+	}
+
+	/**
+	 * The latest count for a log page, if one was seen within {@code maxAgeMillis}.
+	 */
+	public Count forPage(String pageName, long now, long maxAgeMillis)
+	{
+		if (pageName == null)
+		{
+			return null;
+		}
+		final String p = pageName.toLowerCase(Locale.ROOT);
+		Count c = latestByPage.get(p);
+		if (c == null && last != null && (p.contains(last.getPage()) || last.getPage().contains(p)))
+		{
+			c = last;
+		}
+		return c != null && now - c.getMillis() <= maxAgeMillis ? c : null;
+	}
+
+	/** Kills this session for the page's source, counting the first one seen; null if none seen. */
+	public Session session(String page)
+	{
+		return page == null ? null : sessions.get(page.toLowerCase(Locale.ROOT));
+	}
+
+	private static int num(String s)
+	{
+		try
+		{
+			return Integer.parseInt(s.replace(",", ""));
+		}
+		catch (NumberFormatException e)
+		{
+			return -1;
+		}
+	}
+}

@@ -1,0 +1,125 @@
+package com.clogpopupultra.data;
+
+import com.clogpopupultra.ClogPopupUltraConfig;
+import com.clogpopupultra.RarityTier;
+import com.google.gson.Gson;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.Test;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+public class DataTest
+{
+	private static final int[] RATES = {50, 500, 2000, 8000};
+	private static final long[] VALUES = {100_000, 1_000_000, 10_000_000, 100_000_000};
+
+	@Test
+	public void luckMath()
+	{
+		assertEquals(1 - Math.pow(1 - 1 / 512.0, 512), LuckMath.chanceWithin(1 / 512.0, 512), 1e-9);
+		assertEquals(0, LuckMath.chanceWithin(0.01, 0), 0);
+		assertEquals(1, LuckMath.chanceWithin(1, 5), 0);
+		// Tiny chances keep precision.
+		assertEquals(1 - Math.pow(1 - 1e-6, 3), LuckMath.chanceWithin(1e-6, 3), 1e-15);
+		assertEquals("1/512", LuckMath.formatRate(1 / 512.0));
+		assertEquals("1/5,000", LuckMath.formatRate(1 / 5000.0));
+		assertEquals("1/12.5", LuckMath.formatRate(0.08));
+		assertEquals("Spooned!", LuckMath.verdict(1 / 512.0, 60));
+		assertEquals("On rate", LuckMath.verdict(1 / 512.0, 512));
+		assertEquals("Very dry", LuckMath.verdict(1 / 512.0, 2000));
+	}
+
+	@Test
+	public void tiers()
+	{
+		final ClogPopupUltraConfig.RarityBasis rate = ClogPopupUltraConfig.RarityBasis.DROP_RATE;
+		assertEquals(RarityTier.PET, TierRules.tier(rate, true, 1 / 3000.0, 0, RATES, VALUES));
+		assertEquals(RarityTier.COMMON, TierRules.tier(rate, false, 1 / 10.0, 0, RATES, VALUES));
+		assertEquals(RarityTier.UNCOMMON, TierRules.tier(rate, false, 1 / 50.0, 0, RATES, VALUES));
+		assertEquals(RarityTier.RARE, TierRules.tier(rate, false, 1 / 512.0, 0, RATES, VALUES));
+		assertEquals(RarityTier.VERY_RARE, TierRules.tier(rate, false, 1 / 5000.0, 0, RATES, VALUES));
+		assertEquals(RarityTier.LEGENDARY, TierRules.tier(rate, false, 1 / 10000.0, 0, RATES, VALUES));
+		// No rate: value decides.
+		assertEquals(RarityTier.VERY_RARE, TierRules.tier(rate, false, Double.NaN, 32_000_000, RATES, VALUES));
+		assertEquals(RarityTier.LEGENDARY,
+			TierRules.tier(ClogPopupUltraConfig.RarityBasis.RARER_OF_BOTH, false, 1 / 10.0, 1_400_000_000L, RATES, VALUES));
+		assertEquals(RarityTier.COMMON,
+			TierRules.tier(ClogPopupUltraConfig.RarityBasis.VALUE, false, 1 / 10000.0, 5, RATES, VALUES));
+		// Thresholds typed out of order still give sensible tiers.
+		assertEquals(RarityTier.RARE, TierRules.tier(rate, false, 1 / 600.0, 0, new int[]{8000, 500, 2000, 50}, VALUES));
+	}
+
+	@Test
+	public void killCounts()
+	{
+		final KillCounts k = new KillCounts();
+		assertNotNull(k.onChat("Your Zulrah kill count is: <col=ff0000>1,234</col>.", 1000));
+		assertEquals(1234, k.forPage("Zulrah", 2000, 60_000).getCount());
+		assertEquals("Zulrah kills", k.getLast().getLabel());
+		assertNull(k.forPage("Zulrah", 200_000, 60_000));
+
+		k.onChat("Your Callisto kill count is: 77.", 3000);
+		assertEquals(77, k.forPage("Callisto and Artio", 3500, 60_000).getCount());
+
+		k.onChat("Your completed Chambers of Xeric count is: 47.", 4000);
+		assertEquals(47, k.forPage("Chambers of Xeric", 4100, 60_000).getCount());
+		assertEquals("Chambers of Xeric completions", k.getLast().getLabel());
+
+		k.onChat("You have completed 295 hard Treasure Trails.", 5000);
+		assertEquals(295, k.forPage("Hard Treasure Trails", 5100, 60_000).getCount());
+
+		k.onChat("Your Barrows chest count is: 812.", 6000);
+		assertEquals(812, k.forPage("Barrows Chests", 6100, 60_000).getCount());
+
+		// Session tally keeps the first count seen.
+		k.onChat("Your Zulrah kill count is: 1,260.", 7000);
+		assertEquals(1234, k.session("Zulrah").getFirstCount());
+		assertNull(k.onChat("You feel refreshed.", 8000));
+	}
+
+	@Test
+	public void dropRates()
+	{
+		final Map<String, List<DropRates.Rate>> m = new HashMap<>();
+		m.put("dragon pickaxe", Arrays.asList(new DropRates.Rate("Callisto", 1 / 256.0), new DropRates.Rate("Artio", 1 / 358.0),
+			new DropRates.Rate("King Black Dragon", 1 / 1000.0)));
+		m.put("pet snakeling", Collections.singletonList(new DropRates.Rate("Zulrah", 1 / 4000.0)));
+		m.put("twisted bow", Collections.singletonList(new DropRates.Rate("Ancient chest#Normal Mode", 2 / 60.0)));
+		final DropRates r = new DropRates(m);
+		assertEquals(1 / 4000.0, r.find("Pet snakeling", "Zulrah", null).getChance(), 0);
+		assertEquals("Artio", r.find("Dragon pickaxe", "Callisto and Artio", "Artio").getSource());
+		assertEquals("King Black Dragon", r.find("Dragon pickaxe", "King Black Dragon", null).getSource());
+		// Several sources and no hint: no guess.
+		assertNull(r.find("Dragon pickaxe", "Miscellaneous", null));
+		// Raid chests are conditional: no rate.
+		assertNull(r.find("Twisted bow", "Chambers of Xeric", "Chambers of Xeric"));
+	}
+
+	@Test
+	public void bundledRatesLoad()
+	{
+		final DropRates r = DropRates.load(new Gson());
+		assertTrue(r.size() > 1000);
+		assertEquals(1 / 4000.0, r.find("Pet snakeling", "Zulrah", null).getChance(), 1e-9);
+	}
+
+	@Test
+	public void indexLookups()
+	{
+		final ClogIndex idx = new ClogIndex(Arrays.asList(
+			new ClogIndex.Page(1, "Bosses", "Zulrah", Arrays.asList(12921, 12922, 13200)),
+			new ClogIndex.Page(2, "Other", "All Pets", Collections.singletonList(12921))),
+			id -> id == 12921 ? "Pet snakeling" : id == 12922 ? "Tanzanite fang" : "Tanzanite mutagen");
+		assertEquals(Collections.singletonList(12922), idx.idsForName("tanzanite FANG"));
+		assertTrue(idx.isPet(12921));
+		assertEquals("Zulrah", idx.bestPage(12921, null).getName());
+		assertEquals("Zulrah", idx.bestPage(12921, "Zulrah").getName());
+		assertEquals(3, idx.itemCount());
+	}
+}

@@ -1,0 +1,424 @@
+package com.clogpopupultra;
+
+import com.clogpopupultra.data.ClogIndex;
+import com.clogpopupultra.data.DropRates;
+import com.clogpopupultra.data.KillCounts;
+import com.clogpopupultra.data.ProfileStore;
+import com.clogpopupultra.model.PopupModel;
+import com.google.gson.Gson;
+import com.google.inject.Provides;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import javax.inject.Inject;
+import javax.inject.Named;
+import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.ChatMessageType;
+import net.runelite.api.Client;
+import net.runelite.api.GameState;
+import net.runelite.api.ScriptID;
+import net.runelite.api.events.BeforeRender;
+import net.runelite.api.events.ChatMessage;
+import net.runelite.api.events.CommandExecuted;
+import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ScriptPostFired;
+import net.runelite.api.events.ScriptPreFired;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.VarClientID;
+import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
+import net.runelite.client.callback.ClientThread;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.RuneScapeProfileChanged;
+import net.runelite.client.game.ItemManager;
+import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.util.Text;
+
+@Slf4j
+@PluginDescriptor(
+	name = "Collection Log Popup Ultra",
+	description = "A huge, detailed, animated popup for new collection log slots: kill count, drop rate, luck, page progress and more",
+	tags = {"collection log", "clog", "popup", "notification", "drop", "pet", "luck", "rare"}
+)
+public class ClogPopupUltraPlugin extends Plugin
+{
+	private static final Pattern CHAT_UNLOCK = Pattern.compile("New item added to your collection log: (.+)");
+	private static final Pattern NOTIFICATION_ITEM = Pattern.compile("New item:\\s*(.+)", Pattern.CASE_INSENSITIVE);
+	private static final String NOTIFICATION_TITLE = "Collection log";
+	/** Script the collection log runs once per obtained item while drawing a page or the search list. */
+	private static final int SCRIPT_LOG_ITEM = 4100;
+	/** A search view lists every obtained item at once; this many in one tick means the whole log was seen. */
+	private static final int FULL_SYNC_MIN = 100;
+	private static final int DEDUPE_TICKS = 10;
+	private static final String DEV_COMMAND = "clogpopup";
+
+	/** The game's notification widgets that paint something; hidden while ours shows. */
+	private static final int[] GAME_POPUP_PARTS = {
+		InterfaceID.NotificationDisplay.BACKGROUND,
+		InterfaceID.NotificationDisplay.FRAME,
+		InterfaceID.NotificationDisplay.TITLE,
+		InterfaceID.NotificationDisplay.TITLE_TEXT,
+		InterfaceID.NotificationDisplay.MAIN,
+		InterfaceID.NotificationDisplay.MAIN_TEXT,
+	};
+
+	@Inject
+	private Client client;
+	@Inject
+	private ClientThread clientThread;
+	@Inject
+	private ClogPopupUltraConfig config;
+	@Inject
+	private ConfigManager configManager;
+	@Inject
+	private OverlayManager overlayManager;
+	@Inject
+	private PopupOverlay overlay;
+	@Inject
+	private PopupFactory factory;
+	@Inject
+	private KillCounts killCounts;
+	@Inject
+	private ProfileStore store;
+	@Inject
+	private ItemManager itemManager;
+	@Inject
+	private Gson gson;
+	@Inject
+	@Named("developerMode")
+	private boolean developerMode;
+
+	/** Unlocks seen this tick, built into popups on the next tick so counters and sprites have settled. */
+	private final List<String> pending = new ArrayList<>();
+	private final Map<String, Integer> recent = new HashMap<>();
+	private final Set<Integer> logItemsThisTick = new HashSet<>();
+	private boolean gamePopupHidden;
+
+	@Provides
+	ClogPopupUltraConfig provideConfig(ConfigManager configManager)
+	{
+		return configManager.getConfig(ClogPopupUltraConfig.class);
+	}
+
+	@Override
+	protected void startUp()
+	{
+		overlayManager.add(overlay);
+		factory.setRates(DropRates.load(gson));
+		clientThread.invokeLater(this::loadIndex);
+	}
+
+	@Override
+	protected void shutDown()
+	{
+		overlayManager.remove(overlay);
+		overlay.clear();
+		pending.clear();
+		recent.clear();
+		logItemsThisTick.clear();
+		killCounts.reset();
+		clientThread.invoke(() -> setGamePopupHidden(false));
+	}
+
+	/** Reads the log structure from the cache once; returns false until the cache is ready. */
+	private boolean loadIndex()
+	{
+		if (factory.getIndex() != null)
+		{
+			return true;
+		}
+		if (client.getGameState().getState() < GameState.LOGIN_SCREEN.getState())
+		{
+			return false;
+		}
+		factory.setIndex(ClogIndex.load(client, id -> itemManager.getItemComposition(id).getName()));
+		return true;
+	}
+
+	// ------------------------------------------------------------------ detection
+
+	@Subscribe
+	public void onChatMessage(ChatMessage e)
+	{
+		if (e.getType() != ChatMessageType.GAMEMESSAGE && e.getType() != ChatMessageType.SPAM)
+		{
+			return;
+		}
+		final String msg = Text.removeTags(e.getMessage());
+		final Matcher m = CHAT_UNLOCK.matcher(msg);
+		if (m.matches())
+		{
+			unlocked(m.group(1));
+			return;
+		}
+		killCounts.onChat(e.getMessage(), System.currentTimeMillis());
+	}
+
+	/** The game's own popup: used when the chat line is turned off in the game settings. */
+	@Subscribe
+	public void onScriptPostFired(ScriptPostFired e)
+	{
+		if (e.getScriptId() != ScriptID.NOTIFICATION_START)
+		{
+			return;
+		}
+		final String title = client.getVarcStrValue(VarClientID.NOTIFICATION_TITLE);
+		final String main = client.getVarcStrValue(VarClientID.NOTIFICATION_MAIN);
+		if (developerMode)
+		{
+			log.debug("[clog] notification title='{}' main='{}'", title, main);
+		}
+		if (title == null || !NOTIFICATION_TITLE.equalsIgnoreCase(Text.removeTags(title).trim()) || main == null)
+		{
+			return;
+		}
+		final Matcher m = NOTIFICATION_ITEM.matcher(Text.removeTags(main.replace("<br>", " ")).trim());
+		if (m.find())
+		{
+			unlocked(m.group(1).trim());
+		}
+	}
+
+	private void unlocked(String rawName)
+	{
+		final String name = rawName.trim().replaceAll("\\.$", "");
+		final String key = name.toLowerCase(Locale.ROOT);
+		final Integer seen = recent.get(key);
+		if (seen != null && client.getTickCount() - seen < DEDUPE_TICKS)
+		{
+			return;
+		}
+		recent.put(key, client.getTickCount());
+		pending.add(name);
+		log.debug("New collection log slot: {}", name);
+	}
+
+	/** Learns obtained items whenever the log draws them; never opens anything itself. */
+	@Subscribe
+	public void onScriptPreFired(ScriptPreFired e)
+	{
+		if (e.getScriptId() != SCRIPT_LOG_ITEM || e.getScriptEvent() == null)
+		{
+			return;
+		}
+		if (client.getVarbitValue(VarbitID.COLLECTION_POH_HOST_BOOK_OPEN) == 1)
+		{
+			// Someone else's log in their house.
+			return;
+		}
+		final Object[] args = e.getScriptEvent().getArguments();
+		if (args != null && args.length > 2 && args[1] instanceof Integer)
+		{
+			final int qty = args[2] instanceof Integer ? (Integer) args[2] : 1;
+			if (developerMode && logItemsThisTick.size() < 3)
+			{
+				log.debug("[clog] script {} item={} qty={}", SCRIPT_LOG_ITEM, args[1], args[2]);
+			}
+			if (qty > 0)
+			{
+				logItemsThisTick.add((Integer) args[1]);
+			}
+		}
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick e)
+	{
+		if (!logItemsThisTick.isEmpty())
+		{
+			store.addObtained(logItemsThisTick);
+			if (logItemsThisTick.size() >= FULL_SYNC_MIN && !store.isSynced())
+			{
+				store.setSynced();
+				log.debug("Collection log fully seen: {} items", logItemsThisTick.size());
+			}
+			logItemsThisTick.clear();
+		}
+
+		final Iterator<Map.Entry<String, Integer>> it = recent.entrySet().iterator();
+		while (it.hasNext())
+		{
+			if (client.getTickCount() - it.next().getValue() > DEDUPE_TICKS * 3)
+			{
+				it.remove();
+			}
+		}
+
+		if (pending.isEmpty() || !loadIndex())
+		{
+			return;
+		}
+		for (String name : pending)
+		{
+			final int id = factory.resolve(name);
+			if (id < 0)
+			{
+				log.debug("'{}' is not in the collection log index; skipped", name);
+				continue;
+			}
+			overlay.enqueue(factory.forUnlock(id, name));
+		}
+		pending.clear();
+	}
+
+	@Subscribe
+	public void onGameStateChanged(GameStateChanged e)
+	{
+		if (e.getGameState() == GameState.LOGIN_SCREEN || e.getGameState() == GameState.HOPPING)
+		{
+			if (e.getGameState() == GameState.LOGIN_SCREEN)
+			{
+				killCounts.reset();
+			}
+			overlay.clear();
+		}
+		if (e.getGameState() == GameState.LOGGED_IN)
+		{
+			loadIndex();
+		}
+	}
+
+	@Subscribe
+	public void onRuneScapeProfileChanged(RuneScapeProfileChanged e)
+	{
+		store.invalidate();
+		killCounts.reset();
+	}
+
+	// ------------------------------------------------------------------ the game's own popup
+
+	@Subscribe
+	public void onBeforeRender(BeforeRender e)
+	{
+		final boolean ours = config.hideGamePopup() && overlay.isActive()
+			&& NOTIFICATION_TITLE.equalsIgnoreCase(Text.removeTags(String.valueOf(client.getVarcStrValue(VarClientID.NOTIFICATION_TITLE))).trim());
+		if (ours)
+		{
+			// Re-applied every frame: the notification rebuilds itself while it animates.
+			setGamePopupHidden(true);
+		}
+		else if (gamePopupHidden)
+		{
+			setGamePopupHidden(false);
+		}
+	}
+
+	private void setGamePopupHidden(boolean hidden)
+	{
+		for (int part : GAME_POPUP_PARTS)
+		{
+			final Widget w = client.getWidget(part);
+			if (w == null)
+			{
+				continue;
+			}
+			w.setHidden(hidden);
+			final Widget[] kids = w.getDynamicChildren();
+			if (kids != null)
+			{
+				for (Widget k : kids)
+				{
+					if (k != null)
+					{
+						k.setHidden(hidden);
+					}
+				}
+			}
+		}
+		gamePopupHidden = hidden;
+	}
+
+	// ------------------------------------------------------------------ preview and settings
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged e)
+	{
+		if (!ClogPopupUltraConfig.GROUP.equals(e.getGroup()))
+		{
+			return;
+		}
+		if ("preview".equals(e.getKey()))
+		{
+			final ClogPopupUltraConfig.PreviewChoice choice = config.preview();
+			if (choice != ClogPopupUltraConfig.PreviewChoice.NONE)
+			{
+				clientThread.invokeLater(() -> preview(choice == ClogPopupUltraConfig.PreviewChoice.RANDOM ? null
+					: RarityTier.valueOf(choice.name())));
+				configManager.setConfiguration(ClogPopupUltraConfig.GROUP, "preview", ClogPopupUltraConfig.PreviewChoice.NONE);
+			}
+			return;
+		}
+		overlay.markDirty();
+	}
+
+	private boolean preview(RarityTier tier)
+	{
+		if (!loadIndex())
+		{
+			return false;
+		}
+		final PopupModel m = factory.forPreview(tier);
+		if (m != null)
+		{
+			overlay.clear();
+			overlay.enqueue(m);
+		}
+		return true;
+	}
+
+	/**
+	 * Developer mode only: "::clogpopup [tier|item name]" shows a popup, "::clogpopup probe" logs cache facts used to
+	 * verify the index.
+	 */
+	@Subscribe
+	public void onCommandExecuted(CommandExecuted e)
+	{
+		if (!developerMode || !DEV_COMMAND.equalsIgnoreCase(e.getCommand()))
+		{
+			return;
+		}
+		final String arg = String.join(" ", e.getArguments()).trim();
+		if (!loadIndex())
+		{
+			return;
+		}
+		if (arg.equalsIgnoreCase("probe"))
+		{
+			DevProbe.probe(client, factory.getIndex());
+			return;
+		}
+		for (RarityTier t : RarityTier.values())
+		{
+			if (t.name().replace("_", "").equalsIgnoreCase(arg.replace(" ", "").replace("_", "")))
+			{
+				preview(t);
+				return;
+			}
+		}
+		if (arg.isEmpty())
+		{
+			preview(null);
+			return;
+		}
+		final int id = factory.resolve(arg);
+		if (id < 0)
+		{
+			log.debug("[clog] '{}' is not a collection log item", arg);
+			return;
+		}
+		overlay.clear();
+		overlay.enqueue(factory.forItemPreview(id));
+	}
+}

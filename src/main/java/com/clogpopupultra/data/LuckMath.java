@@ -1,0 +1,101 @@
+package com.clogpopupultra.data;
+
+/**
+ * Drop luck from a per-kill chance and the kill count the item arrived at. Pure functions, unit tested.
+ */
+public final class LuckMath
+{
+	private LuckMath()
+	{
+	}
+
+	/**
+	 * Chance of having had at least one drop within {@code kills} kills: {@code 1 - (1 - p)^kills}.
+	 * This is the share of players who would have it by now, so a low value means a lucky (early) drop.
+	 */
+	public static double chanceWithin(double p, int kills)
+	{
+		if (!(p > 0) || kills <= 0)
+		{
+			return 0;
+		}
+		if (p >= 1)
+		{
+			return 1;
+		}
+		// log1p keeps precision for tiny chances (1/50,000 and below).
+		return -Math.expm1(kills * Math.log1p(-p));
+	}
+
+	/**
+	 * Kill count expressed in drop rates: 1.0 means the drop came exactly "on rate", 0.25 at a quarter of it, 3.0 at
+	 * three times it.
+	 */
+	public static double ratesUsed(double p, int kills)
+	{
+		if (!(p > 0) || kills <= 0)
+		{
+			return 0;
+		}
+		return kills * p;
+	}
+
+	/**
+	 * Percentage of players this drop beat, 0-100: the share who would still be waiting at this kill count. A drop at
+	 * the very first kill of a 1/5,000 item beats almost everyone.
+	 */
+	public static double luckierThanPercent(double p, int kills)
+	{
+		return 100 * (1 - chanceWithin(p, kills));
+	}
+
+	/** "1/5,000" for 0.0002, "1/12.5" for 0.08, "Always" for 1. */
+	public static String formatRate(double p)
+	{
+		if (!(p > 0))
+		{
+			return "?";
+		}
+		if (p >= 1)
+		{
+			return "Always";
+		}
+		final double inv = 1 / p;
+		if (inv >= 100)
+		{
+			return "1/" + String.format("%,d", Math.round(inv));
+		}
+		if (Math.abs(inv - Math.rint(inv)) < 0.05)
+		{
+			return "1/" + Math.round(inv);
+		}
+		return "1/" + String.format("%.1f", inv);
+	}
+
+	/** Short verdict for a drop: "Spooned", "Lucky", "On rate", "Dry", "Very dry". */
+	public static String verdict(double p, int kills)
+	{
+		final double used = ratesUsed(p, kills);
+		if (used <= 0)
+		{
+			return "";
+		}
+		if (used < 0.25)
+		{
+			return "Spooned!";
+		}
+		if (used < 0.7)
+		{
+			return "Lucky";
+		}
+		if (used <= 1.5)
+		{
+			return "On rate";
+		}
+		if (used <= 3)
+		{
+			return "Dry";
+		}
+		return "Very dry";
+	}
+}
