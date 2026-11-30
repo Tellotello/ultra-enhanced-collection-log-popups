@@ -15,7 +15,7 @@ A huge, detailed, animated popup for every new collection log slot.
 - **Rarity tiers** (Common, Uncommon, Rare, Very rare, Legendary, Pet) by drop rate, value or both, with every
   threshold editable. Each tier has its own colours, glow, light rays, sparkles and sound.
 - **Flair**: a soft cinematic vignette for the biggest drops, confetti for completed pages and pets.
-- **Hover** the popup to pause it and read details about slots and the luck curve. It never takes clicks: everything
+- **Hover** the popup to read details about slots, the rate and the luck curve (previews also pause). It never takes clicks: everything
   under it stays clickable.
 - **Size**: 75% by default, which suits most clients; small labels switch to the game's own small font so they stay
   sharp. 100%, 200% and 300% use the game fonts' exact sizes. Scale it up freely (no cap but your game window), or

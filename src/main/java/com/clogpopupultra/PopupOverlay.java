@@ -193,10 +193,10 @@ public class PopupOverlay extends Overlay
 		}
 		dirty = false;
 
-		// Two clocks: the animation always runs (effects, confetti, the floating item never freeze), while the time
-		// towards closing pauses on hover so the popup can be read at leisure.
+		// Two clocks: the animation always runs (effects, confetti, the floating item never freeze). The time towards
+		// closing pauses on hover only for previews, so they can be inspected; real popups always close on time.
 		elapsed += dt;
-		final boolean pause = hovered && config.hoverDetails() && elapsed > Scene.ENTRY && closing == 0;
+		final boolean pause = hovered && scene.getModel().isPreview() && elapsed > Scene.ENTRY && closing == 0;
 		if (!pause)
 		{
 			if (shown >= config.duration())
