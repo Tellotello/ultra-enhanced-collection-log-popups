@@ -3,8 +3,8 @@ package com.clogpopupultra;
 import lombok.Getter;
 
 /**
- * Bundled sounds: six synthesized for this plugin (see SoundSynth in the tests), three choir pieces from freesound.org
- * (CC0, credited in the README) and six of Kenney's "Music Jingles" (CC0). All are small mono WAVs.
+ * Bundled sounds: six synthesized for this plugin (see SoundSynth in the tests), orchestral and
+ * choir pieces from freesound.org (CC0, credited in the README) and six of Kenney's "Music Jingles" (CC0). All are small mono WAVs.
  */
 @Getter
 public enum Sound
@@ -18,7 +18,13 @@ public enum Sound
 	MUSIC_BOX("Music box", "pet.wav"),
 	DIVINE_CHOIR("Divine choir", "divine_choir.wav"),
 	ANGELIC_FANFARE("Angelic fanfare", "angelic_fanfare.wav"),
-	ANGELIC_FLOURISH("Angelic flourish", "angelic_flourish.wav"),
+	ORCHESTRAL_CRESCENDO("Orchestral crescendo", "orchestral_crescendo.wav"),
+	EPIC_BRASS("Epic brass", "epic_brass.wav"),
+	EPIC_HORN("Epic horn", "epic_horn.wav"),
+	CINEMATIC_SWELL("Cinematic swell", "cinematic_swell.wav"),
+	TRIUMPHANT_STRINGS("Triumphant strings", "triumphant_strings.wav"),
+	GRAND_PIANO("Grand piano", "grand_piano.wav"),
+	VIOLIN_SOLO("Violin solo", "violin_solo.wav"),
 	PIZZICATO_FLOURISH("Pizzicato flourish", "pizzicato_flourish.wav"),
 	PIZZICATO_RISE("Pizzicato rise", "pizzicato_rise.wav"),
 	STEEL_FLOURISH("Steel drum flourish", "steel_flourish.wav"),

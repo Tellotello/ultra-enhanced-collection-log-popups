@@ -55,7 +55,17 @@ The harp, bell, sparkle and fanfare sounds are synthesized for this plugin; the 
 `src/test/java/com/clogpopupultra/sound/SoundSynth.java`. The alternative jingles are from Kenney's
 [Music Jingles](https://kenney.nl/assets/music-jingles) (CC0).
 
-The choir sounds are from [freesound.org](https://freesound.org), all CC0, converted to mono 22 kHz:
-[Holy Light Spell](https://freesound.org/people/Qvantor/sounds/880764/) by Qvantor ("Divine choir"),
-[Angelic Fanfare 1](https://freesound.org/people/qubodup/sounds/812467/) and
-[Angelic Fanfare 3](https://freesound.org/people/qubodup/sounds/812469/) by qubodup ("Angelic fanfare", "Angelic flourish").
+The orchestral and choir sounds are from [freesound.org](https://freesound.org), all CC0, cut and converted to mono
+22 kHz:
+
+| Sound | Source |
+|---|---|
+| Orchestral crescendo | [Orchestral crescendo](https://freesound.org/people/nolhananas/sounds/683770/) by nolhananas |
+| Epic brass | [Level Up Epic Brass](https://freesound.org/people/Qvantor/sounds/878597/) by Qvantor |
+| Epic horn | [Epic Horn](https://freesound.org/people/kendog88/sounds/215748/) by kendog88 |
+| Cinematic swell | [Movie Swell 2](https://freesound.org/people/jordivburgel/sounds/218524/) by jordivburgel |
+| Triumphant strings | [Congrats! 2](https://freesound.org/people/nomiqbomi/sounds/578572/) by nomiqbomi |
+| Grand piano | [Powerful Beautiful piano](https://freesound.org/people/Altum_Woods/sounds/640216/) by Altum_Woods |
+| Violin solo | [Orchestral Score - Violin Solo 1](https://freesound.org/people/WelvynZPorterSamples/sounds/621852/) by WelvynZPorterSamples |
+| Divine choir | [Holy Light Spell](https://freesound.org/people/Qvantor/sounds/880764/) by Qvantor |
+| Angelic fanfare | [Angelic Fanfare 1](https://freesound.org/people/qubodup/sounds/812467/) by qubodup |

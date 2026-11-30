@@ -279,17 +279,17 @@ public interface ClogPopupUltraConfig extends Config
 		return Sound.GLISSANDO;
 	}
 
-	@ConfigItem(keyName = "legendarySound", name = "Legendary", description = "Sound for Legendary", position = 6,
+	@ConfigItem(keyName = "legendaryTierSound", name = "Legendary", description = "Sound for Legendary", position = 6,
 		section = soundSection)
 	default Sound soundLegendary()
 	{
-		return Sound.DIVINE_CHOIR;
+		return Sound.ORCHESTRAL_CRESCENDO;
 	}
 
-	@ConfigItem(keyName = "petSound", name = "Pet", description = "Sound for pets", position = 7, section = soundSection)
+	@ConfigItem(keyName = "petTierSound", name = "Pet", description = "Sound for pets", position = 7, section = soundSection)
 	default Sound soundPet()
 	{
-		return Sound.ANGELIC_FANFARE;
+		return Sound.TRIUMPHANT_STRINGS;
 	}
 
 	// ------------------------------------------------------------------ enums
