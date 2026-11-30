@@ -1,6 +1,7 @@
 package com.clogpopupultra;
 
 import com.clogpopupultra.data.ClogIndex;
+import com.clogpopupultra.data.ClogRanks;
 import com.clogpopupultra.data.DropRates;
 import com.clogpopupultra.data.KillCounts;
 import com.clogpopupultra.data.ProfileStore;
@@ -220,6 +221,10 @@ public class PopupFactory
 		}
 
 		final int[] tab = tabCounts(page == null ? null : page.getTab());
+		final int logGot = varp(VarPlayerID.COLLECTION_COUNT);
+		final int logMax = varp(VarPlayerID.COLLECTION_COUNT_MAX);
+		final ClogRanks.Progress rank = logGot > 0 && logMax > 0
+			? ClogRanks.progress(logGot, ClogRanks.thresholds(client, logMax)) : null;
 		final Player me = client.getLocalPlayer();
 		return PopupModel.builder()
 			.itemId(itemId)
@@ -231,8 +236,11 @@ public class PopupFactory
 			.pageSlots(slots)
 			.pageObtained(pageObtained)
 			.pageTotal(pageTotal)
-			.logObtained(varp(VarPlayerID.COLLECTION_COUNT))
-			.logTotal(varp(VarPlayerID.COLLECTION_COUNT_MAX))
+			.logObtained(logGot)
+			.logTotal(logMax)
+			.rank(rank == null ? null : rank.getRank())
+			.nextRank(rank == null ? null : rank.getNext())
+			.nextRankAt(rank == null ? -1 : rank.getNextAt())
 			.tabObtained(tab[0])
 			.tabTotal(tab[1])
 			.killCount(killCount)
@@ -241,7 +249,7 @@ public class PopupFactory
 			.sessionMinutes(sessionMinutes)
 			.killsSinceLastSlot(sinceLast)
 			.dropChance(chance)
-			.dropSource(rate == null ? null : rate.isConditional() ? pageName : rate.getSource().replaceAll("#.*", ""))
+			.dropSource(rate == null ? null : rate.isConditional() ? pageName : DropRates.displaySource(rate.getSource()))
 			.rateEstimated(rate != null && rate.isConditional())
 			.rateNote(eff == null ? null : eff.getNote())
 			.value(price[0])

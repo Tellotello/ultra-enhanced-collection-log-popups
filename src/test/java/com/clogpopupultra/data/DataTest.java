@@ -118,6 +118,31 @@ public class DataTest
 	}
 
 	@Test
+	public void clueTiersAndSources()
+	{
+		final Map<String, List<DropRates.Rate>> m = new HashMap<>();
+		m.put("3rd age range legs", Arrays.asList(new DropRates.Rate("The Mimic#Master", 1.9e-4),
+			new DropRates.Rate("Reward casket (hard)", 4.7e-6), new DropRates.Rate("Reward casket (elite)", 4.0e-6)));
+		final DropRates r = new DropRates(m);
+		assertEquals("Reward casket (hard)", r.find("3rd age range legs", "Hard Treasure Trails (Rare)", null).getSource());
+		assertEquals("Reward casket (elite)", r.find("3rd age range legs", "Shared Treasure Trail Rewards", "Elite clues").getSource());
+		assertEquals("Hard casket", DropRates.displaySource("Reward casket (hard)"));
+		assertEquals("The Mimic", DropRates.displaySource("The Mimic#Master"));
+	}
+
+	@Test
+	public void ranks()
+	{
+		final int[] t = {100, 300, 500, 700, 900, 1000, 1100, 1200, 1500};
+		assertNull(ClogRanks.progress(50, t).getRank());
+		assertEquals("Bronze", ClogRanks.progress(50, t).getNext());
+		assertEquals("Black", ClogRanks.progress(812, t).getRank());
+		assertEquals("Mithril", ClogRanks.progress(812, t).getNext());
+		assertEquals(900, ClogRanks.progress(812, t).getNextAt());
+		assertNull(ClogRanks.progress(1600, t).getNext());
+	}
+
+	@Test
 	public void bundledRatesLoad()
 	{
 		final DropRates r = DropRates.load(new Gson());

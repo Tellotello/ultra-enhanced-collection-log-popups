@@ -437,7 +437,7 @@ public class ShowcaseDesign implements PopupDesign
 		Gfx.textRight(g, verdict, x + w, LUCK_Y, label, lc);
 		final PopupModel slid = m.toBuilder().killCount(Math.max(1, Math.round(m.getKillCount() * c))).build();
 		Parts.luckBar(g, s, slid, x, LUCK_Y + 9, w, 12);
-		Gfx.text(g, Gfx.fitText(g, Parts.luckSentence(m), label, w), x, LUCK_Y + 50, label, Gfx.TEXT_LIGHT);
+		Gfx.text(g, Gfx.fitText(g, Parts.luckShort(m) + " of players", label, w).endsWith("...") ? Parts.luckShort(m) : Parts.luckShort(m) + " of players", x, LUCK_Y + 50, label, Gfx.TEXT_LIGHT);
 		curve(g, m, x, CURVE_Y, w, CURVE_H, c);
 		footer(g, m, s, x, w);
 	}
@@ -683,7 +683,7 @@ public class ShowcaseDesign implements PopupDesign
 		}
 		else
 		{
-			tileText(g, s, 0, "OBTAINED", Gfx.time(m.getTimestampMillis()), Color.WHITE);
+			tileText(g, s, 0, Gfx.date(m.getTimestampMillis()).toUpperCase(), Gfx.time(m.getTimestampMillis()), Color.WHITE);
 		}
 		if (m.isPet())
 		{
@@ -697,7 +697,9 @@ public class ShowcaseDesign implements PopupDesign
 		if (m.hasLogProgress())
 		{
 			final int next = Math.min(m.getLogTotal(), (m.getLogObtained() / 100 + 1) * 100);
+			// The next rank when there is one, else the next hundred.
 			final String label = m.getLogObtained() >= m.getLogTotal() ? "LOG COMPLETE"
+				: m.getNextRank() != null ? (m.getNextRankAt() - m.getLogObtained()) + " TO " + m.getNextRank().toUpperCase()
 				: "LOG - " + (next - m.getLogObtained()) + " TO " + Gfx.number(next);
 			tileText(g, s, 2, label, "#" + Gfx.number(Math.round(m.getLogObtained() * (0.9 + 0.1 * c))), Color.WHITE);
 			Parts.bar(g, tileX(2) + 14, TILE_Y + TILE_H - 9, TILE_W - 28, 4,
@@ -705,7 +707,8 @@ public class ShowcaseDesign implements PopupDesign
 		}
 		else
 		{
-			tileText(g, s, 2, "LOG SLOT", "-", Color.WHITE);
+			// The game fills its slot counters in later in some sessions; opening the log loads them.
+			tileText(g, s, 2, "LOG SLOT", "?", Gfx.TEXT_DIM);
 		}
 		if (m.hasTabProgress())
 		{
@@ -717,7 +720,7 @@ public class ShowcaseDesign implements PopupDesign
 		}
 		else
 		{
-			tileText(g, s, 3, Gfx.date(m.getTimestampMillis()).toUpperCase(), Gfx.time(m.getTimestampMillis()), Color.WHITE);
+			tileText(g, s, 3, m.getTabName() == null ? "TAB" : m.getTabName().toUpperCase() + " TAB", "?", Gfx.TEXT_DIM);
 		}
 	}
 
@@ -792,14 +795,26 @@ public class ShowcaseDesign implements PopupDesign
 			out.add(new Hotspot(new Rectangle(tileX(1), TILE_Y, TILE_W, TILE_H), fx -> Collections.singletonList(
 				(m.isValueIsAlch() ? "High alchemy: " : "Grand Exchange: ") + Gfx.number(m.getValue()) + " gp")));
 		}
-		if (m.hasLogProgress())
-		{
-			out.add(new Hotspot(new Rectangle(tileX(2), TILE_Y, TILE_W, TILE_H), fx -> Arrays.asList(
-				"Collection log: " + Gfx.number(m.getLogObtained()) + " of " + Gfx.number(m.getLogTotal()),
-				Gfx.percent(100.0 * m.getLogObtained() / m.getLogTotal()) + " complete")));
-		}
+		out.add(new Hotspot(new Rectangle(tileX(2), TILE_Y, TILE_W, TILE_H), fx -> logLines(m)));
 		out.add(new Hotspot(new Rectangle(CX - HERO_R, HERO_Y - HERO_R, HERO_R * 2, HERO_R * 2), fx -> heroLines(m)));
 		return out;
+	}
+
+	static List<String> logLines(PopupModel m)
+	{
+		if (!m.hasLogProgress())
+		{
+			return Arrays.asList("Slot count not loaded yet", "Open your collection log once to load it");
+		}
+		final List<String> l = new ArrayList<>();
+		l.add("Collection log: " + Gfx.number(m.getLogObtained()) + " of " + Gfx.number(m.getLogTotal()) + " ("
+			+ Gfx.percent(100.0 * m.getLogObtained() / m.getLogTotal()) + ")");
+		l.add("Rank: " + (m.getRank() == null ? "none yet" : m.getRank()));
+		if (m.getNextRank() != null)
+		{
+			l.add("Next: " + m.getNextRank() + " at " + Gfx.number(m.getNextRankAt()));
+		}
+		return l;
 	}
 
 	static List<String> rateLines(PopupModel m)

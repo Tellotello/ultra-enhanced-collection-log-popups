@@ -4,6 +4,7 @@ import com.clogpopupultra.data.ClogIndex;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.StructComposition;
+import net.runelite.api.gameval.VarPlayerID;
 
 /**
  * Developer mode only ("::clogpopup probe"): logs what the cache says about a few log pages, so the index and any page
@@ -18,9 +19,22 @@ final class DevProbe
 	{
 	}
 
+	private static int v(Client client, int varp)
+	{
+		return client.getVarpValue(varp);
+	}
+
 	static void probe(Client client, ClogIndex index)
 	{
 		log.debug("[clog] index: {} pages, {} items", index.getPages().size(), index.itemCount());
+		log.debug("[clog] counters: log {}/{} bosses {}/{} raids {}/{} clues {}/{} minigames {}/{} other {}/{} unsynced {}",
+			v(client, VarPlayerID.COLLECTION_COUNT), v(client, VarPlayerID.COLLECTION_COUNT_MAX),
+			v(client, VarPlayerID.COLLECTION_COUNT_BOSSES), v(client, VarPlayerID.COLLECTION_COUNT_BOSSES_MAX),
+			v(client, VarPlayerID.COLLECTION_COUNT_RAIDS), v(client, VarPlayerID.COLLECTION_COUNT_RAIDS_MAX),
+			v(client, VarPlayerID.COLLECTION_COUNT_CLUES), v(client, VarPlayerID.COLLECTION_COUNT_CLUES_MAX),
+			v(client, VarPlayerID.COLLECTION_COUNT_MINIGAMES), v(client, VarPlayerID.COLLECTION_COUNT_MINIGAMES_MAX),
+			v(client, VarPlayerID.COLLECTION_COUNT_OTHER), v(client, VarPlayerID.COLLECTION_COUNT_OTHER_MAX),
+			v(client, VarPlayerID.COLLECTION_COUNT_UNSYNCED));
 		for (ClogIndex.Page p : index.getPages())
 		{
 			for (String want : PAGES)

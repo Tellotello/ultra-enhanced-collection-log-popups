@@ -122,6 +122,18 @@ public class DropRates
 			}
 			return pick;
 		}
+		// Clue pages ("Hard Treasure Trails (Rare)") and clue counts ("Hard clues") pick that tier's casket.
+		final String tier = clueTier(page) != null ? clueTier(page) : clueTier(killedNpc);
+		if (tier != null)
+		{
+			for (Rate r : rates)
+			{
+				if (norm(r.getSource()).startsWith("reward casket (" + tier + ")"))
+				{
+					return r;
+				}
+			}
+		}
 		// The last thing killed is the strongest hint: "Callisto" picks Callisto out of Callisto and Artio.
 		final Rate byKill = best(rates, killedNpc);
 		if (byKill != null)
@@ -157,6 +169,35 @@ public class DropRates
 			}
 		}
 		return best;
+	}
+
+	private static final Pattern CLUE_TIER = Pattern.compile("\\b(beginner|easy|medium|hard|elite|master)\\b.*(treasure trail|clue)");
+
+	/** "hard" for "Hard Treasure Trails (Rare)" or "Hard clues"; null otherwise. */
+	static String clueTier(String s)
+	{
+		if (s == null)
+		{
+			return null;
+		}
+		final java.util.regex.Matcher m = CLUE_TIER.matcher(norm(s));
+		return m.find() ? m.group(1) : null;
+	}
+
+	/** A readable source: "Reward casket (hard)" becomes "Hard casket"; wiki variants after "#" are dropped. */
+	public static String displaySource(String source)
+	{
+		if (source == null)
+		{
+			return null;
+		}
+		final String s = source.replaceAll("#.*", "").trim();
+		final java.util.regex.Matcher m = Pattern.compile("(?i)reward casket \\((\\w+)\\)").matcher(s);
+		if (m.matches())
+		{
+			return m.group(1).substring(0, 1).toUpperCase(Locale.ROOT) + m.group(1).substring(1) + " casket";
+		}
+		return s;
 	}
 
 	static String norm(String s)

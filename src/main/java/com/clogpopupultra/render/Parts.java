@@ -222,6 +222,13 @@ final class Parts
 		return "Drier than " + Gfx.percent(100 * had) + " of players";
 	}
 
+	/** The same, short enough for a panel line: "Luckier than 81%". */
+	static String luckShort(PopupModel m)
+	{
+		final double had = LuckMath.chanceWithin(m.getDropChance(), m.getKillCount());
+		return had <= 0.5 ? "Luckier than " + Gfx.percent(100 * (1 - had)) : "Drier than " + Gfx.percent(100 * had);
+	}
+
 	/** "0.41x the drop rate" */
 	static String ratesSentence(PopupModel m)
 	{

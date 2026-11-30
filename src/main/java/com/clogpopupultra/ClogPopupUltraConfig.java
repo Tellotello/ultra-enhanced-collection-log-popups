@@ -61,7 +61,7 @@ public interface ClogPopupUltraConfig extends Config
 		return false;
 	}
 
-	@ConfigItem(keyName = "anchor", name = "Position", description = "Where on screen the popup sits. Auto: the banner at the top, the showcase in the middle.", position = 5,
+	@ConfigItem(keyName = "position", name = "Position", description = "Where on screen the popup sits. Auto: the banner at the top, the showcase in the middle.", position = 5,
 		section = lookSection)
 	default Anchor anchor()
 	{
@@ -155,7 +155,7 @@ public interface ClogPopupUltraConfig extends Config
 		return 100;
 	}
 
-	@ConfigItem(keyName = "cinematicFrom", name = "Cinematic from",
+	@ConfigItem(keyName = "cinematicTier", name = "Cinematic from",
 		description = "From this tier up, the game dims slightly and the screen edges fade darker while the popup shows", position = 1, section = flairSection)
 	default TierThreshold cinematicFrom()
 	{
@@ -253,39 +253,39 @@ public interface ClogPopupUltraConfig extends Config
 		return 70;
 	}
 
-	@ConfigItem(keyName = "soundCommon", name = "Common", description = "Sound for Common", position = 2, section = soundSection)
+	@ConfigItem(keyName = "tierSoundCommon", name = "Common", description = "Sound for Common", position = 2, section = soundSection)
 	default Sound soundCommon()
 	{
 		return Sound.HARP_CHIME;
 	}
 
-	@ConfigItem(keyName = "soundUncommon", name = "Uncommon", description = "Sound for Uncommon", position = 3, section = soundSection)
+	@ConfigItem(keyName = "tierSoundUncommon", name = "Uncommon", description = "Sound for Uncommon", position = 3, section = soundSection)
 	default Sound soundUncommon()
 	{
 		return Sound.HARP_AND_BELL;
 	}
 
-	@ConfigItem(keyName = "soundRare", name = "Rare", description = "Sound for Rare", position = 4, section = soundSection)
+	@ConfigItem(keyName = "tierSoundRare", name = "Rare", description = "Sound for Rare", position = 4, section = soundSection)
 	default Sound soundRare()
 	{
 		return Sound.HARP_ARPEGGIO;
 	}
 
-	@ConfigItem(keyName = "soundVeryRare", name = "Very rare", description = "Sound for Very rare", position = 5,
+	@ConfigItem(keyName = "tierSoundVeryRare", name = "Very rare", description = "Sound for Very rare", position = 5,
 		section = soundSection)
 	default Sound soundVeryRare()
 	{
 		return Sound.GLISSANDO;
 	}
 
-	@ConfigItem(keyName = "soundLegendary", name = "Legendary", description = "Sound for Legendary", position = 6,
+	@ConfigItem(keyName = "tierSoundLegendary", name = "Legendary", description = "Sound for Legendary", position = 6,
 		section = soundSection)
 	default Sound soundLegendary()
 	{
 		return Sound.FANFARE;
 	}
 
-	@ConfigItem(keyName = "soundPet", name = "Pet", description = "Sound for pets", position = 7, section = soundSection)
+	@ConfigItem(keyName = "tierSoundPet", name = "Pet", description = "Sound for pets", position = 7, section = soundSection)
 	default Sound soundPet()
 	{
 		return Sound.MUSIC_BOX;
