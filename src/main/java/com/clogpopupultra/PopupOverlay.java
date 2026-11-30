@@ -17,6 +17,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import javax.inject.Inject;
+import javax.inject.Named;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
 import net.runelite.api.Point;
@@ -48,12 +49,15 @@ public class PopupOverlay extends Overlay
 	private final ClogPopupUltraConfig config;
 	private final TooltipManager tooltipManager;
 	private final SoundPlayer sounds;
+	private final boolean developerMode;
 
 	private final Deque<Pending> queue = new ArrayDeque<>();
 	private Scene scene;
 	private int sceneCanvasW;
 	private int sceneCanvasH;
 	private double elapsed;
+	/** Time on screen that counts towards closing; stops while hovered. */
+	private double shown;
 	private double closing;
 	private long lastNanos;
 	private boolean hovered;
@@ -74,8 +78,10 @@ public class PopupOverlay extends Overlay
 	}
 
 	@Inject
-	PopupOverlay(Client client, ClogPopupUltraConfig config, TooltipManager tooltipManager, SoundPlayer sounds)
+	PopupOverlay(Client client, ClogPopupUltraConfig config, TooltipManager tooltipManager, SoundPlayer sounds,
+		@Named("developerMode") boolean developerMode)
 	{
+		this.developerMode = developerMode;
 		this.client = client;
 		this.config = config;
 		this.tooltipManager = tooltipManager;
@@ -131,6 +137,23 @@ public class PopupOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D g)
 	{
+		if (!developerMode)
+		{
+			return renderPopup(g);
+		}
+		// Developer mode: report any popup frame slow enough to show as a stutter.
+		final long start = System.nanoTime();
+		final Dimension d = renderPopup(g);
+		final long ms = (System.nanoTime() - start) / 1_000_000;
+		if (ms >= 30 && scene != null)
+		{
+			log.debug("[clog] slow popup frame: {} ms at t={}s ({})", ms, String.format("%.2f", elapsed), scene.getModel().getItemName());
+		}
+		return d;
+	}
+
+	private Dimension renderPopup(Graphics2D g)
+	{
 		if (clearRequested)
 		{
 			clearRequested = false;
@@ -160,6 +183,7 @@ public class PopupOverlay extends Overlay
 			scene = build(p.model, cw, ch);
 			log.debug("[clog] popup on screen: {} (tick {})", p.model.getItemName(), client.getTickCount());
 			elapsed = 0;
+			shown = 0;
 			closing = 0;
 			sounds.play(p.model.getTier());
 		}
@@ -169,15 +193,17 @@ public class PopupOverlay extends Overlay
 		}
 		dirty = false;
 
-		// Hover pauses the clock once the popup has opened, so it can be read at leisure.
+		// Two clocks: the animation always runs (effects, confetti, the floating item never freeze), while the time
+		// towards closing pauses on hover so the popup can be read at leisure.
+		elapsed += dt;
 		final boolean pause = hovered && config.hoverDetails() && elapsed > Scene.ENTRY && closing == 0;
 		if (!pause)
 		{
-			if (elapsed >= config.duration())
+			if (shown >= config.duration())
 			{
 				closing += dt / CLOSE_SECONDS;
 			}
-			elapsed += dt;
+			shown += dt;
 		}
 		if (closing >= 1)
 		{
