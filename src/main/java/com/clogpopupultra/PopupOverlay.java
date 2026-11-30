@@ -59,6 +59,7 @@ public class PopupOverlay extends Overlay
 	private boolean hovered;
 	private Rectangle cardOnScreen;
 	private boolean dirty;
+	private volatile boolean clearRequested;
 
 	private static final class Pending
 	{
@@ -88,6 +89,13 @@ public class PopupOverlay extends Overlay
 
 	public void enqueue(PopupModel m)
 	{
+		if (clearRequested)
+		{
+			// A clear asked for before this enqueue (preview replacing a popup): apply it first.
+			clearRequested = false;
+			queue.clear();
+			scene = null;
+		}
 		if (queue.size() < MAX_QUEUE)
 		{
 			queue.addLast(new Pending(m, System.currentTimeMillis()));
@@ -96,19 +104,22 @@ public class PopupOverlay extends Overlay
 
 	public boolean isActive()
 	{
-		return scene != null || !queue.isEmpty();
+		return !clearRequested && (scene != null || !queue.isEmpty());
 	}
 
 	/** Whether a popup is on screen right now (not just queued). */
 	public boolean isShowing()
 	{
-		return scene != null;
+		return !clearRequested && scene != null;
 	}
 
+	/**
+	 * Drops everything queued and on screen. Safe from any thread: the work is done at the start of the next frame on
+	 * the client thread, so a popup is never cleared while it is being drawn (plugin stop runs on the Swing thread).
+	 */
 	public void clear()
 	{
-		queue.clear();
-		scene = null;
+		clearRequested = true;
 	}
 
 	/** Rebuild the current popup with new settings (size, design, opacity) without restarting it. */
@@ -120,6 +131,13 @@ public class PopupOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D g)
 	{
+		if (clearRequested)
+		{
+			clearRequested = false;
+			queue.clear();
+			scene = null;
+			hovered = false;
+		}
 		if (scene == null && queue.isEmpty())
 		{
 			lastNanos = 0;
