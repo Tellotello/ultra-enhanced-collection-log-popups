@@ -41,11 +41,15 @@ public class LiveCard
 	private BufferedImage frame;
 	private boolean settled;
 
-	private final BufferedImage hero;
-	private final BufferedImage reflection;
+	private BufferedImage hero;
+	private BufferedImage reflection;
+	/** Draw everything finished from the first frame (no type-in or count-up), so screenshots catch it whole. */
+	private final boolean instant;
+	private boolean heroDirty;
 
-	public LiveCard(PopupDesign design, PopupModel model, Style style, float scale)
+	public LiveCard(PopupDesign design, PopupModel model, Style style, float scale, boolean instant)
 	{
+		this.instant = instant;
 		this.design = design;
 		this.model = model;
 		this.style = style;
@@ -71,17 +75,25 @@ public class LiveCard
 			g.dispose();
 		}
 
+		buildHero();
+	}
+
+	private void buildHero()
+	{
 		if (design.liveHero() && model.getIcon() != null)
 		{
 			final int factor = Math.max(1, Math.round(design.heroScale() * scale));
 			hero = IconScaler.scale(model.getIcon(), factor, style.isSmoothIcons());
 			reflection = reflect(hero);
 		}
-		else
-		{
-			hero = null;
-			reflection = null;
-		}
+	}
+
+	/** An icon finished loading: repaint the content (and the floating item) on the next frame. */
+	public void invalidate()
+	{
+		// Cheap: callbacks for icons that are already loaded fire straight away, so only flag the work here.
+		heroDirty = true;
+		settled = false;
 	}
 
 	public PopupModel getModel()
@@ -111,7 +123,7 @@ public class LiveCard
 			return frame;
 		}
 		final float secs = design.revealSeconds();
-		final float reveal = secs <= 0 ? 1f : (float) Math.min(1, Math.max(0, t / secs));
+		final float reveal = instant || secs <= 0 ? 1f : (float) Math.min(1, Math.max(0, t / secs));
 		if (frame == null)
 		{
 			frame = Gfx.newImage(width, height);
@@ -140,12 +152,17 @@ public class LiveCard
 	 */
 	public void paintHero(Graphics2D g, int x, int y, double t, float alpha)
 	{
+		if (heroDirty)
+		{
+			heroDirty = false;
+			buildHero();
+		}
 		if (hero == null)
 		{
 			return;
 		}
 		// Drops in from above with a little overshoot, then bobs.
-		final double in = Math.min(1, Math.max(0, (t - 0.1) / 0.7));
+		final double in = instant ? 1 : Math.min(1, Math.max(0, (t - 0.1) / 0.7));
 		final double back = 1 + 2.2 * Math.pow(in - 1, 3) + 1.2 * Math.pow(in - 1, 2);
 		final double bob = Math.sin(t * 1.8) * 5 * scale;
 		final double drop = (1 - back) * -60 * scale;

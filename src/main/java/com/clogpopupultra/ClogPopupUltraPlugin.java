@@ -150,7 +150,8 @@ public class ClogPopupUltraPlugin extends Plugin
 
 	// ------------------------------------------------------------------ detection
 
-	@Subscribe
+	// Runs before other plugins' chat handlers, so the popup is queued ahead of anything that screenshots the next frame.
+	@Subscribe(priority = 10)
 	public void onChatMessage(ChatMessage e)
 	{
 		if (e.getType() != ChatMessageType.GAMEMESSAGE && e.getType() != ChatMessageType.SPAM)
@@ -168,9 +169,14 @@ public class ClogPopupUltraPlugin extends Plugin
 	}
 
 	/** The game's own popup: used when the chat line is turned off in the game settings. */
-	@Subscribe
+	@Subscribe(priority = 10)
 	public void onScriptPostFired(ScriptPostFired e)
 	{
+		if (developerMode && e.getScriptId() == ScriptID.NOTIFICATION_DELAY)
+		{
+			// When other plugins (Dink, loot loggers, Screenshot) react to the game's popup.
+			log.debug("[clog] game notification fully open (tick {})", client.getTickCount());
+		}
 		if (e.getScriptId() != ScriptID.NOTIFICATION_START)
 		{
 			return;
@@ -203,7 +209,7 @@ public class ClogPopupUltraPlugin extends Plugin
 		}
 		recent.put(key, client.getTickCount());
 		pending.add(name);
-		log.debug("New collection log slot: {}", name);
+		log.debug("New collection log slot: {} (tick {})", name, client.getTickCount());
 		if (!flushQueued)
 		{
 			// End of this tick: the kill count line of the same kill has arrived by then, and the popup is up before

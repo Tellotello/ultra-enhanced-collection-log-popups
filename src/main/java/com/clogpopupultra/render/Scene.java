@@ -1,6 +1,7 @@
 package com.clogpopupultra.render;
 
 import com.clogpopupultra.model.PopupModel;
+import net.runelite.client.util.AsyncBufferedImage;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Shape;
@@ -18,17 +19,40 @@ public class Scene
 	private final LiveCard card;
 	private final PopupDesign design;
 	private final float scale;
+	private final boolean instant;
 	private final Effects effects;
 	private final GrandEffects grand;
 
-	public Scene(PopupDesign design, PopupModel model, Style style, float scale, float effectIntensity)
+	/**
+	 * @param instant draw the card complete and opaque from the first frame (the effects still animate), so plugins
+	 *                that screenshot the next frame after a new slot catch the whole popup
+	 */
+	public Scene(PopupDesign design, PopupModel model, Style style, float scale, float effectIntensity, boolean instant)
 	{
 		this.design = design;
 		this.scale = scale;
-		this.card = new LiveCard(design, model, style, scale);
+		this.instant = instant;
+		this.card = new LiveCard(design, model, style, scale, instant);
+		// Item sprites load asynchronously; repaint the card as each arrives so no frame keeps a blank icon.
+		whenLoaded(model.getIcon());
+		if (model.getPageSlots() != null)
+		{
+			for (PopupModel.PageSlot s : model.getPageSlots())
+			{
+				whenLoaded(s.getIcon());
+			}
+		}
 		this.effects = new Effects(model.getTier(), effectIntensity, card.getIconRadius());
 		this.grand = design.grandEffects() && effectIntensity > 0
 			? new GrandEffects(model.getTier(), effectIntensity, card.getIconRadius()) : null;
+	}
+
+	private void whenLoaded(java.awt.image.BufferedImage img)
+	{
+		if (img instanceof AsyncBufferedImage)
+		{
+			((AsyncBufferedImage) img).onLoaded(card::invalidate);
+		}
 	}
 
 	public int getWidth()
@@ -71,14 +95,15 @@ public class Scene
 	{
 		final double in = Math.min(1, Math.max(0, t / ENTRY));
 		final double out = Math.min(1, Math.max(0, closing));
-		final float alpha = (float) (Math.min(1, t / 0.25) * (1 - out));
+		final float alpha = (float) ((instant ? 1 : Math.min(1, t / 0.25)) * (1 - out));
 		if (alpha <= 0)
 		{
 			return;
 		}
 		// Ease-out-back pop in, gentle shrink on the way out.
 		final double pop = 1 + 2.4 * Math.pow(in - 1, 3) + 1.4 * Math.pow(in - 1, 2);
-		final double scale = (0.86 + 0.14 * pop) * (1 - 0.06 * out);
+		// Instant: a small pop that starts at 97% so the first frame already shows the whole card.
+		final double scale = (instant ? 0.97 + 0.03 * pop : 0.86 + 0.14 * pop) * (1 - 0.06 * out);
 		final double cx = x + card.getWidth() / 2.0;
 		final double cy = y + card.getHeight() / 2.0;
 

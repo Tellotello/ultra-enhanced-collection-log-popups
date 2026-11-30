@@ -43,6 +43,10 @@ The game's chat line, notification script and notification text are left untouch
 small popup is hidden while this popup is on screen (optional). Plugins that react to new slots, such as Dink or
 Discord loot loggers, and the core Screenshot plugin keep working as before.
 
+Those plugins grab the very next frame when a slot arrives. The popup is built in the same game tick, ahead of them,
+and its first frame is already complete (only the light effects animate in), so their screenshots show the whole
+popup. Turning on **Type-in reveal** animates the text and numbers instead, which screenshots may catch half-way.
+
 ## Credits
 
 The tier sounds (harp, bells, sparkles and the fanfare) are synthesized for this plugin; the generator is in

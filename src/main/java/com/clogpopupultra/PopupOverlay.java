@@ -35,12 +35,13 @@ import net.runelite.client.ui.overlay.tooltip.TooltipManager;
  * <p>
  * Nothing is drawn and nothing is computed when no popup is queued.
  */
+@lombok.extern.slf4j.Slf4j
 @Singleton
 public class PopupOverlay extends Overlay
 {
 	private static final double CLOSE_SECONDS = 0.6;
 	/** Time for item sprites to load before a popup is painted. */
-	private static final long SETTLE_MILLIS = 120;
+	private static final long SETTLE_MILLIS = 0;
 	private static final int MAX_QUEUE = 20;
 
 	private final Client client;
@@ -139,6 +140,7 @@ public class PopupOverlay extends Overlay
 			}
 			queue.removeFirst();
 			scene = build(p.model, cw, ch);
+			log.debug("[clog] popup on screen: {} (tick {})", p.model.getItemName(), client.getTickCount());
 			elapsed = 0;
 			closing = 0;
 			sounds.play(p.model.getTier());
@@ -261,7 +263,7 @@ public class PopupOverlay extends Overlay
 			.smoothIcons(config.smoothIcons())
 			.backgroundOpacity(config.backgroundOpacity())
 			.build();
-		return new Scene(design, m, style, scale, config.effects() / 100f);
+		return new Scene(design, m, style, scale, config.effects() / 100f, !config.animateReveal());
 	}
 
 	static PopupDesign design(ClogPopupUltraConfig.Design d)
