@@ -37,10 +37,11 @@ public interface ClogPopupUltraConfig extends Config
 		return PreviewChoice.NONE;
 	}
 
-	@ConfigItem(keyName = "design", name = "Design", description = "The popup's layout", position = 1, section = lookSection)
+	@ConfigItem(keyName = "design", name = "Design",
+		description = "Banner: compact, at the top, notification-sized. Grand showcase: a big stage in the middle with every detail; best at 100% or more", position = 1, section = lookSection)
 	default Design design()
 	{
-		return Design.SHOWCASE;
+		return Design.BANNER;
 	}
 
 	@Range(min = 50, max = 1000)
@@ -295,8 +296,8 @@ public interface ClogPopupUltraConfig extends Config
 
 	enum Design
 	{
-		SHOWCASE("Grand showcase"),
-		BANNER("Banner");
+		BANNER("Banner"),
+		SHOWCASE("Grand showcase");
 
 		private final String label;
 

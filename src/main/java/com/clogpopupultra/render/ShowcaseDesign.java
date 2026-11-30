@@ -697,9 +697,7 @@ public class ShowcaseDesign implements PopupDesign
 		if (m.hasLogProgress())
 		{
 			final int next = Math.min(m.getLogTotal(), (m.getLogObtained() / 100 + 1) * 100);
-			// The next rank when there is one, else the next hundred.
 			final String label = m.getLogObtained() >= m.getLogTotal() ? "LOG COMPLETE"
-				: m.getNextRank() != null ? (m.getNextRankAt() - m.getLogObtained()) + " TO " + m.getNextRank().toUpperCase()
 				: "LOG - " + (next - m.getLogObtained()) + " TO " + Gfx.number(next);
 			tileText(g, s, 2, label, "#" + Gfx.number(Math.round(m.getLogObtained() * (0.9 + 0.1 * c))), Color.WHITE);
 			Parts.bar(g, tileX(2) + 14, TILE_Y + TILE_H - 9, TILE_W - 28, 4,
@@ -809,11 +807,6 @@ public class ShowcaseDesign implements PopupDesign
 		final List<String> l = new ArrayList<>();
 		l.add("Collection log: " + Gfx.number(m.getLogObtained()) + " of " + Gfx.number(m.getLogTotal()) + " ("
 			+ Gfx.percent(100.0 * m.getLogObtained() / m.getLogTotal()) + ")");
-		l.add("Rank: " + (m.getRank() == null ? "none yet" : m.getRank()));
-		if (m.getNextRank() != null)
-		{
-			l.add("Next: " + m.getNextRank() + " at " + Gfx.number(m.getNextRankAt()));
-		}
 		return l;
 	}
 

@@ -34,11 +34,6 @@ public class PopupModel
 	/** Whole log, from the game's own counters; -1 when unknown. */
 	int logObtained;
 	int logTotal;
-	/** Collection log rank reached (Bronze..Gilded), the next one and the slots it needs; null/-1 when unknown. */
-	String rank;
-	String nextRank;
-	@Builder.Default
-	int nextRankAt = -1;
 	/** The tab's counters (Bosses 312/512); -1 when unknown. */
 	int tabObtained;
 	int tabTotal;

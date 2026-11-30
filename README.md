@@ -2,8 +2,9 @@
 
 A huge, detailed, animated popup for every new collection log slot.
 
-- **Two designs**: *Grand showcase* (a stage in the middle of the screen: the item floating over a pedestal inside a
-  turning rune circle) and *Banner* (a wide strip at the top of the screen).
+- **Two designs**: *Banner* (the default: a compact card at the top of the screen, about the size of the game's own
+  notification, with the details in hover tooltips) and *Grand showcase* (a big stage in the middle of the screen: the
+  item floating over a pedestal inside a turning rune circle, with every detail on show).
 - **Kill count** at the moment of the drop, front and centre.
 - **The drop**: its rate, how lucky you were (luck meter, the share of players who'd have it by your kill count, a
   curve to hover over), kills early or past the rate, and kills since your last slot from that page.
@@ -16,8 +17,8 @@ A huge, detailed, animated popup for every new collection log slot.
 - **Flair**: a soft cinematic vignette for the biggest drops, confetti for completed pages and pets.
 - **Hover** the popup to pause it and read details about slots and the luck curve. It never takes clicks: everything
   under it stays clickable.
-- **Size**: 100% uses the game's own font sizes, so text is as sharp as the game's. Scale it up freely (no cap but
-  your game window), or turn on **Fill screen**.
+- **Size**: 100% uses the game's own font sizes, so text is as sharp as the game's; 200% and 300% stay sharp too.
+  Scale it up freely (no cap but your game window), or turn on **Fill screen**.
 
 Use **Show a preview** in the settings to see any tier without waiting for a drop.
 

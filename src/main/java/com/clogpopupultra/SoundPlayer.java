@@ -29,8 +29,13 @@ public class SoundPlayer
 		{
 			return;
 		}
-		final Sound s = sound(tier);
-		if (s == null || s.getFile() == null)
+		play(sound(tier));
+	}
+
+	/** Plays one sound at the configured volume, e.g. to preview it when it is picked in the settings. */
+	public void play(Sound s)
+	{
+		if (s == null || s.getFile() == null || config.soundVolume() <= 0)
 		{
 			return;
 		}
