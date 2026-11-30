@@ -79,31 +79,17 @@ final class Parts
 		}
 	}
 
-	/** A dark tile with a small caption above a bigger value. */
-	static void statTile(Graphics2D g, Style s, RarityTier t, int x, int y, int w, int h, String label, String value,
-		Color valueColor)
-	{
-		g.setColor(new Color(0, 0, 0, 120));
-		g.fill(Gfx.round(x, y, w, h, 4));
-		g.setColor(Gfx.alpha(t.getPrimary(), 70));
-		g.setStroke(new BasicStroke(1f));
-		g.draw(Gfx.round(x + 0.5, y + 0.5, w - 1, h - 1, 4));
-		Gfx.textCentered(g, label, x + w / 2, y + 17, s.small(16f), Gfx.TEXT_DIM);
-		final Font vf = Gfx.fit(g, value, s.getBold(), new float[]{24f, 16f}, w - 8);
-		Gfx.textCentered(g, value, x + w / 2, y + h - 10, vf, valueColor);
-	}
-
-	/** A small pill with a label, e.g. "PET" or "PAGE COMPLETE". Returns its width. */
+	/** A pill with a label, e.g. "PET" or "PAGE COMPLETE", 28 high. Returns its width. */
 	static int chip(Graphics2D g, Style s, int x, int y, String label, Color c)
 	{
-		final Font f = s.small(16f);
-		final int w = g.getFontMetrics(f).stringWidth(label) + 14;
-		g.setColor(Gfx.alpha(Gfx.darker(c, 0.6f), 220));
-		g.fill(Gfx.round(x, y, w, 18, 9));
+		final Font f = s.bold(20f);
+		final int w = Gfx.spacedWidth(g, label, f, 2) + 24;
+		g.setColor(Gfx.alpha(Gfx.darker(c, 0.65f), 230));
+		g.fill(Gfx.round(x, y, w, 28, 14));
 		g.setColor(c);
-		g.setStroke(new BasicStroke(1f));
-		g.draw(Gfx.round(x + 0.5, y + 0.5, w - 1, 17, 8.5));
-		Gfx.text(g, label, x + 7, y + 14, f, Gfx.lighter(c, 0.4f));
+		g.setStroke(new BasicStroke(1.5f));
+		g.draw(Gfx.round(x + 0.75, y + 0.75, w - 1.5, 26.5, 13.25));
+		Gfx.spaced(g, label, x + 12, y + 21, f, Gfx.lighter(c, 0.45f), 2);
 		return w;
 	}
 
@@ -111,10 +97,6 @@ final class Parts
 	static List<String[]> badges(PopupModel m)
 	{
 		final List<String[]> out = new ArrayList<>();
-		if (m.isPet())
-		{
-			out.add(new String[]{"PET", "pet"});
-		}
 		if (m.isPageComplete())
 		{
 			out.add(new String[]{"PAGE COMPLETE", "complete"});
@@ -159,16 +141,16 @@ final class Parts
 		{
 			return;
 		}
-		final Font f = s.small(16f);
-		int total = -6;
+		final Font f = s.bold(20f);
+		int total = -10;
 		for (String[] x : b)
 		{
-			total += g.getFontMetrics(f).stringWidth(x[0]) + 14 + 6;
+			total += Gfx.spacedWidth(g, x[0], f, 2) + 24 + 10;
 		}
 		int x = cx - total / 2;
 		for (String[] it : b)
 		{
-			x += chip(g, s, x, y, it[0], badgeColor(it[1], m.getTier())) + 6;
+			x += chip(g, s, x, y, it[0], badgeColor(it[1], m.getTier())) + 10;
 		}
 	}
 
@@ -192,10 +174,9 @@ final class Parts
 	 * The luck meter: green (lucky, left) to red (dry, right), with a marker where this drop landed among all
 	 * players. Position = share of players who would already have it at this kill count.
 	 */
-	static void luckBar(Graphics2D g, Style s, PopupModel m, int x, int y, int w)
+	static void luckBar(Graphics2D g, Style s, PopupModel m, int x, int y, int w, int h)
 	{
 		final double had = LuckMath.chanceWithin(m.getDropChance(), m.getKillCount());
-		final int h = 12;
 		g.setPaint(new LinearGradientPaint(x, 0, x + w, 0, new float[]{0f, 0.5f, 1f},
 			new Color[]{LUCKY, NEUTRAL, DRY}, MultipleGradientPaint.CycleMethod.NO_CYCLE));
 		g.fill(Gfx.round(x, y, w, h, h / 2.0));
@@ -211,8 +192,8 @@ final class Parts
 		final int mx = x + (int) Math.round(w * had);
 		final Path2D tri = new Path2D.Double();
 		tri.moveTo(mx, y + h + 1);
-		tri.lineTo(mx - 7, y + h + 10);
-		tri.lineTo(mx + 7, y + h + 10);
+		tri.lineTo(mx - h * 0.6, y + h * 1.8);
+		tri.lineTo(mx + h * 0.6, y + h * 1.8);
 		tri.closePath();
 		g.setColor(Color.WHITE);
 		g.fill(tri);

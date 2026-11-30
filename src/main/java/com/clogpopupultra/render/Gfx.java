@@ -5,10 +5,14 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GradientPaint;
+import java.awt.LinearGradientPaint;
+import java.awt.Paint;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Shape;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Path2D;
+import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.text.SimpleDateFormat;
@@ -51,26 +55,93 @@ public final class Gfx
 		g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
 	}
 
-	/** Shadow offset that grows with the font: 1px at 16pt, 2px at 32pt, 3px at 48pt. */
-	private static int shadowOffset(Font f)
+	/**
+	 * Draws a string at its real on-screen size. Cards are painted in base coordinates under a scale transform; letting
+	 * Java scale pixel fonts mangles them, so the font is instead derived at the device size and drawn without the
+	 * scale. Sizes that are whole multiples of the fonts' 16px grid stay hard-edged like the game; any other size is
+	 * antialiased so it stays readable. {@code shadow} is the drop shadow offset in device pixels, 0 for none; the
+	 * outline flag adds a 1px dark outline.
+	 */
+	public static void crisp(Graphics2D g, String s, float x, float baseline, Font f, Paint paint, boolean shadow,
+		boolean outline)
 	{
-		return Math.max(1, Math.round(f.getSize2D() / 16f));
+		if (s == null || s.isEmpty())
+		{
+			return;
+		}
+		final AffineTransform t = g.getTransform();
+		final Point2D d = t.transform(new Point2D.Float(x, baseline), null);
+		final double sx = t.getScaleX();
+		final float size = Math.max(6, Math.round(f.getSize2D() * (float) sx));
+		final Font df = f.deriveFont(size);
+		final Graphics2D gg = (Graphics2D) g.create();
+		try
+		{
+			gg.setTransform(AffineTransform.getTranslateInstance(0, 0));
+			final boolean native16 = size % 16 == 0;
+			gg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+				native16 ? RenderingHints.VALUE_TEXT_ANTIALIAS_OFF : RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+			gg.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
+			gg.setFont(df);
+			final int px = Math.round((float) d.getX());
+			final int py = Math.round((float) d.getY());
+			final int o = Math.max(1, Math.round(size / 16f));
+			final int alpha = paint instanceof Color ? Math.min(230, ((Color) paint).getAlpha()) : 230;
+			gg.setColor(new Color(0, 0, 0, alpha));
+			if (outline)
+			{
+				final int w = Math.max(1, Math.round(size / 32f));
+				for (int ox = -w; ox <= w; ox++)
+				{
+					for (int oy = -w; oy <= w; oy++)
+					{
+						if (ox != 0 || oy != 0)
+						{
+							gg.drawString(s, px + ox, py + oy);
+						}
+					}
+				}
+			}
+			if (shadow)
+			{
+				gg.drawString(s, px + o, py + o);
+			}
+			gg.setPaint(toDevice(paint, t));
+			gg.drawString(s, px, py);
+		}
+		finally
+		{
+			gg.dispose();
+		}
 	}
 
-	/** Draws text with the game's drop shadow; returns its width. */
+	/** Gradient paints are defined in base coordinates; move them to device space with the text. */
+	private static Paint toDevice(Paint p, AffineTransform t)
+	{
+		if (p instanceof GradientPaint)
+		{
+			final GradientPaint gp = (GradientPaint) p;
+			return new GradientPaint(t.transform(gp.getPoint1(), null), gp.getColor1(), t.transform(gp.getPoint2(), null),
+				gp.getColor2(), gp.isCyclic());
+		}
+		if (p instanceof LinearGradientPaint)
+		{
+			final LinearGradientPaint lp = (LinearGradientPaint) p;
+			return new LinearGradientPaint(t.transform(lp.getStartPoint(), null), t.transform(lp.getEndPoint(), null),
+				lp.getFractions(), lp.getColors(), lp.getCycleMethod());
+		}
+		return p;
+	}
+
+	/** Draws text with the game's drop shadow; returns its width in base units. */
 	public static int text(Graphics2D g, String s, int x, int baseline, Font f, Color c)
 	{
 		if (s == null || s.isEmpty())
 		{
 			return 0;
 		}
-		g.setFont(f);
-		final int o = shadowOffset(f);
-		g.setColor(new Color(0, 0, 0, Math.min(220, c.getAlpha())));
-		g.drawString(s, x + o, baseline + o);
-		g.setColor(c);
-		g.drawString(s, x, baseline);
-		return g.getFontMetrics().stringWidth(s);
+		crisp(g, s, x, baseline, f, c, true, false);
+		return g.getFontMetrics(f).stringWidth(s);
 	}
 
 	public static void textCentered(Graphics2D g, String s, int cx, int baseline, Font f, Color c)
@@ -88,14 +159,56 @@ public final class Gfx
 	/** Text filled with a vertical gradient (top to bottom), with the shadow underneath. */
 	public static void gradientText(Graphics2D g, String s, int x, int baseline, Font f, Color top, Color bottom)
 	{
-		g.setFont(f);
-		final FontMetrics fm = g.getFontMetrics();
-		final int o = shadowOffset(f);
-		g.setColor(SHADOW);
-		g.drawString(s, x + o, baseline + o);
-		g.setPaint(new GradientPaint(0, baseline - fm.getAscent() * 0.8f, top, 0, baseline, bottom));
-		g.drawString(s, x, baseline);
-		g.setPaint(null);
+		final FontMetrics fm = g.getFontMetrics(f);
+		crisp(g, s, x, baseline, f, new GradientPaint(0, baseline - fm.getAscent() * 0.8f, top, 0, baseline, bottom),
+			true, false);
+	}
+
+	/**
+	 * Letter-spaced, all-caps caption centred on cx that always fits {@code maxWidth}: spacing shrinks first, then the
+	 * font, then the text is cut.
+	 */
+	public static void caption(Graphics2D g, String s, int cx, int baseline, Font f, Color c, int spacing, int maxWidth)
+	{
+		Font font = f;
+		int sp = spacing;
+		while (spacedWidth(g, s, font, sp) > maxWidth && sp > 0)
+		{
+			sp--;
+		}
+		while (spacedWidth(g, s, font, sp) > maxWidth && font.getSize2D() > 12)
+		{
+			font = font.deriveFont(font.getSize2D() - 2);
+		}
+		String text = s;
+		while (spacedWidth(g, text, font, sp) > maxWidth && text.length() > 2)
+		{
+			text = text.substring(0, text.length() - 2) + ".";
+		}
+		spacedCentered(g, text, cx, baseline, font, c, sp);
+	}
+
+	/** Like {@link #caption} but left-aligned. */
+	public static void captionLeft(Graphics2D g, String s, int x, int baseline, Font f, Color c, int spacing, int maxWidth)
+	{
+		final int w = Math.min(maxWidth, spacedWidth(g, s, f, spacing));
+		caption(g, s, x + w / 2, baseline, f, c, spacing, maxWidth);
+	}
+
+	/** Text shrunk to fit {@code maxWidth} (down to 12pt), then cut with "..." if it still doesn't. */
+	public static String fitText(Graphics2D g, String s, Font f, int maxWidth)
+	{
+		final FontMetrics fm = g.getFontMetrics(f);
+		if (s == null || fm.stringWidth(s) <= maxWidth)
+		{
+			return s;
+		}
+		String t = s;
+		while (t.length() > 1 && fm.stringWidth(t + "...") > maxWidth)
+		{
+			t = t.substring(0, t.length() - 1);
+		}
+		return t.trim() + "...";
 	}
 
 	public static void gradientTextCentered(Graphics2D g, String s, int cx, int baseline, Font f, Color top, Color bottom)

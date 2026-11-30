@@ -4,10 +4,7 @@ import com.clogpopupultra.model.PopupModel;
 import com.clogpopupultra.render.BannerDesign;
 import com.clogpopupultra.render.Confetti;
 import com.clogpopupultra.render.Hotspot;
-import com.clogpopupultra.render.LogPageDesign;
-import com.clogpopupultra.render.LuckReportDesign;
 import com.clogpopupultra.render.PopupDesign;
-import com.clogpopupultra.render.RelicCardDesign;
 import com.clogpopupultra.render.Scene;
 import com.clogpopupultra.render.ShowcaseDesign;
 import com.clogpopupultra.render.Style;
@@ -42,7 +39,7 @@ public class PopupOverlay extends Overlay
 {
 	private static final double CLOSE_SECONDS = 0.6;
 	/** Time for item sprites to load before a popup is painted. */
-	private static final long SETTLE_MILLIS = 250;
+	private static final long SETTLE_MILLIS = 120;
 	private static final int MAX_QUEUE = 20;
 
 	private final Client client;
@@ -98,6 +95,12 @@ public class PopupOverlay extends Overlay
 	public boolean isActive()
 	{
 		return scene != null || !queue.isEmpty();
+	}
+
+	/** Whether a popup is on screen right now (not just queued). */
+	public boolean isShowing()
+	{
+		return scene != null;
 	}
 
 	public void clear()
@@ -165,7 +168,14 @@ public class PopupOverlay extends Overlay
 		final PopupModel m = scene.getModel();
 		final int x = (cw - scene.getWidth()) / 2;
 		final int y;
-		switch (config.anchor())
+		ClogPopupUltraConfig.Anchor anchor = config.anchor();
+		if (anchor == ClogPopupUltraConfig.Anchor.AUTO)
+		{
+			// The banner belongs at the top, out of the way; the showcase in the middle.
+			anchor = config.design() == ClogPopupUltraConfig.Design.BANNER ? ClogPopupUltraConfig.Anchor.TOP
+				: ClogPopupUltraConfig.Anchor.CENTER;
+		}
+		switch (anchor)
 		{
 			case TOP:
 				y = Math.max(scene.margin() / 3, (int) (ch * 0.05));
@@ -261,14 +271,8 @@ public class PopupOverlay extends Overlay
 	{
 		switch (d)
 		{
-			case RELIC_CARD:
-				return new RelicCardDesign();
 			case BANNER:
 				return new BannerDesign();
-			case LOG_PAGE:
-				return new LogPageDesign();
-			case LUCK_REPORT:
-				return new LuckReportDesign();
 			default:
 				return new ShowcaseDesign();
 		}

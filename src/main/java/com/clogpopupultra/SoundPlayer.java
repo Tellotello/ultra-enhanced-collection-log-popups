@@ -1,20 +1,25 @@
 package com.clogpopupultra;
 
+import java.util.concurrent.ScheduledExecutorService;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import net.runelite.api.Client;
+import lombok.extern.slf4j.Slf4j;
+import net.runelite.client.audio.AudioPlayer;
 
-/** Plays one of the game's own sound effects for a tier. Called on the client thread. */
+/** Plays the tier's bundled sound off the client thread, at the configured volume. */
+@Slf4j
 @Singleton
 public class SoundPlayer
 {
-	private final Client client;
+	private final AudioPlayer audioPlayer;
+	private final ScheduledExecutorService executor;
 	private final ClogPopupUltraConfig config;
 
 	@Inject
-	SoundPlayer(Client client, ClogPopupUltraConfig config)
+	SoundPlayer(AudioPlayer audioPlayer, ScheduledExecutorService executor, ClogPopupUltraConfig config)
 	{
-		this.client = client;
+		this.audioPlayer = audioPlayer;
+		this.executor = executor;
 		this.config = config;
 	}
 
@@ -24,16 +29,27 @@ public class SoundPlayer
 		{
 			return;
 		}
-		final GameSound s = sound(tier);
-		if (s == null || s.getId() < 0)
+		final Sound s = sound(tier);
+		if (s == null || s.getFile() == null)
 		{
 			return;
 		}
-		// The client's sound effect volume scale is 0-127.
-		client.playSoundEffect(s.getId(), Math.round(config.soundVolume() * 127 / 100f));
+		// AudioPlayer takes a gain in decibels; 0 dB is the file as mastered.
+		final float gain = 20f * (float) Math.log10(Math.min(100, config.soundVolume()) / 100f);
+		executor.execute(() ->
+		{
+			try
+			{
+				audioPlayer.play(SoundPlayer.class, "sounds/" + s.getFile(), gain);
+			}
+			catch (Exception e)
+			{
+				log.debug("Could not play {}", s, e);
+			}
+		});
 	}
 
-	private GameSound sound(RarityTier tier)
+	private Sound sound(RarityTier tier)
 	{
 		switch (tier)
 		{

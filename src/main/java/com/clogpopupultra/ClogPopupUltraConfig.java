@@ -24,7 +24,7 @@ public interface ClogPopupUltraConfig extends Config
 	@ConfigSection(name = "Rarity tiers", description = "What makes a slot common, rare or legendary", position = 3)
 	String raritySection = "rarity";
 
-	@ConfigSection(name = "Sounds", description = "Game sound effects per tier", position = 4, closedByDefault = true)
+	@ConfigSection(name = "Sounds", description = "A sound per tier", position = 4, closedByDefault = true)
 	String soundSection = "sounds";
 
 	// ------------------------------------------------------------------ look
@@ -67,14 +67,14 @@ public interface ClogPopupUltraConfig extends Config
 		position = 4, section = lookSection)
 	default int screenShare()
 	{
-		return 72;
+		return 85;
 	}
 
-	@ConfigItem(keyName = "anchor", name = "Position", description = "Where on screen the popup sits", position = 5,
+	@ConfigItem(keyName = "anchor", name = "Position", description = "Where on screen the popup sits. Auto: the banner at the top, the showcase in the middle.", position = 5,
 		section = lookSection)
 	default Anchor anchor()
 	{
-		return Anchor.CENTER;
+		return Anchor.AUTO;
 	}
 
 	@Range(min = 2, max = 60)
@@ -238,7 +238,7 @@ public interface ClogPopupUltraConfig extends Config
 
 	// ------------------------------------------------------------------ sounds
 
-	@ConfigItem(keyName = "sounds", name = "Play sounds", description = "Play a game sound effect with each popup", position = 0,
+	@ConfigItem(keyName = "sounds", name = "Play sounds", description = "Play a sound with each popup", position = 0,
 		section = soundSection)
 	default boolean sounds()
 	{
@@ -254,41 +254,41 @@ public interface ClogPopupUltraConfig extends Config
 	}
 
 	@ConfigItem(keyName = "soundCommon", name = "Common", description = "Sound for Common", position = 2, section = soundSection)
-	default GameSound soundCommon()
+	default Sound soundCommon()
 	{
-		return GameSound.CRYSTAL_CHIME;
+		return Sound.COMPLETED;
 	}
 
 	@ConfigItem(keyName = "soundUncommon", name = "Uncommon", description = "Sound for Uncommon", position = 3, section = soundSection)
-	default GameSound soundUncommon()
+	default Sound soundUncommon()
 	{
-		return GameSound.CRYSTAL_CHIME_HIGH;
+		return Sound.COLLECTED;
 	}
 
 	@ConfigItem(keyName = "soundRare", name = "Rare", description = "Sound for Rare", position = 4, section = soundSection)
-	default GameSound soundRare()
+	default Sound soundRare()
 	{
-		return GameSound.PUZZLE_COMPLETE;
+		return Sound.MAGICAL;
 	}
 
 	@ConfigItem(keyName = "soundVeryRare", name = "Very rare", description = "Sound for Very rare", position = 5,
 		section = soundSection)
-	default GameSound soundVeryRare()
+	default Sound soundVeryRare()
 	{
-		return GameSound.FANFARE;
+		return Sound.FANFARE;
 	}
 
 	@ConfigItem(keyName = "soundLegendary", name = "Legendary", description = "Sound for Legendary", position = 6,
 		section = soundSection)
-	default GameSound soundLegendary()
+	default Sound soundLegendary()
 	{
-		return GameSound.FIREWORKS;
+		return Sound.FANFARE;
 	}
 
 	@ConfigItem(keyName = "soundPet", name = "Pet", description = "Sound for pets", position = 7, section = soundSection)
-	default GameSound soundPet()
+	default Sound soundPet()
 	{
-		return GameSound.CHEER;
+		return Sound.LEVEL_WIN;
 	}
 
 	// ------------------------------------------------------------------ enums
@@ -296,10 +296,7 @@ public interface ClogPopupUltraConfig extends Config
 	enum Design
 	{
 		SHOWCASE("Grand showcase"),
-		RELIC_CARD("Relic card"),
-		BANNER("Broadcast banner"),
-		LOG_PAGE("Log page"),
-		LUCK_REPORT("Luck report");
+		BANNER("Banner");
 
 		private final String label;
 
@@ -336,6 +333,7 @@ public interface ClogPopupUltraConfig extends Config
 
 	enum Anchor
 	{
+		AUTO("Auto"),
 		TOP("Top"),
 		CENTER("Centre"),
 		BOTTOM("Bottom");

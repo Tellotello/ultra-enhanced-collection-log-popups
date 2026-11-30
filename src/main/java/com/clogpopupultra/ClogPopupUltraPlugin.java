@@ -105,6 +105,7 @@ public class ClogPopupUltraPlugin extends Plugin
 	private final Map<String, Integer> recent = new HashMap<>();
 	private final Set<Integer> logItemsThisTick = new HashSet<>();
 	private boolean gamePopupHidden;
+	private boolean flushQueued;
 
 	@Provides
 	ClogPopupUltraConfig provideConfig(ConfigManager configManager)
@@ -203,6 +204,13 @@ public class ClogPopupUltraPlugin extends Plugin
 		recent.put(key, client.getTickCount());
 		pending.add(name);
 		log.debug("New collection log slot: {}", name);
+		if (!flushQueued)
+		{
+			// End of this tick: the kill count line of the same kill has arrived by then, and the popup is up before
+			// the game's notification finishes opening (when other plugins take their screenshots).
+			flushQueued = true;
+			clientThread.invokeAtTickEnd(this::flushPending);
+		}
 	}
 
 	/** Learns obtained items whenever the log draws them; never opens anything itself. */
@@ -256,6 +264,12 @@ public class ClogPopupUltraPlugin extends Plugin
 			}
 		}
 
+		flushPending();
+	}
+
+	private void flushPending()
+	{
+		flushQueued = false;
 		if (pending.isEmpty() || !loadIndex())
 		{
 			return;
@@ -302,7 +316,7 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Subscribe
 	public void onBeforeRender(BeforeRender e)
 	{
-		final boolean ours = config.hideGamePopup() && overlay.isActive()
+		final boolean ours = config.hideGamePopup() && overlay.isShowing()
 			&& NOTIFICATION_TITLE.equalsIgnoreCase(Text.removeTags(String.valueOf(client.getVarcStrValue(VarClientID.NOTIFICATION_TITLE))).trim());
 		if (ours)
 		{

@@ -145,7 +145,7 @@ public class PopupFactory
 		String kcLabel = kc != null ? kc.getLabel() : null;
 		if (kcLabel == null && pageName != null && killCount >= 0)
 		{
-			kcLabel = pageName + " kills";
+			kcLabel = countLabel(pageName, page.getTab());
 		}
 
 		final DropRates.Rate rate = rates == null ? null
@@ -252,6 +252,25 @@ public class PopupFactory
 			.timestampMillis(now)
 			.preview(preview)
 			.build();
+	}
+
+	/** What a count is called for a page: "Hard clues", "Chambers of Xeric completions", "Zulrah kills". */
+	static String countLabel(String page, String tab)
+	{
+		final String t = tab == null ? "" : tab.toLowerCase(Locale.ROOT);
+		if (page.endsWith(" Treasure Trails"))
+		{
+			return page.replace(" Treasure Trails", "") + " clues";
+		}
+		if (t.equals("raids"))
+		{
+			return page + " completions";
+		}
+		if (t.equals("minigames") || t.equals("clues"))
+		{
+			return page + " count";
+		}
+		return page + " kills";
 	}
 
 	RarityTier tierFor(boolean pet, double chance, long value)
