@@ -41,17 +41,17 @@ public interface ClogPopupUltraConfig extends Config
 		description = "Banner: compact, at the top, notification-sized. Grand showcase: a big stage in the middle with every detail; best at 100% or more", position = 1, section = lookSection)
 	default Design design()
 	{
-		return Design.BANNER;
+		return Design.SHOWCASE;
 	}
 
 	@Range(min = 50, max = 1000)
 	@Units(Units.PERCENT)
-	@ConfigItem(keyName = "scale", name = "Scale",
-		description = "Popup size. 100% uses the game's own font sizes (sharpest); 200% doubles them. Capped only by your game window.",
+	@ConfigItem(keyName = "popupScale", name = "Scale",
+		description = "Popup size. 75% suits most clients; 100%, 200% and 300% use the game's own font sizes exactly (sharpest). Capped only by your game window.",
 		position = 3, section = lookSection)
 	default int scale()
 	{
-		return 100;
+		return 75;
 	}
 
 	@ConfigItem(keyName = "fillScreen", name = "Fill screen",
@@ -62,11 +62,11 @@ public interface ClogPopupUltraConfig extends Config
 		return false;
 	}
 
-	@ConfigItem(keyName = "position", name = "Position", description = "Where on screen the popup sits. Auto: the banner at the top, the showcase in the middle.", position = 5,
+	@ConfigItem(keyName = "placement", name = "Position", description = "Where on screen the popup sits", position = 5,
 		section = lookSection)
 	default Anchor anchor()
 	{
-		return Anchor.AUTO;
+		return Anchor.TOP;
 	}
 
 	@Range(min = 2, max = 60)
@@ -279,17 +279,17 @@ public interface ClogPopupUltraConfig extends Config
 		return Sound.GLISSANDO;
 	}
 
-	@ConfigItem(keyName = "tierSoundLegendary", name = "Legendary", description = "Sound for Legendary", position = 6,
+	@ConfigItem(keyName = "legendarySound", name = "Legendary", description = "Sound for Legendary", position = 6,
 		section = soundSection)
 	default Sound soundLegendary()
 	{
-		return Sound.FANFARE;
+		return Sound.DIVINE_CHOIR;
 	}
 
-	@ConfigItem(keyName = "tierSoundPet", name = "Pet", description = "Sound for pets", position = 7, section = soundSection)
+	@ConfigItem(keyName = "petSound", name = "Pet", description = "Sound for pets", position = 7, section = soundSection)
 	default Sound soundPet()
 	{
-		return Sound.MUSIC_BOX;
+		return Sound.ANGELIC_FANFARE;
 	}
 
 	// ------------------------------------------------------------------ enums
@@ -315,7 +315,6 @@ public interface ClogPopupUltraConfig extends Config
 
 	enum Anchor
 	{
-		AUTO("Auto"),
 		TOP("Top"),
 		CENTER("Centre"),
 		BOTTOM("Bottom");

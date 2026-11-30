@@ -3,8 +3,8 @@ package com.clogpopupultra;
 import lombok.Getter;
 
 /**
- * Bundled sounds. The first six are synthesized for this plugin (see SoundSynth in the tests); the rest are from
- * Kenney's "Music Jingles" (CC0). All are small mono WAVs.
+ * Bundled sounds: six synthesized for this plugin (see SoundSynth in the tests), three choir pieces from freesound.org
+ * (CC0, credited in the README) and six of Kenney's "Music Jingles" (CC0). All are small mono WAVs.
  */
 @Getter
 public enum Sound
@@ -16,6 +16,9 @@ public enum Sound
 	GLISSANDO("Glissando shimmer", "very_rare.wav"),
 	FANFARE("Royal fanfare", "legendary.wav"),
 	MUSIC_BOX("Music box", "pet.wav"),
+	DIVINE_CHOIR("Divine choir", "divine_choir.wav"),
+	ANGELIC_FANFARE("Angelic fanfare", "angelic_fanfare.wav"),
+	ANGELIC_FLOURISH("Angelic flourish", "angelic_flourish.wav"),
 	PIZZICATO_FLOURISH("Pizzicato flourish", "pizzicato_flourish.wav"),
 	PIZZICATO_RISE("Pizzicato rise", "pizzicato_rise.wav"),
 	STEEL_FLOURISH("Steel drum flourish", "steel_flourish.wav"),

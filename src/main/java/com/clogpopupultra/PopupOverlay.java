@@ -189,14 +189,7 @@ public class PopupOverlay extends Overlay
 		final PopupModel m = scene.getModel();
 		final int x = (cw - scene.getWidth()) / 2;
 		final int y;
-		ClogPopupUltraConfig.Anchor anchor = config.anchor();
-		if (anchor == ClogPopupUltraConfig.Anchor.AUTO)
-		{
-			// The banner belongs at the top, out of the way; the showcase in the middle.
-			anchor = config.design() == ClogPopupUltraConfig.Design.BANNER ? ClogPopupUltraConfig.Anchor.TOP
-				: ClogPopupUltraConfig.Anchor.CENTER;
-		}
-		switch (anchor)
+		switch (config.anchor())
 		{
 			case TOP:
 				y = Math.max(scene.margin() / 3, (int) (ch * 0.05));

@@ -2,9 +2,9 @@
 
 A huge, detailed, animated popup for every new collection log slot.
 
-- **Two designs**: *Banner* (the default: a compact card at the top of the screen, about the size of the game's own
-  notification, with the details in hover tooltips) and *Grand showcase* (a big stage in the middle of the screen: the
-  item floating over a pedestal inside a turning rune circle, with every detail on show).
+- **Two designs**: *Grand showcase* (the default: a stage with the item floating over a pedestal inside a turning rune
+  circle, with every detail on show) and *Banner* (a compact card about the size of the game's own notification, with
+  the details in hover tooltips). Both sit at the top of the screen by default.
 - **Kill count** at the moment of the drop, front and centre.
 - **The drop**: its rate, how lucky you were (luck meter, the share of players who'd have it by your kill count, a
   curve to hover over), kills early or past the rate, and kills since your last slot from that page.
@@ -17,8 +17,9 @@ A huge, detailed, animated popup for every new collection log slot.
 - **Flair**: a soft cinematic vignette for the biggest drops, confetti for completed pages and pets.
 - **Hover** the popup to pause it and read details about slots and the luck curve. It never takes clicks: everything
   under it stays clickable.
-- **Size**: 100% uses the game's own font sizes, so text is as sharp as the game's; 200% and 300% stay sharp too.
-  Scale it up freely (no cap but your game window), or turn on **Fill screen**.
+- **Size**: 75% by default, which suits most clients; small labels switch to the game's own small font so they stay
+  sharp. 100%, 200% and 300% use the game fonts' exact sizes. Scale it up freely (no cap but your game window), or
+  turn on **Fill screen**.
 
 Use **Show a preview** in the settings to see any tier without waiting for a drop.
 
@@ -50,6 +51,11 @@ popup. Turning on **Type-in reveal** animates the text and numbers instead, whic
 
 ## Credits
 
-The tier sounds (harp, bells, sparkles and the fanfare) are synthesized for this plugin; the generator is in
+The harp, bell, sparkle and fanfare sounds are synthesized for this plugin; the generator is in
 `src/test/java/com/clogpopupultra/sound/SoundSynth.java`. The alternative jingles are from Kenney's
 [Music Jingles](https://kenney.nl/assets/music-jingles) (CC0).
+
+The choir sounds are from [freesound.org](https://freesound.org), all CC0, converted to mono 22 kHz:
+[Holy Light Spell](https://freesound.org/people/Qvantor/sounds/880764/) by Qvantor ("Divine choir"),
+[Angelic Fanfare 1](https://freesound.org/people/qubodup/sounds/812467/) and
+[Angelic Fanfare 3](https://freesound.org/people/qubodup/sounds/812469/) by qubodup ("Angelic fanfare", "Angelic flourish").

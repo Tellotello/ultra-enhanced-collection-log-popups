@@ -372,7 +372,7 @@ public class ClogPopupUltraPlugin extends Plugin
 			return;
 		}
 		// Picking a sound or changing the volume plays it, so it can be heard before a drop.
-		if (e.getKey().startsWith("tierSound") && e.getNewValue() != null)
+		if ((e.getKey().startsWith("tierSound") || e.getKey().endsWith("Sound")) && e.getNewValue() != null)
 		{
 			try
 			{

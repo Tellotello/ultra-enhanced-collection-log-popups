@@ -36,8 +36,23 @@ public final class Gfx
 	public static final Color TEXT_LIGHT = new Color(0xF2EDE2);
 	public static final Color TEXT_DIM = new Color(0xA9A091);
 
+	/** RuneScape Small at its native size, for labels that end up small on screen; null if fonts are unavailable. */
+	private static final Font SMALL = smallFont();
+
 	private Gfx()
 	{
+	}
+
+	private static Font smallFont()
+	{
+		try
+		{
+			return net.runelite.client.ui.FontManager.getRunescapeSmallFont().deriveFont(16f);
+		}
+		catch (RuntimeException | LinkageError e)
+		{
+			return null;
+		}
 	}
 
 	public static BufferedImage newImage(int w, int h)
@@ -72,8 +87,15 @@ public final class Gfx
 		final AffineTransform t = g.getTransform();
 		final Point2D d = t.transform(new Point2D.Float(x, baseline), null);
 		final double sx = t.getScaleX();
-		final float size = Math.max(6, Math.round(f.getSize2D() * (float) sx));
-		final Font df = f.deriveFont(size);
+		float size = Math.max(6, Math.round(f.getSize2D() * (float) sx));
+		Font df = f.deriveFont(size);
+		// Labels scaled down to ~11-14px would be soft; the game's own small font is drawn for exactly that size and
+		// stays pixel-sharp at its native 16px, so use it instead.
+		if (f.getSize2D() <= 16.5f && size >= 10.5f && size < 14.5f && SMALL != null)
+		{
+			df = SMALL;
+			size = 16;
+		}
 		final Graphics2D gg = (Graphics2D) g.create();
 		try
 		{
