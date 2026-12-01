@@ -86,11 +86,6 @@ public final class Effects
 		return raysImage != null ? radius * 3 : radius * 2;
 	}
 
-	public boolean isEmpty()
-	{
-		return intensity <= 0 || (glowImage == null && raysImage == null && profile.sparkles == 0);
-	}
-
 	/** Behind the card: glow and rotating rays. {@code t} is seconds since the popup opened. */
 	public void paintBehind(Graphics2D g, int cx, int cy, double t, float alpha)
 	{

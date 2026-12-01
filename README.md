@@ -1,6 +1,8 @@
-# Collection Log Popup Ultra
+# Ultra Enhanced Collection Log Popups
 
 A huge, detailed, animated popup for every new collection log slot.
+
+An independent plugin: it is not affiliated with, and shares no code with, Collection Log Popup Enhanced.
 
 - **Two designs**: *Grand showcase* (the default: a stage with the item floating over a pedestal inside a turning rune
   circle, with every detail on show) and *Banner* (a compact card about the size of the game's own notification, with

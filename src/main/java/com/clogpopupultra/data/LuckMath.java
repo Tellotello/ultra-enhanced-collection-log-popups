@@ -40,15 +40,6 @@ public final class LuckMath
 		return kills * p;
 	}
 
-	/**
-	 * Percentage of players this drop beat, 0-100: the share who would still be waiting at this kill count. A drop at
-	 * the very first kill of a 1/5,000 item beats almost everyone.
-	 */
-	public static double luckierThanPercent(double p, int kills)
-	{
-		return 100 * (1 - chanceWithin(p, kills));
-	}
-
 	/** "1/5,000" for 0.0002, "1/12.5" for 0.08, "Always" for 1. */
 	public static String formatRate(double p)
 	{

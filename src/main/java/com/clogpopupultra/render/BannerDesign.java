@@ -122,7 +122,7 @@ public class BannerDesign implements PopupDesign
 			{
 				break;
 			}
-			x += Parts.chip(g, s, x, 16, b[0], Parts.badgeColor(b[1], t)) + 6;
+			x += Parts.chip(g, s, x, 16, b[0], Parts.badgeColor(b[1])) + 6;
 		}
 
 		// Line 2: the name.

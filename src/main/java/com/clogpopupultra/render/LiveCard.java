@@ -110,17 +110,6 @@ public class LiveCard
 		return model;
 	}
 
-	public boolean hasHero()
-	{
-		return hero != null;
-	}
-
-	/** Whether the content still changes from frame to frame. */
-	public boolean isRevealing()
-	{
-		return !settled;
-	}
-
 	/**
 	 * The card at {@code t} seconds after opening. Repaints content while the reveal runs; afterwards returns the same
 	 * image every time.

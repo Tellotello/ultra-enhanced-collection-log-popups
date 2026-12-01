@@ -48,7 +48,7 @@ import net.runelite.client.util.Text;
 
 @Slf4j
 @PluginDescriptor(
-	name = "Collection Log Popup Ultra",
+	name = "Ultra Enhanced Collection Log Popups",
 	description = "A huge, detailed, animated popup for new collection log slots: kill count, drop rate, luck, page progress and more",
 	tags = {"collection log", "clog", "popup", "notification", "drop", "pet", "luck", "rare"}
 )

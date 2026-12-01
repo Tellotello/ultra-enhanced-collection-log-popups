@@ -87,11 +87,6 @@ public class Scene
 		return hotspots;
 	}
 
-	public PopupDesign getDesign()
-	{
-		return design;
-	}
-
 	public float getScale()
 	{
 		return scale;

@@ -262,12 +262,6 @@ public final class Gfx
 		return t.trim() + "...";
 	}
 
-	public static void gradientTextCentered(Graphics2D g, String s, int cx, int baseline, Font f, Color top, Color bottom)
-	{
-		g.setFont(f);
-		gradientText(g, s, cx - g.getFontMetrics().stringWidth(s) / 2, baseline, f, top, bottom);
-	}
-
 	/** Width of text with extra spacing between letters. */
 	public static int spacedWidth(Graphics2D g, String s, Font f, int spacing)
 	{

@@ -10,7 +10,7 @@ import net.runelite.client.config.Units;
 @ConfigGroup(ClogPopupUltraConfig.GROUP)
 public interface ClogPopupUltraConfig extends Config
 {
-	String GROUP = "collection-log-popup-ultra";
+	String GROUP = "ultra-enhanced-collection-log-popups";
 
 	@ConfigSection(name = "Look", description = "Design, size and placement", position = 0)
 	String lookSection = "look";

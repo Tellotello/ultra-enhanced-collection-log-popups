@@ -137,7 +137,7 @@ final class Parts
 		return out;
 	}
 
-	static Color badgeColor(String kind, RarityTier t)
+	static Color badgeColor(String kind)
 	{
 		switch (kind)
 		{
@@ -171,7 +171,7 @@ final class Parts
 		int x = cx - total / 2;
 		for (String[] it : b)
 		{
-			x += chip(g, s, x, y, it[0], badgeColor(it[1], m.getTier())) + 10;
+			x += chip(g, s, x, y, it[0], badgeColor(it[1])) + 10;
 		}
 	}
 
