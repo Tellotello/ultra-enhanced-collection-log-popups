@@ -88,7 +88,7 @@ public final class Gfx
 		final Point2D d = t.transform(new Point2D.Float(x, baseline), null);
 		final double sx = t.getScaleX();
 		float size = Math.max(6, Math.round(f.getSize2D() * (float) sx));
-		Font df = f.deriveFont(size);
+		Font df = derived(f, size);
 		// Labels scaled down to ~11-14px would be soft; the game's own small font is drawn for exactly that size and
 		// stays pixel-sharp at its native 16px, so use it instead.
 		if (f.getSize2D() <= 16.5f && size >= 10.5f && size < 14.5f && SMALL != null)
@@ -96,10 +96,15 @@ public final class Gfx
 			df = SMALL;
 			size = 16;
 		}
-		final Graphics2D gg = (Graphics2D) g.create();
+		// Draw straight on g with its state saved and restored: cheaper than g.create() per string.
+		final Graphics2D gg = g;
+		final Paint oldPaint = g.getPaint();
+		final Font oldFont = g.getFont();
+		final Object oldAa = g.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING);
+		final Object oldFm = g.getRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS);
 		try
 		{
-			gg.setTransform(AffineTransform.getTranslateInstance(0, 0));
+			gg.setTransform(IDENTITY);
 			final boolean native16 = size % 16 == 0;
 			gg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
 				native16 ? RenderingHints.VALUE_TEXT_ANTIALIAS_OFF : RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -109,7 +114,7 @@ public final class Gfx
 			final int py = Math.round((float) d.getY());
 			final int o = Math.max(1, Math.round(size / 16f));
 			final int alpha = paint instanceof Color ? Math.min(230, ((Color) paint).getAlpha()) : 230;
-			gg.setColor(new Color(0, 0, 0, alpha));
+			gg.setColor(alpha == 230 ? SHADOW_230 : new Color(0, 0, 0, alpha));
 			if (outline)
 			{
 				final int w = Math.max(1, Math.round(size / 32f));
@@ -133,8 +138,32 @@ public final class Gfx
 		}
 		finally
 		{
-			gg.dispose();
+			g.setTransform(t);
+			g.setPaint(oldPaint);
+			g.setFont(oldFont);
+			if (oldAa != null)
+			{
+				g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, oldAa);
+			}
+			if (oldFm != null)
+			{
+				g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, oldFm);
+			}
 		}
+	}
+
+	private static final AffineTransform IDENTITY = new AffineTransform();
+	private static final Color SHADOW_230 = new Color(0, 0, 0, 230);
+	/** Derived fonts by name, style and size: deriving one per string is slow, and only a handful of sizes exist. */
+	private static final java.util.Map<String, Font> FONTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+	static Font derived(Font f, float size)
+	{
+		if (f.getSize2D() == size)
+		{
+			return f;
+		}
+		return FONTS.computeIfAbsent(f.getName() + "|" + f.getStyle() + "|" + size, k -> f.deriveFont(size));
 	}
 
 	/** Gradient paints are defined in base coordinates; move them to device space with the text. */
@@ -200,7 +229,7 @@ public final class Gfx
 		}
 		while (spacedWidth(g, s, font, sp) > maxWidth && font.getSize2D() > 12)
 		{
-			font = font.deriveFont(font.getSize2D() - 2);
+			font = derived(font, font.getSize2D() - 2);
 		}
 		String text = s;
 		while (spacedWidth(g, text, font, sp) > maxWidth && text.length() > 2)
@@ -275,7 +304,7 @@ public final class Gfx
 		Font f = base;
 		for (float size : sizes)
 		{
-			f = base.deriveFont(size);
+			f = derived(base, size);
 			if (g.getFontMetrics(f).stringWidth(s) <= maxWidth)
 			{
 				return f;

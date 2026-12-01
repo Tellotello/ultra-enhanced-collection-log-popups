@@ -129,6 +129,43 @@ public class PopupOverlay extends Overlay
 	}
 
 	/** Rebuild the current popup with new settings (size, design, opacity) without restarting it. */
+	/**
+	 * Draws a throwaway popup off screen, so the drawing code is compiled before the first real drop instead of
+	 * stuttering the game the first time. Call from a background thread; touches no game state.
+	 */
+	public static void warmUp()
+	{
+		final Style style = Style.builder()
+			.bold(FontManager.getRunescapeBoldFont())
+			.plain(FontManager.getRunescapeFont())
+			.small(FontManager.getRunescapeSmallFont())
+			.smoothIcons(true)
+			.backgroundOpacity(100)
+			.build();
+		final java.awt.image.BufferedImage icon = new java.awt.image.BufferedImage(36, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		final PopupModel m = PopupModel.builder().itemId(1).itemName("Warm up").icon(icon).tier(RarityTier.PET)
+			.pageName("Warm up").tabName("Other").pageObtained(1).pageTotal(2)
+			.pageSlots(java.util.Arrays.asList(new PopupModel.PageSlot(1, "a", true, icon, 0.01),
+				new PopupModel.PageSlot(2, "b", false, icon, 0.01)))
+			.killCount(10).killCountLabel("Warm up kills").dropChance(0.01).value(1000).logObtained(1).logTotal(2)
+			.timestampMillis(System.currentTimeMillis()).build();
+		final java.awt.image.BufferedImage canvas = new java.awt.image.BufferedImage(640, 400, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		for (PopupDesign d : new PopupDesign[]{new ShowcaseDesign(), new BannerDesign()})
+		{
+			for (boolean instant : new boolean[]{true, false})
+			{
+				final Scene s = new Scene(d, m, style, 0.75f, 1f, instant);
+				for (double t : new double[]{0, 0.3, 1.0, 2.0})
+				{
+					final Graphics2D g = canvas.createGraphics();
+					s.draw(g, 0, 0, t, 0);
+					Confetti.paint(g, 640, 400, m.getTier(), true, t, 1f);
+					g.dispose();
+				}
+			}
+		}
+	}
+
 	public void markDirty()
 	{
 		dirty = true;
@@ -269,7 +306,7 @@ public class PopupOverlay extends Overlay
 		final double s = scene.getScale();
 		final double bx = (mouse.getX() - cardOnScreen.x) / s;
 		final double by = (mouse.getY() - cardOnScreen.y) / s;
-		for (Hotspot h : scene.getDesign().hotspots(m))
+		for (Hotspot h : scene.hotspots())
 		{
 			final Rectangle r = h.getBounds();
 			if (r.contains(bx, by))

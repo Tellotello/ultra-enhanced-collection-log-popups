@@ -65,8 +65,9 @@ final class Parts
 		{
 			return;
 		}
-		final BufferedImage big = IconScaler.scale(icon, scale, s.isSmoothIcons());
-		final BufferedImage shadow = IconScaler.silhouette(big, new Color(0, 0, 0, 110));
+		final BufferedImage[] pair = scaledWithShadow(icon, scale, s.isSmoothIcons());
+		final BufferedImage big = pair[0];
+		final BufferedImage shadow = pair[1];
 		final int x = cx - big.getWidth() / 2;
 		final int y = cy - big.getHeight() / 2;
 		final Object old = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
@@ -77,6 +78,26 @@ final class Parts
 		{
 			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, old);
 		}
+	}
+
+	/**
+	 * Upscaled icon and its shadow, cached by the sprite's pixels: the same sprite is not scaled twice, and a sprite
+	 * that finishes loading later (new pixels) is scaled again. Weak keys, so popups that are gone free their icons.
+	 */
+	private static final java.util.Map<BufferedImage, java.util.Map<String, BufferedImage[]>> ICONS =
+		java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+	static BufferedImage[] scaledWithShadow(BufferedImage icon, int scale, boolean smooth)
+	{
+		final int w = icon.getWidth();
+		final int h = icon.getHeight();
+		final int[] px = icon.getRGB(0, 0, w, h, null, 0, w);
+		final String key = java.util.Arrays.hashCode(px) + ":" + scale + ":" + smooth;
+		return ICONS.computeIfAbsent(icon, k -> new java.util.concurrent.ConcurrentHashMap<>()).computeIfAbsent(key, k ->
+		{
+			final BufferedImage big = IconScaler.scale(icon, scale, smooth);
+			return new BufferedImage[]{big, IconScaler.silhouette(big, new Color(0, 0, 0, 110))};
+		});
 	}
 
 	/** A pill with a label, e.g. "PAGE COMPLETE", 22 high. Returns its width. */
@@ -239,16 +260,28 @@ final class Parts
 	/** Faint speckle so flat fills read as stone or parchment. Same seed, same pattern, every time. */
 	static void noise(Graphics2D g, Shape clip, int w, int h, int seed, int alpha)
 	{
-		final Shape old = g.getClip();
-		g.clip(clip);
+		// One small speckle tile, made once and repeated: same look as scattering pixels over the card, a fraction
+		// of the cost.
+		final BufferedImage tile = NOISE.computeIfAbsent(seed * 1000 + alpha, k -> noiseTile(seed, alpha));
+		final java.awt.Paint old = g.getPaint();
+		g.setPaint(new java.awt.TexturePaint(tile, new java.awt.geom.Rectangle2D.Double(0, 0, NOISE_TILE, NOISE_TILE)));
+		g.fill(clip);
+		g.setPaint(old);
+	}
+
+	private static final int NOISE_TILE = 96;
+	private static final java.util.Map<Integer, BufferedImage> NOISE = new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static BufferedImage noiseTile(int seed, int alpha)
+	{
+		final BufferedImage img = Gfx.newImage(NOISE_TILE, NOISE_TILE);
 		final Random r = new Random(seed);
-		for (int i = 0; i < w * h / 18; i++)
+		for (int i = 0; i < NOISE_TILE * NOISE_TILE / 18; i++)
 		{
 			final int v = r.nextInt(2) == 0 ? 0 : 255;
-			g.setColor(new Color(v, v, v, r.nextInt(alpha + 1)));
-			g.fillRect(r.nextInt(w), r.nextInt(h), 1, 1);
+			img.setRGB(r.nextInt(NOISE_TILE), r.nextInt(NOISE_TILE), (r.nextInt(alpha + 1) << 24) | (v << 16) | (v << 8) | v);
 		}
-		g.setClip(old);
+		return img;
 	}
 
 	/** "Bosses  >  Zulrah", or whatever part is known. */

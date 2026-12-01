@@ -22,16 +22,16 @@ public class Style
 
 	public Font bold(float size)
 	{
-		return bold.deriveFont(size);
+		return Gfx.derived(bold, size);
 	}
 
 	public Font plain(float size)
 	{
-		return plain.deriveFont(size);
+		return Gfx.derived(plain, size);
 	}
 
 	public Font small(float size)
 	{
-		return small.deriveFont(size);
+		return Gfx.derived(small, size);
 	}
 }

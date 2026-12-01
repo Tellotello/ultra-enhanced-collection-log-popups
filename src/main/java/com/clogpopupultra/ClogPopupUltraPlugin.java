@@ -99,6 +99,8 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Inject
 	private Gson gson;
 	@Inject
+	private java.util.concurrent.ScheduledExecutorService executor;
+	@Inject
 	@Named("developerMode")
 	private boolean developerMode;
 
@@ -121,6 +123,18 @@ public class ClogPopupUltraPlugin extends Plugin
 		overlayManager.add(overlay);
 		factory.setRates(DropRates.load(gson));
 		clientThread.invokeLater(this::loadIndex);
+		// Compile the drawing code off the game thread now, so the first real popup doesn't stutter.
+		executor.execute(() ->
+		{
+			try
+			{
+				PopupOverlay.warmUp();
+			}
+			catch (RuntimeException e)
+			{
+				log.debug("Popup warm-up failed", e);
+			}
+		});
 	}
 
 	@Override
@@ -324,7 +338,8 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Subscribe
 	public void onBeforeRender(BeforeRender e)
 	{
-		final boolean ours = config.hideGamePopup() && overlay.isShowing()
+		// Runs every frame: the cheap check first, so nothing else is read while no popup is on screen.
+		final boolean ours = overlay.isShowing() && config.hideGamePopup()
 			&& NOTIFICATION_TITLE.equalsIgnoreCase(Text.removeTags(String.valueOf(client.getVarcStrValue(VarClientID.NOTIFICATION_TITLE))).trim());
 		if (ours)
 		{

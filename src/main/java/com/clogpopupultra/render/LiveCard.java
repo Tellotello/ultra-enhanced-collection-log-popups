@@ -37,7 +37,8 @@ public class LiveCard
 	@Getter
 	private final int iconRadius;
 
-	private final BufferedImage background;
+	/** Painted once; dropped when the content settles, as the frame then already holds it. */
+	private BufferedImage background;
 	private BufferedImage frame;
 	private boolean settled;
 
@@ -62,20 +63,28 @@ public class LiveCard
 		this.iconY = Math.round(c.y * scale);
 		this.iconRadius = Math.round(design.iconRadius(model) * scale);
 
-		this.background = Gfx.newImage(width, height);
-		final Graphics2D g = background.createGraphics();
-		try
-		{
-			Gfx.hints(g);
-			g.scale(scale, scale);
-			design.paintBackground(g, model, style);
-		}
-		finally
-		{
-			g.dispose();
-		}
-
 		buildHero();
+	}
+
+	/** The background layer, painted on demand (again if an icon arrives after it was dropped). */
+	private BufferedImage background()
+	{
+		if (background == null)
+		{
+			background = Gfx.newImage(width, height);
+			final Graphics2D g = background.createGraphics();
+			try
+			{
+				Gfx.hints(g);
+				g.scale(scale, scale);
+				design.paintBackground(g, model, style);
+			}
+			finally
+			{
+				g.dispose();
+			}
+		}
+		return background;
 	}
 
 	private void buildHero()
@@ -134,7 +143,7 @@ public class LiveCard
 			g.setComposite(AlphaComposite.Clear);
 			g.fillRect(0, 0, width, height);
 			g.setComposite(AlphaComposite.SrcOver);
-			g.drawImage(background, 0, 0, null);
+			g.drawImage(background(), 0, 0, null);
 			Gfx.hints(g);
 			g.scale(scale, scale);
 			design.paintContent(g, model, style, reveal);
@@ -144,6 +153,11 @@ public class LiveCard
 			g.dispose();
 		}
 		settled = reveal >= 1f;
+		if (settled)
+		{
+			// The frame now holds the background too; free the separate copy.
+			background = null;
+		}
 		return frame;
 	}
 

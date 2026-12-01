@@ -20,6 +20,7 @@ public class Scene
 	private final PopupDesign design;
 	private final float scale;
 	private final boolean instant;
+	private java.util.List<Hotspot> hotspots;
 	private final Effects effects;
 	private final GrandEffects grand;
 
@@ -74,6 +75,16 @@ public class Scene
 	public PopupModel getModel()
 	{
 		return card.getModel();
+	}
+
+	/** Hover areas, worked out once per popup (only needed while the mouse is over it). */
+	public java.util.List<Hotspot> hotspots()
+	{
+		if (hotspots == null)
+		{
+			hotspots = design.hotspots(card.getModel());
+		}
+		return hotspots;
 	}
 
 	public PopupDesign getDesign()

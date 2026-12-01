@@ -72,6 +72,11 @@ public class KillCounts
 	/** Feeds one chat line; returns the count it carried, or null. */
 	public Count onChat(String message, long now)
 	{
+		// Every game message comes through here; skip the regexes for the vast majority that can't be a count.
+		if (message.indexOf("count") < 0 && message.indexOf("Treasure Trail") < 0)
+		{
+			return null;
+		}
 		final String m = TAGS.matcher(message).replaceAll("");
 		Matcher x = BARROWS.matcher(m);
 		Count c = null;
