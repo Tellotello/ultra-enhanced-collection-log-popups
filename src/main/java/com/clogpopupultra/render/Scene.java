@@ -99,9 +99,15 @@ public class Scene
 	 */
 	public void draw(Graphics2D g, int x, int y, double t, double closing)
 	{
+		draw(g, x, y, t, closing, 1f);
+	}
+
+	/** @param opacity extra fade on top of the animation, e.g. while a menu is open over the popup */
+	public void draw(Graphics2D g, int x, int y, double t, double closing, float opacity)
+	{
 		final double in = Math.min(1, Math.max(0, t / ENTRY));
 		final double out = Math.min(1, Math.max(0, closing));
-		final float alpha = (float) ((instant ? 1 : Math.min(1, t / 0.25)) * (1 - out));
+		final float alpha = (float) ((instant ? 1 : Math.min(1, t / 0.25)) * (1 - out)) * opacity;
 		if (alpha <= 0)
 		{
 			return;

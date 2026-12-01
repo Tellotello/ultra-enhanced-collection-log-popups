@@ -26,8 +26,7 @@ import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.ui.overlay.OverlayPriority;
-import net.runelite.client.ui.overlay.tooltip.Tooltip;
-import net.runelite.client.ui.overlay.tooltip.TooltipManager;
+import net.runelite.client.ui.overlay.components.TooltipComponent;
 
 /**
  * Draws the popups, one at a time from a queue. The overlay covers the whole game view but never takes input: it has
@@ -47,7 +46,6 @@ public class PopupOverlay extends Overlay
 
 	private final Client client;
 	private final ClogPopupUltraConfig config;
-	private final TooltipManager tooltipManager;
 	private final SoundPlayer sounds;
 	private final boolean developerMode;
 
@@ -63,6 +61,9 @@ public class PopupOverlay extends Overlay
 	private boolean hovered;
 	private Rectangle cardOnScreen;
 	private boolean dirty;
+	private final TooltipComponent tooltip = new TooltipComponent();
+	/** Popup opacity while the right-click menu is open over it. */
+	private static final float MENU_FADE = 0.15f;
 	private volatile boolean clearRequested;
 
 	private static final class Pending
@@ -78,16 +79,17 @@ public class PopupOverlay extends Overlay
 	}
 
 	@Inject
-	PopupOverlay(Client client, ClogPopupUltraConfig config, TooltipManager tooltipManager, SoundPlayer sounds,
+	PopupOverlay(Client client, ClogPopupUltraConfig config, SoundPlayer sounds,
 		@Named("developerMode") boolean developerMode)
 	{
 		this.developerMode = developerMode;
 		this.client = client;
 		this.config = config;
-		this.tooltipManager = tooltipManager;
 		this.sounds = sounds;
 		setPosition(OverlayPosition.DYNAMIC);
-		setLayer(OverlayLayer.ABOVE_WIDGETS);
+		// Above every other overlay (infoboxes, boosts, panels). This layer also covers the right-click menu, so the
+		// popup fades right down while a menu is open over it; its own tooltips are drawn here too.
+		setLayer(OverlayLayer.ALWAYS_ON_TOP);
 		setPriority(OverlayPriority.HIGHEST);
 		setMovable(false);
 		setResettable(false);
@@ -265,17 +267,20 @@ public class PopupOverlay extends Overlay
 		}
 		cardOnScreen = new Rectangle(x, y, scene.getWidth(), scene.getHeight());
 
+		// Any open right-click menu stays readable: the whole show (dim, card, confetti) fades right down.
+		final boolean menuOpen = client.isMenuOpen();
+		final float opacity = menuOverlaps() ? MENU_FADE : 1f;
 		final float life = (float) (Math.min(1, elapsed / 0.4) * (1 - closing));
-		if (config.cinematicFrom().includes(m.getTier()))
+		if (config.cinematicFrom().includes(m.getTier()) && !menuOpen)
 		{
 			cinematic(g, cw, ch, life);
 		}
-		scene.draw(g, x, y, elapsed, closing);
+		scene.draw(g, x, y, elapsed, closing, opacity);
 		if (config.confetti() && (m.isPageComplete() || m.isPet()) && Confetti.isActive(elapsed))
 		{
-			Confetti.paint(g, cw, ch, m.getTier(), m.isPet(), elapsed, 1f - (float) closing);
+			Confetti.paint(g, cw, ch, m.getTier(), m.isPet(), elapsed, (1f - (float) closing) * (menuOpen ? MENU_FADE : 1f));
 		}
-		hover(m);
+		hover(g, opacity);
 		return null;
 	}
 
@@ -295,11 +300,22 @@ public class PopupOverlay extends Overlay
 		g.setPaint(null);
 	}
 
-	private void hover(PopupModel m)
+	/** Whether the game's right-click menu is open over the popup. */
+	private boolean menuOverlaps()
+	{
+		if (!client.isMenuOpen() || cardOnScreen == null)
+		{
+			return false;
+		}
+		final net.runelite.api.Menu menu = client.getMenu();
+		return cardOnScreen.intersects(menu.getMenuX(), menu.getMenuY(), menu.getMenuWidth(), menu.getMenuHeight());
+	}
+
+	private void hover(Graphics2D g, float opacity)
 	{
 		final Point mouse = client.getMouseCanvasPosition();
 		hovered = mouse != null && cardOnScreen != null && cardOnScreen.contains(mouse.getX(), mouse.getY());
-		if (!hovered || !config.hoverDetails() || elapsed < Scene.ENTRY)
+		if (!hovered || !config.hoverDetails() || elapsed < Scene.ENTRY || opacity < 1f)
 		{
 			return;
 		}
@@ -314,7 +330,10 @@ public class PopupOverlay extends Overlay
 				final List<String> lines = h.getText().apply((bx - r.x) / Math.max(1, r.width));
 				if (lines != null && !lines.isEmpty())
 				{
-					tooltipManager.add(new Tooltip(String.join("</br>", lines)));
+					// Drawn here rather than through the tooltip manager, whose layer is below this one.
+					tooltip.setText(String.join("</br>", lines));
+					tooltip.setPosition(new java.awt.Point(mouse.getX() + 14, mouse.getY() + 18));
+					tooltip.render(g);
 				}
 				return;
 			}
