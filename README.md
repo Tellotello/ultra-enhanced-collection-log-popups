@@ -4,9 +4,10 @@ A huge, detailed, animated popup for every new collection log slot.
 
 An independent plugin: it is not affiliated with, and shares no code with, Collection Log Popup Enhanced.
 
-- **Two designs**: *Grand showcase* (the default: a stage with the item floating over a pedestal inside a turning rune
-  circle, with every detail on show) and *Banner* (a compact card about the size of the game's own notification, with
-  the details in hover tooltips). Both sit at the top of the screen by default.
+- **Four designs**: *Grand showcase* (the default: a stage with the item floating over a pedestal inside a turning rune
+  circle, with every detail on show), *Banner* (a compact card with the page's slots), *Plaque* (a slim minimal bar) and
+  *Game style* (like the game's own popup). The smaller designs show less text, so they stay sharp on small clients;
+  their details are in the hover tooltip.
 - **Kill count** at the moment of the drop, front and centre.
 - **The drop**: its rate, how lucky you were (luck meter, the share of players who'd have it by your kill count, a
   curve to hover over), kills early or past the rate, and kills since your last slot from that page.

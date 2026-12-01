@@ -281,8 +281,10 @@ public final class Gfx
 		}
 	}
 
-	public static void spaced(Graphics2D g, String s, int x, int baseline, Font f, Color c, int spacing)
+	/** Letter-spaced text from x; returns its width. */
+	public static int spaced(Graphics2D g, String s, int x, int baseline, Font f, Color c, int spacing)
 	{
+		final int x0 = x;
 		final FontMetrics fm = g.getFontMetrics(f);
 		for (int i = 0; i < s.length(); i++)
 		{
@@ -290,6 +292,7 @@ public final class Gfx
 			text(g, ch, x, baseline, f, c);
 			x += fm.stringWidth(ch) + spacing;
 		}
+		return x - x0;
 	}
 
 	/** The largest of {@code sizes} (descending) at which {@code s} fits in {@code maxWidth}. */

@@ -285,7 +285,7 @@ public class BannerDesign implements PopupDesign
 	}
 
 	/** Everything the compact card leaves out. */
-	private static List<String> detailLines(PopupModel m)
+	static List<String> detailLines(PopupModel m)
 	{
 		final List<String> l = new ArrayList<>(ShowcaseDesign.heroLines(m));
 		if (m.hasDropChance())
