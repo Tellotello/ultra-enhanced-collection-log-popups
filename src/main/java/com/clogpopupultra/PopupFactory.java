@@ -29,7 +29,7 @@ import net.runelite.client.game.ItemManager;
 @Singleton
 public class PopupFactory
 {
-	/** A kill count line older than this is not tied to a drop. */
+	/** A kill count line for a source that only loosely matches the page is not tied to a drop after this long. */
 	private static final long KC_MAX_AGE = 60_000;
 
 	private final Client client;
@@ -84,7 +84,7 @@ public class PopupFactory
 		{
 			store.setLastSlotKc(m.getPageName(), m.getKillCount());
 		}
-		if (m.isNewRecord())
+		if (m.isNewRecord() || config.showRecords() && store.rarest() == null && recordable(m.getDropChance(), m.getTabName()))
 		{
 			store.setRarest(new ProfileStore.Record(m.getItemName(), m.getDropChance(), now));
 		}
@@ -110,7 +110,8 @@ public class PopupFactory
 			}
 			final ClogIndex.Page page = index.bestPage(id, null);
 			final RaidRates.Estimate rate = effective(rates.find(index.name(id), page == null ? null : page.getName(), null));
-			final RarityTier tier = tierFor(pet, rate == null ? Double.NaN : rate.getChance(), price(id)[0]);
+			final long[] p = price(id);
+			final RarityTier tier = tierFor(pet, rate == null ? Double.NaN : rate.getChance(), p[0], p[1] == 0);
 			if (want == null || tier == want)
 			{
 				// A plausible kill count around the drop rate, so the luck parts have something to show.
@@ -136,7 +137,7 @@ public class PopupFactory
 	{
 		final String name = index != null && index.name(itemId) != null ? index.name(itemId) : chatName;
 		final KillCounts.Count last = killCounts.getLast();
-		final String lastSource = last != null && now - last.getMillis() <= KC_MAX_AGE ? last.getName() : null;
+		final String lastSource = last != null && now - last.getMillis() <= KillCounts.PAGE_MAX_AGE ? last.getName() : null;
 		final ClogIndex.Page page = index == null ? null : index.bestPage(itemId, lastSource);
 		final String pageName = page == null ? null : page.getName();
 		final boolean pet = index != null && index.isPet(itemId);
@@ -155,7 +156,7 @@ public class PopupFactory
 		final RaidRates.Estimate eff = effective(rate);
 		final double chance = eff == null ? Double.NaN : eff.getChance();
 		final long[] price = price(itemId);
-		final RarityTier tier = tierFor(pet, chance, price[0]);
+		final RarityTier tier = tierFor(pet, chance, price[0], price[1] == 0);
 
 		// Page slots and progress, from what the plugin has learned so far.
 		final Set<Integer> obtained = store.obtained();
@@ -189,7 +190,7 @@ public class PopupFactory
 		boolean newRecord = false;
 		String recordName = null;
 		double recordChance = Double.NaN;
-		if (config.showRecords() && !Double.isNaN(chance))
+		if (config.showRecords() && recordable(chance, page == null ? null : page.getTab()))
 		{
 			final ProfileStore.Record r = store.rarest();
 			if (r != null)
@@ -197,7 +198,8 @@ public class PopupFactory
 				recordName = r.getName();
 				recordChance = r.getChance();
 			}
-			newRecord = !preview && (r == null || chance < r.getChance()) && !name.equalsIgnoreCase(recordName == null ? "" : recordName);
+			// Announced only when it beats an earlier record; the first one is remembered quietly (see forUnlock).
+			newRecord = !preview && r != null && chance < r.getChance() && !name.equalsIgnoreCase(recordName);
 		}
 
 		// Trip and dry streak.
@@ -246,6 +248,7 @@ public class PopupFactory
 			.dropSource(rate == null ? null : rate.isConditional() ? pageName : DropRates.displaySource(rate.getSource()))
 			.rateEstimated(rate != null && rate.isConditional())
 			.rateNote(eff == null ? null : eff.getNote())
+			.ratePer(rate == null || !rate.isConditional() && rate.getWaves() == 0 ? "kill" : rate.isConditional() ? "raid" : "run")
 			.value(price[0])
 			.valueIsAlch(price[1] == 1)
 			.pet(pet)
@@ -270,10 +273,23 @@ public class PopupFactory
 		}
 		if (!r.isConditional())
 		{
+			if (r.getWaves() > 0)
+			{
+				return new RaidRates.Estimate(r.getChance(), "Every wave's roll combined, for a full " + r.getWaves() + "-wave run");
+			}
 			return new RaidRates.Estimate(r.getChance(), null);
 		}
 		return RaidRates.estimate(r.getSource(), r.getChance(), client.getVarpValue(VarPlayerID.RAIDS_PLAYERSCORE),
 			client.getVarbitValue(VarbitID.TOA_CLIENT_RAID_LEVEL));
+	}
+
+	/**
+	 * Whether a drop can be the rarest-slot record. Not guaranteed drops, and not clue rewards: each clue item is rare on
+	 * its own, but a casket rolls from hundreds of them, so they would hold the record over any boss unique.
+	 */
+	static boolean recordable(double chance, String tab)
+	{
+		return chance > 0 && chance < 1 && !"clues".equalsIgnoreCase(tab);
 	}
 
 	/** What a count is called for a page: "Hard clues", "Chambers of Xeric completions", "Zulrah kills". */
@@ -295,9 +311,9 @@ public class PopupFactory
 		return page + " kills";
 	}
 
-	RarityTier tierFor(boolean pet, double chance, long value)
+	RarityTier tierFor(boolean pet, double chance, long value, boolean geValue)
 	{
-		return TierRules.tier(config.rarityBasis(), pet, chance, value,
+		return TierRules.tier(config.rarityBasis(), pet, chance, value, geValue,
 			new int[]{config.rateUncommon(), config.rateRare(), config.rateVeryRare(), config.rateLegendary()},
 			new long[]{config.valueUncommon(), config.valueRare(), config.valueVeryRare(), config.valueLegendary()});
 	}

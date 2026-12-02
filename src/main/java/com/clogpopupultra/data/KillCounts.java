@@ -22,6 +22,11 @@ public class KillCounts
 		Pattern.CASE_INSENSITIVE);
 	private static final Pattern BARROWS = Pattern.compile("Your Barrows chest count is: ?(?<n>[0-9,]+)", Pattern.CASE_INSENSITIVE);
 	private static final Pattern TAGS = Pattern.compile("<[^>]*>");
+	/**
+	 * How long a count for the item's own page stays tied to its drops. Chest rewards (Colosseum, raids, Barrows) are
+	 * claimed a while after the kill that counted.
+	 */
+	public static final long PAGE_MAX_AGE = 15 * 60_000;
 
 	/** Chat names that differ from the log page name. */
 	private static final Map<String, String> ALIASES = new HashMap<>();
@@ -44,6 +49,8 @@ public class KillCounts
 		ALIASES.put("theatre of blood", "theatre of blood");
 		ALIASES.put("tombs of amascut", "tombs of amascut");
 		ALIASES.put("royal titans", "royal titans");
+		// The Colosseum's count is Sol Heredit's; the loot comes from its chest, after the kill.
+		ALIASES.put("sol heredit", "fortis colosseum");
 	}
 
 	@Value
@@ -126,7 +133,8 @@ public class KillCounts
 	}
 
 	/**
-	 * The latest count for a log page, if one was seen within {@code maxAgeMillis}.
+	 * The latest count for a log page: one for that page within {@link #PAGE_MAX_AGE}, else the last count seen, within
+	 * {@code maxAgeMillis}, if its name matches the page loosely.
 	 */
 	public Count forPage(String pageName, long now, long maxAgeMillis)
 	{
@@ -135,12 +143,16 @@ public class KillCounts
 			return null;
 		}
 		final String p = pageName.toLowerCase(Locale.ROOT);
-		Count c = latestByPage.get(p);
-		if (c == null && last != null && (p.contains(last.getPage()) || last.getPage().contains(p)))
+		final Count c = latestByPage.get(p);
+		if (c != null && now - c.getMillis() <= PAGE_MAX_AGE)
 		{
-			c = last;
+			return c;
 		}
-		return c != null && now - c.getMillis() <= maxAgeMillis ? c : null;
+		if (last != null && (p.contains(last.getPage()) || last.getPage().contains(p)) && now - last.getMillis() <= maxAgeMillis)
+		{
+			return last;
+		}
+		return null;
 	}
 
 	/** Kills this session for the page's source, counting the first one seen; null if none seen. */

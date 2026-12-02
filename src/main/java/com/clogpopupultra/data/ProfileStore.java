@@ -116,7 +116,9 @@ public class ProfileStore
 		}
 		try
 		{
-			return new Record(p[0], Double.parseDouble(p[1]), Long.parseLong(p[2]));
+			final double chance = Double.parseDouble(p[1]);
+			// Version 1.0 could save a guaranteed drop as the record; ignore it so the next real drop replaces it.
+			return chance > 0 && chance < 1 ? new Record(p[0], chance, Long.parseLong(p[2])) : null;
 		}
 		catch (NumberFormatException e)
 		{

@@ -34,7 +34,7 @@ import java.util.List;
 public class ShowcaseDesign implements PopupDesign
 {
 	static final int W = 760;
-	static final int H = 488;
+	static final int H = 496;
 	private static final int CX = W / 2;
 	private static final int HERO_Y = 286;
 	private static final int HERO_R = 76;
@@ -49,9 +49,8 @@ public class ShowcaseDesign implements PopupDesign
 	private static final int ROW0 = PANEL_Y + 52;
 
 	private static final int TILE_Y = 414;
-	private static final int TILE_H = 58;
+	private static final int TILE_H = 66;
 	private static final int TILE_GAP = 10;
-	private static final int TILE_W = (W - 48 - 3 * TILE_GAP) / 4;
 
 	private static final int LUCK_Y = ROW0 + 60;
 	private static final int CURVE_Y = LUCK_Y + 60;
@@ -161,15 +160,44 @@ public class ShowcaseDesign implements PopupDesign
 
 		panel(g, s, t, LEFT_X, "THE DROP");
 		panel(g, s, t, RIGHT_X, "THE PAGE");
-		for (int i = 0; i < 4; i++)
+		final int n = tileKinds(m).size();
+		for (int i = 0; i < n; i++)
 		{
-			tile(g, t, tileX(i));
+			tile(g, t, tileX(i, n), tileW(n));
 		}
 	}
 
-	private static int tileX(int i)
+	/** What the bottom row shows, left to right. Nothing that repeats the header or the panels (the date is up top). */
+	private enum TileKind
 	{
-		return 24 + i * (TILE_W + TILE_GAP);
+		TRIP, VALUE, LOG, TAB
+	}
+
+	private static List<TileKind> tileKinds(PopupModel m)
+	{
+		final List<TileKind> k = new ArrayList<>();
+		if (m.hasSession())
+		{
+			k.add(TileKind.TRIP);
+		}
+		// A GE price says something; an untradeable's alchemy value rarely does.
+		if (m.isPet() || m.getValue() > 0 && !m.isValueIsAlch())
+		{
+			k.add(TileKind.VALUE);
+		}
+		k.add(TileKind.LOG);
+		k.add(TileKind.TAB);
+		return k;
+	}
+
+	private static int tileW(int n)
+	{
+		return (W - 48 - (n - 1) * TILE_GAP) / n;
+	}
+
+	private static int tileX(int i, int n)
+	{
+		return 24 + i * (tileW(n) + TILE_GAP);
 	}
 
 	private static void corners(Graphics2D g, RarityTier t)
@@ -233,16 +261,16 @@ public class ShowcaseDesign implements PopupDesign
 		g.fillRect(x + PAD + 20 + tw, PANEL_Y + 21, PANEL_W - 2 * PAD - 20 - tw, 1);
 	}
 
-	private static void tile(Graphics2D g, RarityTier t, int x)
+	private static void tile(Graphics2D g, RarityTier t, int x, int w)
 	{
 		g.setColor(new Color(0, 0, 0, 125));
-		g.fill(Gfx.chamfer(x, TILE_Y, TILE_W, TILE_H, 7));
+		g.fill(Gfx.chamfer(x, TILE_Y, w, TILE_H, 7));
 		g.setColor(Gfx.alpha(t.getPrimary(), 70));
-		g.draw(Gfx.chamfer(x + 0.5, TILE_Y + 0.5, TILE_W - 1, TILE_H - 1, 7));
-		g.setPaint(new LinearGradientPaint(x, 0, x + TILE_W, 0, new float[]{0f, 0.5f, 1f},
+		g.draw(Gfx.chamfer(x + 0.5, TILE_Y + 0.5, w - 1, TILE_H - 1, 7));
+		g.setPaint(new LinearGradientPaint(x, 0, x + w, 0, new float[]{0f, 0.5f, 1f},
 			new Color[]{Gfx.alpha(t.getPrimary(), 0), t.getPrimary(), Gfx.alpha(t.getPrimary(), 0)},
 			MultipleGradientPaint.CycleMethod.NO_CYCLE));
-		g.fillRect(x + 8, TILE_Y, TILE_W - 16, 2);
+		g.fillRect(x + 8, TILE_Y, w - 16, 2);
 	}
 
 	// ---------------------------------------------------------------- content
@@ -417,7 +445,7 @@ public class ShowcaseDesign implements PopupDesign
 			return;
 		}
 		final int lw = g.getFontMetrics(label).stringWidth("DROP RATE") + 10;
-		final String src = m.isRateEstimated() ? "estimate" : m.getDropSource();
+		final String src = m.isRateEstimated() ? "estimate" : "run".equals(m.getRatePer()) ? "per run" : m.getDropSource();
 		if (src != null)
 		{
 			Gfx.textRight(g, Gfx.fitText(g, src, label, w - lw), x + w, ROW0, label,
@@ -425,9 +453,17 @@ public class ShowcaseDesign implements PopupDesign
 		}
 		final String rate = (m.isRateEstimated() ? "~" : "") + LuckMath.formatRate(m.getDropChance());
 		Gfx.text(g, rate, x, ROW0 + 34, Gfx.fit(g, rate, s.getBold(), new float[]{32f, 24f, 16f}, w), Color.WHITE);
-		if (!m.hasKillCount())
+		if (!m.hasLuck())
 		{
-			Gfx.text(g, "No kill count seen.", x, LUCK_Y, label, Gfx.TEXT_DIM);
+			final String why = m.getDropChance() >= 1
+				? "Guaranteed once its condition is met, so luck doesn't apply."
+				: "No kill count seen.";
+			int ly = LUCK_Y;
+			for (String l : Gfx.wrap(g, why, label, w, 3))
+			{
+				Gfx.text(g, l, x, ly, label, Gfx.TEXT_DIM);
+				ly += 18;
+			}
 			footer(g, m, s, x, w);
 			return;
 		}
@@ -447,7 +483,7 @@ public class ShowcaseDesign implements PopupDesign
 	{
 		final Font f = s.bold(16f);
 		final List<String[]> lines = new ArrayList<>();
-		if (m.hasDropChance() && m.hasKillCount())
+		if (m.hasLuck())
 		{
 			final int expected = (int) Math.round(1 / m.getDropChance());
 			final int diff = m.getKillCount() - expected;
@@ -673,53 +709,70 @@ public class ShowcaseDesign implements PopupDesign
 		}
 	}
 
+	/** The bottom row, kept quieter than the kill count above it: smaller numbers, softer colours. */
 	private static void tiles(Graphics2D g, PopupModel m, Style s, float c)
 	{
 		final RarityTier t = m.getTier();
-		if (m.hasSession())
+		final List<TileKind> kinds = tileKinds(m);
+		final int n = kinds.size();
+		final int w = tileW(n);
+		for (int i = 0; i < n; i++)
 		{
-			tileText(g, s, 0, "TRIP - " + duration(m.getSessionMinutes()),
-				Gfx.number(Math.round(m.getSessionKills() * c)) + " kills", Color.WHITE);
+			final int x = tileX(i, n);
+			switch (kinds.get(i))
+			{
+				case TRIP:
+					tileText(g, s, x, w, "TRIP - " + duration(m.getSessionMinutes()), "TRIP",
+						kills(Math.round(m.getSessionKills() * c)), Gfx.TEXT_LIGHT);
+					break;
+				case VALUE:
+					if (m.isPet())
+					{
+						tileText(g, s, x, w, "VALUE", null, "Priceless", RarityTier.PET.getPrimary());
+					}
+					else
+					{
+						tileText(g, s, x, w, "GE VALUE", "GE", Gfx.shortGp(Math.round(m.getValue() * (double) c)),
+							Parts.valueColor(m.getValue()));
+					}
+					break;
+				case LOG:
+					if (m.hasLogProgress())
+					{
+						tileText(g, s, x, w, "COLLECTION LOG - " + Gfx.percent(100.0 * m.getLogObtained() / m.getLogTotal()),
+							"LOG - " + Gfx.percent(100.0 * m.getLogObtained() / m.getLogTotal()),
+							Gfx.number(Math.round(m.getLogObtained() * (0.9 + 0.1 * c))) + "/" + Gfx.number(m.getLogTotal()),
+							Gfx.TEXT_LIGHT);
+						Parts.bar(g, x + 16, TILE_Y + TILE_H - 10, w - 32, 4,
+							m.getLogObtained() / (double) m.getLogTotal() * c, t.getPrimary());
+					}
+					else
+					{
+						// The game fills its slot counters in later in some sessions; opening the log loads them.
+						tileText(g, s, x, w, "COLLECTION LOG", "LOG", "?", Gfx.TEXT_DIM);
+					}
+					break;
+				default:
+					if (m.hasTabProgress())
+					{
+						tileText(g, s, x, w, m.getTabName().toUpperCase() + " - "
+							+ Gfx.percent(100.0 * m.getTabObtained() / m.getTabTotal()), m.getTabName().toUpperCase(),
+							m.getTabObtained() + "/" + m.getTabTotal(), Gfx.TEXT_LIGHT);
+						Parts.bar(g, x + 16, TILE_Y + TILE_H - 10, w - 32, 4,
+							m.getTabObtained() / (double) m.getTabTotal() * c, new Color(0xC9A227));
+					}
+					else
+					{
+						tileText(g, s, x, w, m.getTabName() == null ? "TAB" : m.getTabName().toUpperCase() + " TAB", "TAB", "?",
+							Gfx.TEXT_DIM);
+					}
+			}
 		}
-		else
-		{
-			tileText(g, s, 0, Gfx.date(m.getTimestampMillis()).toUpperCase(), Gfx.time(m.getTimestampMillis()), Color.WHITE);
-		}
-		if (m.isPet())
-		{
-			tileText(g, s, 1, "VALUE", "Priceless", RarityTier.PET.getPrimary());
-		}
-		else
-		{
-			tileText(g, s, 1, m.isValueIsAlch() ? "ALCH VALUE" : "GE VALUE",
-				m.getValue() > 0 ? Gfx.shortGp(Math.round(m.getValue() * (double) c)) : "-", Parts.valueColor(m.getValue()));
-		}
-		if (m.hasLogProgress())
-		{
-			final int next = Math.min(m.getLogTotal(), (m.getLogObtained() / 100 + 1) * 100);
-			final String label = m.getLogObtained() >= m.getLogTotal() ? "LOG COMPLETE"
-				: "LOG - " + (next - m.getLogObtained()) + " TO " + Gfx.number(next);
-			tileText(g, s, 2, label, "#" + Gfx.number(Math.round(m.getLogObtained() * (0.9 + 0.1 * c))), Color.WHITE);
-			Parts.bar(g, tileX(2) + 14, TILE_Y + TILE_H - 9, TILE_W - 28, 4,
-				m.getLogObtained() / (double) m.getLogTotal() * c, t.getPrimary());
-		}
-		else
-		{
-			// The game fills its slot counters in later in some sessions; opening the log loads them.
-			tileText(g, s, 2, "LOG SLOT", "?", Gfx.TEXT_DIM);
-		}
-		if (m.hasTabProgress())
-		{
-			tileText(g, s, 3, m.getTabName().toUpperCase() + " - "
-					+ Gfx.percent(100.0 * m.getTabObtained() / m.getTabTotal()),
-				m.getTabObtained() + "/" + m.getTabTotal(), Color.WHITE);
-			Parts.bar(g, tileX(3) + 14, TILE_Y + TILE_H - 9, TILE_W - 28, 4,
-				m.getTabObtained() / (double) m.getTabTotal() * c, new Color(0xC9A227));
-		}
-		else
-		{
-			tileText(g, s, 3, m.getTabName() == null ? "TAB" : m.getTabName().toUpperCase() + " TAB", "?", Gfx.TEXT_DIM);
-		}
+	}
+
+	private static String kills(long n)
+	{
+		return Gfx.number(n) + (n == 1 ? " kill" : " kills");
 	}
 
 	private static String duration(int minutes)
@@ -731,12 +784,23 @@ public class ShowcaseDesign implements PopupDesign
 		return minutes / 60 + "H " + minutes % 60 + "M";
 	}
 
-	private static void tileText(Graphics2D g, Style s, int i, String label, String value, Color c)
+	/**
+	 * A tile's caption over its value. Both stay at the game font's own sizes (16 and 32 px) so they are as crisp as the
+	 * rest of the card: a caption too wide for the tile switches to its short form rather than a smaller, blurrier font.
+	 */
+	private static void tileText(Graphics2D g, Style s, int x, int w, String label, String shortLabel, String value, Color c)
 	{
-		final int x = tileX(i);
-		Gfx.caption(g, label, x + TILE_W / 2, TILE_Y + 19, s.bold(16f), Gfx.TEXT_DIM, 1, TILE_W - 16);
-		final Font vf = Gfx.fit(g, value, s.getBold(), new float[]{32f, 24f, 16f}, TILE_W - 16);
-		Gfx.textCentered(g, Gfx.fitText(g, value, vf, TILE_W - 16), x + TILE_W / 2, TILE_Y + 46, vf, c);
+		final Font lf = s.bold(16f);
+		final int room = w - 24;
+		String l = label;
+		if (shortLabel != null && Gfx.spacedWidth(g, l, lf, 0) > room)
+		{
+			l = shortLabel;
+		}
+		l = Gfx.fitText(g, l, lf, room);
+		Gfx.spacedCentered(g, l, x + w / 2, TILE_Y + 23, lf, Gfx.TEXT_DIM, Gfx.spacedWidth(g, l, lf, 1) <= room ? 1 : 0);
+		final Font vf = Gfx.fit(g, value, s.getPlain(), new float[]{32f, 16f}, room);
+		Gfx.textCentered(g, Gfx.fitText(g, value, vf, room), x + w / 2, TILE_Y + (vf.getSize2D() > 20 ? 50 : 44), vf, c);
 	}
 
 	// ---------------------------------------------------------------- hover
@@ -768,7 +832,7 @@ public class ShowcaseDesign implements PopupDesign
 		{
 			out.add(new Hotspot(new Rectangle(LEFT_X + PAD, ROW0 - 14, PANEL_W - 2 * PAD, 54), fx -> HoverText.rateLines(m)));
 		}
-		if (m.hasDropChance() && m.hasKillCount())
+		if (m.hasLuck())
 		{
 			final double maxK = curveMax(m);
 			out.add(new Hotspot(new Rectangle(LEFT_X + PAD, CURVE_Y, PANEL_W - 2 * PAD, CURVE_H), fx ->
@@ -782,18 +846,31 @@ public class ShowcaseDesign implements PopupDesign
 				"Expected around kill " + Gfx.number(Math.round(1 / m.getDropChance())),
 				"Half of players have it by kill " + Gfx.number(Math.round(Math.log(0.5) / Math.log1p(-m.getDropChance()))))));
 		}
-		if (m.hasSession())
+		final List<TileKind> kinds = tileKinds(m);
+		final int n = kinds.size();
+		for (int i = 0; i < n; i++)
 		{
-			out.add(new Hotspot(new Rectangle(tileX(0), TILE_Y, TILE_W, TILE_H), fx -> Arrays.asList(
-				"Trip started at kill " + Gfx.number(m.getKillCount() - m.getSessionKills() + 1),
-				m.getSessionKills() + " kills in " + duration(m.getSessionMinutes()).toLowerCase())));
+			final Rectangle r = new Rectangle(tileX(i, n), TILE_Y, tileW(n), TILE_H);
+			switch (kinds.get(i))
+			{
+				case TRIP:
+					out.add(new Hotspot(r, fx -> Arrays.asList(
+						"Trip started at kill " + Gfx.number(m.getKillCount() - m.getSessionKills() + 1),
+						m.getSessionKills() + " kills in " + duration(m.getSessionMinutes()).toLowerCase())));
+					break;
+				case VALUE:
+					if (!m.isPet())
+					{
+						out.add(new Hotspot(r, fx -> Collections.singletonList("Grand Exchange: " + Gfx.number(m.getValue()) + " gp")));
+					}
+					break;
+				case LOG:
+					out.add(new Hotspot(r, fx -> HoverText.logLines(m)));
+					break;
+				default:
+					break;
+			}
 		}
-		if (m.getValue() > 0)
-		{
-			out.add(new Hotspot(new Rectangle(tileX(1), TILE_Y, TILE_W, TILE_H), fx -> Collections.singletonList(
-				(m.isValueIsAlch() ? "High alchemy: " : "Grand Exchange: ") + Gfx.number(m.getValue()) + " gp")));
-		}
-		out.add(new Hotspot(new Rectangle(tileX(2), TILE_Y, TILE_W, TILE_H), fx -> HoverText.logLines(m)));
 		out.add(new Hotspot(new Rectangle(CX - HERO_R, HERO_Y - HERO_R, HERO_R * 2, HERO_R * 2), fx -> HoverText.heroLines(m)));
 		return out;
 	}

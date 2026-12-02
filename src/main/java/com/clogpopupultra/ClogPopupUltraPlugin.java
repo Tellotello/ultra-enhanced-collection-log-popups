@@ -40,6 +40,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.RuneScapeProfileChanged;
+import net.runelite.client.input.MouseManager;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
@@ -63,6 +64,8 @@ public class ClogPopupUltraPlugin extends Plugin
 	private static final int FULL_SYNC_MIN = 100;
 	private static final int DEDUPE_TICKS = 10;
 	private static final String DEV_COMMAND = "clogpopup";
+	/** Which set of defaults this profile has been moved to; see migrateDefaults. */
+	private static final String DEFAULTS_KEY = "defaultsVersion";
 
 	/** The game's notification widgets that paint something; hidden while ours shows. */
 	private static final int[] GAME_POPUP_PARTS = {
@@ -84,6 +87,8 @@ public class ClogPopupUltraPlugin extends Plugin
 	private ConfigManager configManager;
 	@Inject
 	private OverlayManager overlayManager;
+	@Inject
+	private MouseManager mouseManager;
 	@Inject
 	private PopupOverlay overlay;
 	@Inject
@@ -120,7 +125,9 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
+		migrateDefaults();
 		overlayManager.add(overlay);
+		mouseManager.registerMouseListener(overlay.getMouse());
 		factory.setRates(DropRates.load(gson));
 		clientThread.invokeLater(this::loadIndex);
 		// Compile the drawing code off the game thread now, so the first real popup doesn't stutter.
@@ -137,10 +144,40 @@ public class ClogPopupUltraPlugin extends Plugin
 		});
 	}
 
+	/**
+	 * Version 1.0 shipped rarity and pet sound defaults that ranked almost no boss drop above Rare. RuneLite saves a
+	 * default into the profile, so a new default alone would not reach them: move settings still on an old default, once.
+	 */
+	private void migrateDefaults()
+	{
+		final String g = ClogPopupUltraConfig.GROUP;
+		if (configManager.getConfiguration(g, DEFAULTS_KEY) != null)
+		{
+			return;
+		}
+		final String[][] moves = {
+			{"rarityBasis", "DROP_RATE", "VALUE_FIRST"},
+			{"rateUncommon", "50", "100"},
+			{"rateRare", "500", "250"},
+			{"rateVeryRare", "2000", "600"},
+			{"rateLegendary", "8000", "1500"},
+			{"petTierSound", "TRIUMPHANT_STRINGS", "GRAND_PIANO"},
+		};
+		for (String[] m : moves)
+		{
+			if (m[1].equals(configManager.getConfiguration(g, m[0])))
+			{
+				configManager.setConfiguration(g, m[0], m[2]);
+			}
+		}
+		configManager.setConfiguration(g, DEFAULTS_KEY, 2);
+	}
+
 	@Override
 	protected void shutDown()
 	{
 		overlayManager.remove(overlay);
+		mouseManager.unregisterMouseListener(overlay.getMouse());
 		overlay.clear();
 		pending.clear();
 		recent.clear();

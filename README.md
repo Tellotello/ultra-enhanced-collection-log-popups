@@ -12,14 +12,14 @@ An independent plugin: it is not affiliated with, and shares no code with, Colle
 - **The drop**: its rate, how lucky you were (luck meter, the share of players who'd have it by your kill count, a
   curve to hover over), kills early or past the rate, and kills since your last slot from that page.
 - **The page**: every slot on the item's log page with the new one glowing, and your progress on it.
-- **Milestones**: your log slot number, how many to the next hundred, and your progress on the tab.
+- **Milestones**: your progress on the whole collection log and on the tab.
 - **This trip**: kills and time since you started on this boss this session.
-- **Personal records**: celebrates your rarest slot ever.
-- **Rarity tiers** (Common, Uncommon, Rare, Very rare, Legendary, Pet) by drop rate, value or both, with every
-  threshold editable. Each tier has its own colours, glow, light rays, sparkles and sound.
+- **Personal records**: celebrates a new rarest slot (by drop rate; clue rewards and guaranteed drops don't count).
+- **Rarity tiers** (Common, Uncommon, Rare, Very rare, Legendary, Pet) by GE value (drop rate for untradeables) by default, or
+  by drop rate, value or both, with every threshold editable. Each tier has its own colours, glow, light rays, sparkles and sound.
 - **Flair**: a soft cinematic vignette for the biggest drops, confetti for completed pages and pets.
-- **Hover** the popup to read details about slots, the rate and the luck curve (previews also pause). It never takes clicks: everything
-  under it stays clickable.
+- **Hover** the popup to read details about slots, the rate and the luck curve (previews also pause).
+- **Click** the popup to close it early. Clicks anywhere else go to the game as usual.
 - **Size**: 75% by default, which suits most clients; small labels switch to the game's own small font so they stay
   sharp. 100%, 200% and 300% use the game fonts' exact sizes. Scale it up freely (no cap but your game window), or
   turn on **Fill screen**.
@@ -40,6 +40,8 @@ Use **Show a preview** in the settings to see any tier without waiting for a dro
 - Raid uniques show an estimated chance per raid (marked "~" and "estimate"): the wiki's share of purples times your
   chance of a purple. Chambers of Xeric uses your own points; Theatre of Blood assumes a four-player team; Tombs of
   Amascut uses your raid level and about 20,000 points. Hover the rate to see how it was worked out.
+- Fortis Colosseum rewards show the chance per full run: the chest rolls after every wave, so all twelve waves'
+  rolls are combined. The count is your Sol Heredit kill count.
 - Nothing is sent over the network.
 
 ### Other plugins

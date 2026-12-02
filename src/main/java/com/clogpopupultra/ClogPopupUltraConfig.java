@@ -136,9 +136,18 @@ public interface ClogPopupUltraConfig extends Config
 	}
 
 	@ConfigItem(keyName = "hoverDetails", name = "Hover details",
-		description = "Hovering the popup shows details for slots, the rate and the luck chart. Never takes clicks. Previews also pause while hovered.",
+		description = "Hovering the popup shows details for slots, the rate and the luck chart. Previews also pause while hovered.",
 		position = 3, section = detailSection)
 	default boolean hoverDetails()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "clickToClose", name = "Click to close",
+		description = "Left-click the popup to close it early. That click stays with the popup, so it never walks or attacks "
+			+ "something hidden behind it. Clicks anywhere else go to the game as usual.",
+		position = 4, section = detailSection)
+	default boolean clickToClose()
 	{
 		return true;
 	}
@@ -171,40 +180,41 @@ public interface ClogPopupUltraConfig extends Config
 	// ------------------------------------------------------------------ rarity
 
 	@ConfigItem(keyName = "rarityBasis", name = "Based on",
-		description = "Drop rate: how rare the drop is per kill. Value: its price. Rarer of both: whichever ranks higher. "
-			+ "Pets are always the Pet tier.",
+		description = "GE value, else drop rate: its Grand Exchange price, or its drop rate when it has none (untradeables). "
+			+ "Drop rate: how rare the drop is per kill. Value: its price, high alchemy when untradeable. "
+			+ "Rarer of both: whichever ranks higher. Pets are always the Pet tier.",
 		position = 0, section = raritySection)
 	default RarityBasis rarityBasis()
 	{
-		return RarityBasis.DROP_RATE;
+		return RarityBasis.VALUE_FIRST;
 	}
 
 	@ConfigItem(keyName = "rateUncommon", name = "Uncommon from 1/", description = "Drop rate at which a slot is Uncommon",
 		position = 1, section = raritySection)
 	default int rateUncommon()
 	{
-		return 50;
+		return 100;
 	}
 
 	@ConfigItem(keyName = "rateRare", name = "Rare from 1/", description = "Drop rate at which a slot is Rare", position = 2,
 		section = raritySection)
 	default int rateRare()
 	{
-		return 500;
+		return 250;
 	}
 
 	@ConfigItem(keyName = "rateVeryRare", name = "Very rare from 1/", description = "Drop rate at which a slot is Very rare",
 		position = 3, section = raritySection)
 	default int rateVeryRare()
 	{
-		return 2000;
+		return 600;
 	}
 
 	@ConfigItem(keyName = "rateLegendary", name = "Legendary from 1/", description = "Drop rate at which a slot is Legendary",
 		position = 4, section = raritySection)
 	default int rateLegendary()
 	{
-		return 8000;
+		return 1500;
 	}
 
 	@ConfigItem(keyName = "valueUncommon", name = "Uncommon from gp", description = "Value at which a slot is Uncommon",
@@ -287,7 +297,7 @@ public interface ClogPopupUltraConfig extends Config
 	@ConfigItem(keyName = "petTierSound", name = "Pet", description = "Sound for pets", position = 7, section = soundSection)
 	default Sound soundPet()
 	{
-		return Sound.TRIUMPHANT_STRINGS;
+		return Sound.GRAND_PIANO;
 	}
 
 	// ------------------------------------------------------------------ enums
@@ -335,6 +345,7 @@ public interface ClogPopupUltraConfig extends Config
 
 	enum RarityBasis
 	{
+		VALUE_FIRST("GE value, else drop rate"),
 		DROP_RATE("Drop rate"),
 		VALUE("Value"),
 		RARER_OF_BOTH("Rarer of both");

@@ -59,6 +59,9 @@ public class PopupModel
 	boolean rateEstimated;
 	/** How the rate was worked out, for the tooltip, e.g. "2/60 of purples at 31,200 points". */
 	String rateNote;
+	/** What one roll of the rate is: "kill", "raid" or "run" (a Colosseum run, every wave combined). */
+	@Builder.Default
+	String ratePer = "kill";
 
 	/** Grand Exchange price, else high alchemy value; 0 if neither. */
 	long value;
@@ -102,6 +105,12 @@ public class PopupModel
 	public boolean hasDropChance()
 	{
 		return !Double.isNaN(dropChance) && dropChance > 0;
+	}
+
+	/** A real chance below 100% and a kill count, so luck means something. A guaranteed drop has none. */
+	public boolean hasLuck()
+	{
+		return hasDropChance() && dropChance < 1 && hasKillCount();
 	}
 
 	public boolean hasPageProgress()

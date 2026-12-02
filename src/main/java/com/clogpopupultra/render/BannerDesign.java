@@ -135,7 +135,7 @@ public class BannerDesign implements PopupDesign
 		final int rw = right.isEmpty() ? 0 : g.getFontMetrics(f16).stringWidth(right) + 12;
 		if (!right.isEmpty())
 		{
-			if (m.hasDropChance() && m.hasKillCount())
+			if (m.hasLuck())
 			{
 				final String verdict = LuckMath.verdict(m.getDropChance(), m.getKillCount());
 				final int vw = Gfx.text(g, verdict, TEXT_R - g.getFontMetrics(f16).stringWidth(verdict), 92, f16,
@@ -175,7 +175,7 @@ public class BannerDesign implements PopupDesign
 		{
 			return m.isPet() ? "" : m.getValue() > 0 ? Parts.valueText(m) : "";
 		}
-		if (m.hasKillCount())
+		if (m.hasLuck())
 		{
 			return rate(m) + "  " + LuckMath.verdict(m.getDropChance(), m.getKillCount());
 		}

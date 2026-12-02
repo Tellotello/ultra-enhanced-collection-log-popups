@@ -28,8 +28,15 @@ public final class HoverText
 	public static List<String> rateLines(PopupModel m)
 	{
 		final List<String> l = new ArrayList<>();
-		l.add((m.isRateEstimated() ? "About " : "") + LuckMath.formatRate(m.getDropChance())
-			+ (m.isRateEstimated() ? " per raid (estimate)" : " per kill"));
+		if (m.getDropChance() >= 1)
+		{
+			l.add("Always, once its condition is met");
+		}
+		else
+		{
+			l.add((m.isRateEstimated() ? "About " : "") + LuckMath.formatRate(m.getDropChance())
+				+ " per " + m.getRatePer() + (m.isRateEstimated() ? " (estimate)" : ""));
+		}
 		if (m.getRateNote() != null)
 		{
 			l.add(m.getRateNote());

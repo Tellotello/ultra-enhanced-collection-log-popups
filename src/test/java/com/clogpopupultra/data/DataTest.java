@@ -56,13 +56,28 @@ public class DataTest
 	}
 
 	@Test
+	public void valueFirstTiers()
+	{
+		final ClogPopupUltraConfig.RarityBasis b = ClogPopupUltraConfig.RarityBasis.VALUE_FIRST;
+		final int[] rates = {100, 250, 600, 1500};
+		// A GE price decides, however rare the drop: a cheap clue item stays common.
+		assertEquals(RarityTier.COMMON, TierRules.tier(b, false, 1 / 5000.0, 20_000, true, rates, VALUES));
+		assertEquals(RarityTier.LEGENDARY, TierRules.tier(b, false, 1 / 800.0, 1_400_000_000L, true, rates, VALUES));
+		// No GE price (an alch value only): the drop rate decides.
+		assertEquals(RarityTier.LEGENDARY, TierRules.tier(b, false, 1 / 3000.0, 6_000, false, rates, VALUES));
+		assertEquals(RarityTier.COMMON, TierRules.tier(b, false, 1, 6_000, false, rates, VALUES));
+		// Neither a GE price nor a rate: the alch value.
+		assertEquals(RarityTier.UNCOMMON, TierRules.tier(b, false, Double.NaN, 150_000, false, rates, VALUES));
+	}
+
+	@Test
 	public void killCounts()
 	{
 		final KillCounts k = new KillCounts();
 		assertNotNull(k.onChat("Your Zulrah kill count is: <col=ff0000>1,234</col>.", 1000));
 		assertEquals(1234, k.forPage("Zulrah", 2000, 60_000).getCount());
 		assertEquals("Zulrah kills", k.getLast().getLabel());
-		assertNull(k.forPage("Zulrah", 200_000, 60_000));
+		assertNull(k.forPage("Zulrah", 1_000 + KillCounts.PAGE_MAX_AGE + 1, 60_000));
 
 		k.onChat("Your Callisto kill count is: 77.", 3000);
 		assertEquals(77, k.forPage("Callisto and Artio", 3500, 60_000).getCount());
@@ -81,6 +96,11 @@ public class DataTest
 		k.onChat("Your Zulrah kill count is: 1,260.", 7000);
 		assertEquals(1234, k.session("Zulrah").getFirstCount());
 		assertNull(k.onChat("You feel refreshed.", 8000));
+
+		// The Colosseum counts Sol Heredit kills, and its chest is claimed minutes later.
+		k.onChat("Your Sol Heredit kill count is: <col=ff0000>14</col>.", 10_000);
+		assertEquals(14, k.forPage("Fortis Colosseum", 10_000 + 5 * 60_000, 60_000).getCount());
+		assertEquals("Sol Heredit kills", k.forPage("Fortis Colosseum", 20_000, 60_000).getLabel());
 	}
 
 	@Test
@@ -136,6 +156,15 @@ public class DataTest
 		final DropRates r = DropRates.load(new Gson());
 		assertTrue(r.size() > 1000);
 		assertEquals(1 / 4000.0, r.find("Pet snakeling", "Zulrah", null).getChance(), 1e-9);
+
+		// The Colosseum chest rolls after every wave from 4 to 12: a full run is about 1/24, not wave 12's 1/64.
+		final DropRates.Rate cuirass = r.find("Sunfire fanatic cuirass", "Fortis Colosseum", "Sol Heredit");
+		assertEquals(12, cuirass.getWaves());
+		assertEquals(0.0409, cuirass.getChance(), 0.0005);
+		assertEquals("Fortis Colosseum", DropRates.displaySource(cuirass.getSource()));
+		// Onyx is on both pages; each page keeps its own source.
+		assertEquals(0, r.find("Uncut onyx", "Zulrah", null).getWaves());
+		assertEquals(12, r.find("Uncut onyx", "Fortis Colosseum", null).getWaves());
 	}
 
 	@Test

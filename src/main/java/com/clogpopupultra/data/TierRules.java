@@ -14,6 +14,13 @@ public final class TierRules
 	public static RarityTier tier(ClogPopupUltraConfig.RarityBasis basis, boolean pet, double chance, long value,
 		int[] rateDenominators, long[] valueThresholds)
 	{
+		return tier(basis, pet, chance, value, value > 0, rateDenominators, valueThresholds);
+	}
+
+	/** {@code geValue}: the value is a Grand Exchange price, not a high alchemy fallback. */
+	public static RarityTier tier(ClogPopupUltraConfig.RarityBasis basis, boolean pet, double chance, long value,
+		boolean geValue, int[] rateDenominators, long[] valueThresholds)
+	{
 		if (pet)
 		{
 			return RarityTier.PET;
@@ -24,6 +31,9 @@ public final class TierRules
 		{
 			case VALUE:
 				return byValue;
+			case VALUE_FIRST:
+				// Untradeables (dusts, kits, minigame rewards) have no GE price: rank them by drop rate instead.
+				return geValue || byRate == null ? byValue : byRate;
 			case RARER_OF_BOTH:
 				return byRate == null || byValue.getLevel() > byRate.getLevel() ? byValue : byRate;
 			default:

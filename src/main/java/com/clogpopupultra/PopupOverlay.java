@@ -14,14 +14,19 @@ import java.awt.Dimension;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.event.MouseEvent;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Singleton;
+import javax.swing.SwingUtilities;
+import lombok.Getter;
 import net.runelite.api.Client;
 import net.runelite.api.Point;
+import net.runelite.client.input.MouseAdapter;
+import net.runelite.client.input.MouseListener;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
@@ -30,9 +35,9 @@ import net.runelite.client.ui.overlay.OverlayPriority;
 import net.runelite.client.ui.overlay.components.TooltipComponent;
 
 /**
- * Draws the popups, one at a time from a queue. The overlay covers the whole game view but never takes input: it has
- * no menu entries and no mouse listener, so every click goes through to the game. It only reads the mouse position to
- * pause and show hover details.
+ * Draws the popups, one at a time from a queue. The overlay covers the whole game view but adds no menu entries. The
+ * only input it takes is a left click on the popup itself, which closes it (see {@link #getMouse()}); every other click
+ * goes through to the game. It also reads the mouse position to pause previews and show hover details.
  * <p>
  * Nothing is drawn and nothing is computed when no popup is queued.
  */
@@ -66,6 +71,48 @@ public class PopupOverlay extends Overlay
 	/** Popup opacity while the right-click menu is open over it. */
 	private static final float MENU_FADE = 0.15f;
 	private volatile boolean clearRequested;
+	/** Where a click closes the popup, in canvas pixels; null when nothing can be closed. Read on the AWT thread. */
+	private volatile Rectangle clickArea;
+	private volatile boolean closeRequested;
+	/** A press on the popup was taken; its release and click are taken too. AWT thread only. */
+	private boolean swallowing;
+
+	/** Closes the popup on a left click on it, and keeps that click from the game. Registered by the plugin. */
+	@Getter
+	private final MouseListener mouse = new MouseAdapter()
+	{
+		@Override
+		public MouseEvent mousePressed(MouseEvent e)
+		{
+			swallowing = SwingUtilities.isLeftMouseButton(e) && overPopup();
+			if (swallowing)
+			{
+				closeRequested = true;
+				e.consume();
+			}
+			return e;
+		}
+
+		@Override
+		public MouseEvent mouseReleased(MouseEvent e)
+		{
+			if (swallowing && SwingUtilities.isLeftMouseButton(e))
+			{
+				e.consume();
+			}
+			return e;
+		}
+
+		@Override
+		public MouseEvent mouseClicked(MouseEvent e)
+		{
+			if (swallowing && SwingUtilities.isLeftMouseButton(e))
+			{
+				e.consume();
+			}
+			return e;
+		}
+	};
 
 	private static final class Pending
 	{
@@ -202,6 +249,8 @@ public class PopupOverlay extends Overlay
 		}
 		if (scene == null && queue.isEmpty())
 		{
+			clickArea = null;
+			closeRequested = false;
 			lastNanos = 0;
 			return null;
 		}
@@ -244,10 +293,21 @@ public class PopupOverlay extends Overlay
 			}
 			shown += dt;
 		}
+		if (closeRequested)
+		{
+			// Clicked: fade out now, as if its time were up. A started close also ends a hovered preview's pause.
+			closeRequested = false;
+			shown = Math.max(shown, config.duration());
+			if (closing == 0)
+			{
+				closing = 1e-6;
+			}
+		}
 		if (closing >= 1)
 		{
 			scene = null;
 			hovered = false;
+			clickArea = null;
 			return null;
 		}
 
@@ -266,6 +326,8 @@ public class PopupOverlay extends Overlay
 				y = (ch - scene.getHeight()) / 2;
 		}
 		cardOnScreen = new Rectangle(x, y, scene.getWidth(), scene.getHeight());
+		// Not while it is still opening, so a click already on its way to the game doesn't close it by accident.
+		clickArea = elapsed >= Scene.ENTRY && closing == 0 ? cardOnScreen : null;
 
 		// Any open right-click menu stays readable: the whole show (dim, card, confetti) fades right down.
 		final boolean menuOpen = client.isMenuOpen();
@@ -298,6 +360,18 @@ public class PopupOverlay extends Overlay
 		g.setPaint(new GradientPaint(0, h - band, clear, 0, h, edge));
 		g.fillRect(0, h - band, w, band);
 		g.setPaint(null);
+	}
+
+	/** A left click here would close the popup: one is fully open, the setting is on and no menu is open. */
+	private boolean overPopup()
+	{
+		final Rectangle area = clickArea;
+		if (area == null || !config.clickToClose() || client.isMenuOpen())
+		{
+			return false;
+		}
+		final Point p = client.getMouseCanvasPosition();
+		return p != null && area.contains(p.getX(), p.getY());
 	}
 
 	/** Whether the game's right-click menu is open over the popup. */

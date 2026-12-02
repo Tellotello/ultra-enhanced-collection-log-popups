@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+import lombok.AllArgsConstructor;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 
@@ -32,10 +33,18 @@ public class DropRates
 		"^(ancient chest|monumental chest|chest \\(tombs of amascut\\)|chest \\(theatre of blood\\)|tombs of amascut|theatre of blood|chambers of xeric).*");
 
 	@Value
+	@AllArgsConstructor
 	public static class Rate
 	{
 		String source;
 		double chance;
+		/** For a reward that rolls once per wave: the last wave whose roll is combined into {@link #chance}, else 0. */
+		int waves;
+
+		public Rate(String source, double chance)
+		{
+			this(source, chance, 0);
+		}
 
 		/** A raid chest rate: the share of uniques (purples), not a per-raid chance. */
 		public boolean isConditional()
@@ -43,6 +52,9 @@ public class DropRates
 			return CONDITIONAL.matcher(norm(source)).matches();
 		}
 	}
+
+	/** A wiki variant per wave, e.g. "Rewards Chest (Fortis Colosseum)#Wave 7". */
+	private static final Pattern WAVE = Pattern.compile("(?i)^(.+)#wave (\\d+)$");
 
 	private final Map<String, List<Rate>> byName;
 
@@ -138,14 +150,41 @@ public class DropRates
 		final Rate byKill = best(rates, killedNpc);
 		if (byKill != null)
 		{
-			return byKill;
+			return byWaves(byKill, rates);
 		}
 		final Rate byPage = best(rates, page);
 		if (byPage != null)
 		{
-			return byPage;
+			return byWaves(byPage, rates);
 		}
-		return rates.size() == 1 ? rates.get(0) : null;
+		return rates.size() == 1 ? byWaves(rates.get(0), rates) : null;
+	}
+
+	/**
+	 * A reward that rolls after every wave (the Fortis Colosseum chest) lists one rate per wave. The rolls add up over a
+	 * run, so the chance is that of at least one hit across all of them: a full run, since the wave a run ended on is
+	 * not known.
+	 */
+	static Rate byWaves(Rate picked, List<Rate> rates)
+	{
+		final java.util.regex.Matcher pm = WAVE.matcher(picked.getSource());
+		if (!pm.matches())
+		{
+			return picked;
+		}
+		final String base = pm.group(1);
+		double miss = 1;
+		int last = 0;
+		for (Rate r : rates)
+		{
+			final java.util.regex.Matcher m = WAVE.matcher(r.getSource());
+			if (m.matches() && m.group(1).equalsIgnoreCase(base))
+			{
+				miss *= 1 - Math.min(1, r.getChance());
+				last = Math.max(last, Integer.parseInt(m.group(2)));
+			}
+		}
+		return new Rate(base, 1 - miss, last);
 	}
 
 	/** The likeliest rate whose source matches {@code name} (equal, or either containing the other). */
@@ -196,6 +235,12 @@ public class DropRates
 		if (m.matches())
 		{
 			return m.group(1).substring(0, 1).toUpperCase(Locale.ROOT) + m.group(1).substring(1) + " casket";
+		}
+		// "Rewards Chest (Fortis Colosseum)" is just "Fortis Colosseum".
+		final java.util.regex.Matcher chest = Pattern.compile("(?i)rewards? chest \\((.+)\\)").matcher(s);
+		if (chest.matches())
+		{
+			return chest.group(1);
 		}
 		return s;
 	}

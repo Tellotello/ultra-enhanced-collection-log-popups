@@ -126,7 +126,7 @@ final class Parts
 		{
 			out.add(new String[]{"NEW PAGE", "first"});
 		}
-		if (m.hasDropChance() && m.hasKillCount() && LuckMath.ratesUsed(m.getDropChance(), m.getKillCount()) < 0.25)
+		if (m.hasLuck() && LuckMath.ratesUsed(m.getDropChance(), m.getKillCount()) < 0.25)
 		{
 			out.add(new String[]{"SPOON", "spoon"});
 		}

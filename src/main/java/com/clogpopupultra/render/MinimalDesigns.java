@@ -37,7 +37,7 @@ public final class MinimalDesigns
 		if (m.hasDropChance())
 		{
 			parts.add((m.isRateEstimated() ? "~" : "") + LuckMath.formatRate(m.getDropChance()));
-			if (withVerdict && m.hasKillCount())
+			if (withVerdict && m.hasLuck())
 			{
 				parts.add(LuckMath.verdict(m.getDropChance(), m.getKillCount()));
 			}
