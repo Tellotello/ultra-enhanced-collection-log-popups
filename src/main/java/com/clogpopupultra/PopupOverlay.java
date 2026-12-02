@@ -6,6 +6,7 @@ import com.clogpopupultra.render.Hotspot;
 import com.clogpopupultra.render.MinimalDesigns;
 import com.clogpopupultra.render.PopupDesign;
 import com.clogpopupultra.render.Scene;
+import com.clogpopupultra.render.ShowcaseDesign;
 import com.clogpopupultra.render.Style;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -99,6 +100,17 @@ public class PopupOverlay extends Overlay
 		{
 			queue.addLast(new Pending(m, System.currentTimeMillis()));
 		}
+	}
+
+	public boolean isActive()
+	{
+		return !clearRequested && (scene != null || !queue.isEmpty());
+	}
+
+	/** Whether a popup is on screen right now (not just queued). */
+	public boolean isShowing()
+	{
+		return !clearRequested && scene != null;
 	}
 
 	/**
@@ -264,12 +276,15 @@ public class PopupOverlay extends Overlay
 	{
 		switch (d)
 		{
+			case BANNER:
+				return new BannerDesign();
 			case PLAQUE:
 				return new MinimalDesigns.Plaque();
 			case NATIVE:
 				return new MinimalDesigns.Native();
 			default:
-				return new BannerDesign();
+				return new ShowcaseDesign();
 		}
 	}
+
 }

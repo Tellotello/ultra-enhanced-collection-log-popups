@@ -3,6 +3,7 @@ package com.clogpopupultra.render;
 import com.clogpopupultra.data.LuckMath;
 import com.clogpopupultra.model.PopupModel;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** Hover tooltip lines shared by the designs. */
@@ -10,6 +11,18 @@ public final class HoverText
 {
 	private HoverText()
 	{
+	}
+
+	public static List<String> logLines(PopupModel m)
+	{
+		if (!m.hasLogProgress())
+		{
+			return Arrays.asList("Slot count not loaded yet", "Open your collection log once to load it");
+		}
+		final List<String> l = new ArrayList<>();
+		l.add("Collection log: " + Gfx.number(m.getLogObtained()) + " of " + Gfx.number(m.getLogTotal()) + " ("
+			+ Gfx.percent(100.0 * m.getLogObtained() / m.getLogTotal()) + ")");
+		return l;
 	}
 
 	public static List<String> rateLines(PopupModel m)

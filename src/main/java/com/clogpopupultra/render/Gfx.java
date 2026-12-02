@@ -239,6 +239,13 @@ public final class Gfx
 		spacedCentered(g, text, cx, baseline, font, c, sp);
 	}
 
+	/** Like {@link #caption} but left-aligned. */
+	public static void captionLeft(Graphics2D g, String s, int x, int baseline, Font f, Color c, int spacing, int maxWidth)
+	{
+		final int w = Math.min(maxWidth, spacedWidth(g, s, f, spacing));
+		caption(g, s, x + w / 2, baseline, f, c, spacing, maxWidth);
+	}
+
 	/** Text shrunk to fit {@code maxWidth} (down to 12pt), then cut with "..." if it still doesn't. */
 	public static String fitText(Graphics2D g, String s, Font f, int maxWidth)
 	{
@@ -372,6 +379,22 @@ public final class Gfx
 	public static Shape round(double x, double y, double w, double h, double r)
 	{
 		return new RoundRectangle2D.Double(x, y, w, h, r * 2, r * 2);
+	}
+
+	/** A rectangle with its corners cut at 45 degrees, the shape of the game's stone buttons and banners. */
+	public static Shape chamfer(double x, double y, double w, double h, double c)
+	{
+		final Path2D p = new Path2D.Double();
+		p.moveTo(x + c, y);
+		p.lineTo(x + w - c, y);
+		p.lineTo(x + w, y + c);
+		p.lineTo(x + w, y + h - c);
+		p.lineTo(x + w - c, y + h);
+		p.lineTo(x + c, y + h);
+		p.lineTo(x, y + h - c);
+		p.lineTo(x, y + c);
+		p.closePath();
+		return p;
 	}
 
 	/** A small four-pointed star, used for sparkles and frame ornaments. */

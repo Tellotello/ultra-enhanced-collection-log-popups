@@ -1,21 +1,24 @@
 # Ultra Enhanced Collection Log Popups
 
-A detailed, animated popup for every new collection log slot.
+A huge, detailed, animated popup for every new collection log slot.
 
 An independent plugin: it is not affiliated with, and shares no code with, Collection Log Popup Enhanced.
 
-- **Three designs**: *Banner* (the default: a card with the item, its kill count, drop rate and luck, and the page's
-  slots), *Plaque* (a slim minimal bar) and *Game style* (like the game's own popup). Plaque and Game style show less
-  text, so they stay sharp on small clients; their details are in the hover tooltip.
-- **Kill count** at the moment of the drop.
-- **The drop**: its rate and how lucky you were (the share of players who'd have it by your kill count).
-- **The page**: every slot on the item's log page with the new one highlighted, and your progress on it.
-- **This trip** and **personal records** in the hover details: kills this trip, kills since your last slot from that
-  page, and your rarest slot ever.
+- **Four designs**: *Grand showcase* (the default: a stage with the item floating over a pedestal, with every detail on show),
+  *Banner* (a compact card with the page's slots), *Plaque* (a slim minimal bar) and
+  *Game style* (like the game's own popup). The smaller designs show less text, so they stay sharp on small clients;
+  their details are in the hover tooltip.
+- **Kill count** at the moment of the drop, front and centre.
+- **The drop**: its rate, how lucky you were (luck meter, the share of players who'd have it by your kill count, a
+  curve to hover over), kills early or past the rate, and kills since your last slot from that page.
+- **The page**: every slot on the item's log page with the new one glowing, and your progress on it.
+- **Milestones**: your log slot number, how many to the next hundred, and your progress on the tab.
+- **This trip**: kills and time since you started on this boss this session.
+- **Personal records**: celebrates your rarest slot ever.
 - **Rarity tiers** (Common, Uncommon, Rare, Very rare, Legendary, Pet) by drop rate, value or both, with every
   threshold editable. Each tier has its own colours, glow, light rays and sparkles.
-- **Hover** the popup to read details about slots and the rate (previews also pause). It never takes clicks:
-  everything under it stays clickable.
+- **Hover** the popup to read details about slots, the rate and the luck curve (previews also pause). It never takes clicks: everything
+  under it stays clickable.
 - **Size**: 75% by default, which suits most clients; small labels switch to the game's own small font so they stay
   sharp. 100%, 200% and 300% use the game fonts' exact sizes. Scale it up freely (no cap but your game window), or
   turn on **Fill screen**.
