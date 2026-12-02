@@ -78,8 +78,6 @@ public interface ClogPopupUltraConfig extends Config
 		return 8;
 	}
 
-	@Range(min = 0, max = 100)
-	@Units(Units.PERCENT)
 	@ConfigItem(keyName = "animateReveal", name = "Type-in reveal",
 		description = "Type the name in and count the numbers up as the popup opens. Off (default) draws the popup complete "
 			+ "from its first frame, so screenshots taken by other plugins (Dink, Screenshot) always show all of it.",

@@ -188,21 +188,12 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Subscribe(priority = 10)
 	public void onScriptPostFired(ScriptPostFired e)
 	{
-		if (developerMode && e.getScriptId() == ScriptID.NOTIFICATION_DELAY)
-		{
-			// When other plugins (Dink, loot loggers, Screenshot) react to the game's popup.
-			log.debug("[clog] game notification fully open (tick {})", client.getTickCount());
-		}
 		if (e.getScriptId() != ScriptID.NOTIFICATION_START)
 		{
 			return;
 		}
 		final String title = client.getVarcStrValue(VarClientID.NOTIFICATION_TITLE);
 		final String main = client.getVarcStrValue(VarClientID.NOTIFICATION_MAIN);
-		if (developerMode)
-		{
-			log.debug("[clog] notification title='{}' main='{}'", title, main);
-		}
 		if (title == null || !NOTIFICATION_TITLE.equalsIgnoreCase(Text.removeTags(title).trim()) || main == null)
 		{
 			return;

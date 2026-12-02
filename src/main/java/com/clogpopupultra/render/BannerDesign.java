@@ -275,7 +275,7 @@ public class BannerDesign implements PopupDesign
 			for (int i = 0; i < cells.size(); i++)
 			{
 				final PopupModel.PageSlot slot = m.getPageSlots().get(i);
-				out.add(new Hotspot(cells.get(i), fx -> ShowcaseDesign.slotLines(m, slot)));
+				out.add(new Hotspot(cells.get(i), fx -> HoverText.slotLines(m, slot)));
 			}
 		}
 		// Line 3 holds the rate and luck: the full story on hover.
@@ -287,10 +287,10 @@ public class BannerDesign implements PopupDesign
 	/** Everything the compact card leaves out. */
 	static List<String> detailLines(PopupModel m)
 	{
-		final List<String> l = new ArrayList<>(ShowcaseDesign.heroLines(m));
+		final List<String> l = new ArrayList<>(HoverText.heroLines(m));
 		if (m.hasDropChance())
 		{
-			l.addAll(ShowcaseDesign.rateLines(m));
+			l.addAll(HoverText.rateLines(m));
 			if (m.hasKillCount())
 			{
 				l.add(Parts.luckSentence(m));

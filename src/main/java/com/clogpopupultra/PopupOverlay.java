@@ -131,7 +131,6 @@ public class PopupOverlay extends Overlay
 		clearRequested = true;
 	}
 
-	/** Rebuild the current popup with new settings (size, design, opacity) without restarting it. */
 	/**
 	 * Draws a throwaway popup off screen, so the drawing code is compiled before the first real drop instead of
 	 * stuttering the game the first time. Call from a background thread; touches no game state.

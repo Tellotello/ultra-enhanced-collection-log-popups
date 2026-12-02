@@ -752,7 +752,7 @@ public class ShowcaseDesign implements PopupDesign
 			for (int i = 0; i < gr.shown; i++)
 			{
 				final PopupModel.PageSlot slot = list.get(i);
-				out.add(new Hotspot(gr.cells.get(i), fx -> slotLines(m, slot)));
+				out.add(new Hotspot(gr.cells.get(i), fx -> HoverText.slotLines(m, slot)));
 			}
 			if (gr.more != null)
 			{
@@ -766,7 +766,7 @@ public class ShowcaseDesign implements PopupDesign
 		}
 		if (m.hasDropChance())
 		{
-			out.add(new Hotspot(new Rectangle(LEFT_X + PAD, ROW0 - 14, PANEL_W - 2 * PAD, 54), fx -> rateLines(m)));
+			out.add(new Hotspot(new Rectangle(LEFT_X + PAD, ROW0 - 14, PANEL_W - 2 * PAD, 54), fx -> HoverText.rateLines(m)));
 		}
 		if (m.hasDropChance() && m.hasKillCount())
 		{
@@ -793,73 +793,9 @@ public class ShowcaseDesign implements PopupDesign
 			out.add(new Hotspot(new Rectangle(tileX(1), TILE_Y, TILE_W, TILE_H), fx -> Collections.singletonList(
 				(m.isValueIsAlch() ? "High alchemy: " : "Grand Exchange: ") + Gfx.number(m.getValue()) + " gp")));
 		}
-		out.add(new Hotspot(new Rectangle(tileX(2), TILE_Y, TILE_W, TILE_H), fx -> logLines(m)));
-		out.add(new Hotspot(new Rectangle(CX - HERO_R, HERO_Y - HERO_R, HERO_R * 2, HERO_R * 2), fx -> heroLines(m)));
+		out.add(new Hotspot(new Rectangle(tileX(2), TILE_Y, TILE_W, TILE_H), fx -> HoverText.logLines(m)));
+		out.add(new Hotspot(new Rectangle(CX - HERO_R, HERO_Y - HERO_R, HERO_R * 2, HERO_R * 2), fx -> HoverText.heroLines(m)));
 		return out;
-	}
-
-	static List<String> logLines(PopupModel m)
-	{
-		if (!m.hasLogProgress())
-		{
-			return Arrays.asList("Slot count not loaded yet", "Open your collection log once to load it");
-		}
-		final List<String> l = new ArrayList<>();
-		l.add("Collection log: " + Gfx.number(m.getLogObtained()) + " of " + Gfx.number(m.getLogTotal()) + " ("
-			+ Gfx.percent(100.0 * m.getLogObtained() / m.getLogTotal()) + ")");
-		return l;
-	}
-
-	static List<String> rateLines(PopupModel m)
-	{
-		final List<String> l = new ArrayList<>();
-		l.add((m.isRateEstimated() ? "About " : "") + LuckMath.formatRate(m.getDropChance())
-			+ (m.isRateEstimated() ? " per raid (estimate)" : " per kill"));
-		if (m.getRateNote() != null)
-		{
-			l.add(m.getRateNote());
-		}
-		if (m.getDropSource() != null)
-		{
-			l.add("Source: " + m.getDropSource());
-		}
-		return l;
-	}
-
-	static List<String> slotLines(PopupModel m, PopupModel.PageSlot slot)
-	{
-		final List<String> lines = new ArrayList<>();
-		lines.add(slot.getName() == null ? "Unknown item" : slot.getName());
-		if (!Double.isNaN(slot.getChance()) && slot.getChance() > 0)
-		{
-			lines.add("Drop rate " + LuckMath.formatRate(slot.getChance()));
-		}
-		if (slot.getItemId() == m.getItemId())
-		{
-			lines.add("New!");
-		}
-		else if (m.hasPageProgress())
-		{
-			lines.add(slot.isObtained() ? "Obtained" : "Missing");
-		}
-		else
-		{
-			lines.add("Open this page once to see what you have");
-		}
-		return lines;
-	}
-
-	static List<String> heroLines(PopupModel m)
-	{
-		final List<String> lines = new ArrayList<>();
-		lines.add(m.getItemName());
-		lines.add(m.getTier().getLabel() + (m.hasDropChance() ? ", " + (m.isRateEstimated() ? "~" : "")
-			+ LuckMath.formatRate(m.getDropChance()) : ""));
-		if (m.getPageName() != null)
-		{
-			lines.add(Parts.sourceLine(m));
-		}
-		return lines;
 	}
 
 	static float clamp(float v)
