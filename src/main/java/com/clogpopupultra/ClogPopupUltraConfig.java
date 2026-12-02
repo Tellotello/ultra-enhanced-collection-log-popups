@@ -99,6 +99,15 @@ public interface ClogPopupUltraConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(keyName = "hideGamePopup", name = "Hide the game's popup",
+		description = "Hide the game's own small collection log notification while this one shows. "
+			+ "The game setting can stay on, so screenshots still work.",
+		position = 9, section = lookSection)
+	default boolean hideGamePopup()
+	{
+		return true;
+	}
+
 	// ------------------------------------------------------------------ details
 
 	@ConfigItem(keyName = "showSignature", name = "Name and world line",

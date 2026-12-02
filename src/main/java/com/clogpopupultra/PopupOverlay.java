@@ -62,6 +62,8 @@ public class PopupOverlay extends Overlay
 	private Rectangle cardOnScreen;
 	private boolean dirty;
 	private final TooltipComponent tooltip = new TooltipComponent();
+	/** Popup opacity while the right-click menu is open over it. */
+	private static final float MENU_FADE = 0.15f;
 	private volatile boolean clearRequested;
 
 	private static final class Pending
@@ -84,7 +86,9 @@ public class PopupOverlay extends Overlay
 		this.client = client;
 		this.config = config;
 		setPosition(OverlayPosition.DYNAMIC);
-		setLayer(OverlayLayer.ABOVE_WIDGETS);
+		// Above every other overlay (infoboxes, boosts, panels). This layer also covers the right-click menu, so the
+		// popup fades right down while a menu is open over it; its own tooltips are drawn here too.
+		setLayer(OverlayLayer.ALWAYS_ON_TOP);
 		setPriority(OverlayPriority.HIGHEST);
 		setMovable(false);
 		setResettable(false);
@@ -123,6 +127,43 @@ public class PopupOverlay extends Overlay
 	public void clear()
 	{
 		clearRequested = true;
+	}
+
+	/**
+	 * Draws a throwaway popup off screen, so the drawing code is compiled before the first real drop instead of
+	 * stuttering the game the first time. Call from a background thread; touches no game state.
+	 */
+	public static void warmUp()
+	{
+		final Style style = Style.builder()
+			.bold(FontManager.getRunescapeBoldFont())
+			.plain(FontManager.getRunescapeFont())
+			.small(FontManager.getRunescapeSmallFont())
+			.smoothIcons(true)
+			.backgroundOpacity(100)
+			.build();
+		final java.awt.image.BufferedImage icon = new java.awt.image.BufferedImage(36, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		final PopupModel m = PopupModel.builder().itemId(1).itemName("Warm up").icon(icon).tier(RarityTier.PET)
+			.pageName("Warm up").tabName("Other").pageObtained(1).pageTotal(2)
+			.pageSlots(java.util.Arrays.asList(new PopupModel.PageSlot(1, "a", true, icon, 0.01),
+				new PopupModel.PageSlot(2, "b", false, icon, 0.01)))
+			.killCount(10).killCountLabel("Warm up kills").dropChance(0.01).value(1000).logObtained(1).logTotal(2)
+			.timestampMillis(System.currentTimeMillis()).build();
+		final java.awt.image.BufferedImage canvas = new java.awt.image.BufferedImage(640, 400, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		for (PopupDesign d : new PopupDesign[]{new ShowcaseDesign(), new BannerDesign(), new MinimalDesigns.Plaque()})
+		{
+			for (boolean instant : new boolean[]{true, false})
+			{
+				final Scene s = new Scene(d, m, style, 0.75f, 1f, instant);
+				for (double t : new double[]{0, 0.3, 1.0, 2.0})
+				{
+					final Graphics2D g = canvas.createGraphics();
+					s.draw(g, 0, 0, t, 0);
+					Confetti.paint(g, 640, 400, m.getTier(), true, t, 1f);
+					g.dispose();
+				}
+			}
+		}
 	}
 
 	public void markDirty()
@@ -223,17 +264,20 @@ public class PopupOverlay extends Overlay
 		}
 		cardOnScreen = new Rectangle(x, y, scene.getWidth(), scene.getHeight());
 
+		// Any open right-click menu stays readable: the whole show (dim, card, confetti) fades right down.
+		final boolean menuOpen = client.isMenuOpen();
+		final float opacity = menuOverlaps() ? MENU_FADE : 1f;
 		final float life = (float) (Math.min(1, elapsed / 0.4) * (1 - closing));
-		if (config.cinematicFrom().includes(m.getTier()))
+		if (config.cinematicFrom().includes(m.getTier()) && !menuOpen)
 		{
 			cinematic(g, cw, ch, life);
 		}
-		scene.draw(g, x, y, elapsed, closing);
+		scene.draw(g, x, y, elapsed, closing, opacity);
 		if (config.confetti() && (m.isPageComplete() || m.isPet()) && Confetti.isActive(elapsed))
 		{
-			Confetti.paint(g, cw, ch, m.getTier(), m.isPet(), elapsed, (1f - (float) closing));
+			Confetti.paint(g, cw, ch, m.getTier(), m.isPet(), elapsed, (1f - (float) closing) * (menuOpen ? MENU_FADE : 1f));
 		}
-		hover(g);
+		hover(g, opacity);
 		return null;
 	}
 
@@ -253,11 +297,22 @@ public class PopupOverlay extends Overlay
 		g.setPaint(null);
 	}
 
-	private void hover(Graphics2D g)
+	/** Whether the game's right-click menu is open over the popup. */
+	private boolean menuOverlaps()
+	{
+		if (!client.isMenuOpen() || cardOnScreen == null)
+		{
+			return false;
+		}
+		final net.runelite.api.Menu menu = client.getMenu();
+		return cardOnScreen.intersects(menu.getMenuX(), menu.getMenuY(), menu.getMenuWidth(), menu.getMenuHeight());
+	}
+
+	private void hover(Graphics2D g, float opacity)
 	{
 		final Point mouse = client.getMouseCanvasPosition();
 		hovered = mouse != null && cardOnScreen != null && cardOnScreen.contains(mouse.getX(), mouse.getY());
-		if (!hovered || !config.hoverDetails() || elapsed < Scene.ENTRY)
+		if (!hovered || !config.hoverDetails() || elapsed < Scene.ENTRY || opacity < 1f)
 		{
 			return;
 		}
@@ -272,7 +327,7 @@ public class PopupOverlay extends Overlay
 				final List<String> lines = h.getText().apply((bx - r.x) / Math.max(1, r.width));
 				if (lines != null && !lines.isEmpty())
 				{
-					// Drawn here so it sits right on top of the popup.
+					// Drawn here rather than through the tooltip manager, whose layer is below this one.
 					tooltip.setText(String.join("</br>", lines));
 					tooltip.setPosition(new java.awt.Point(mouse.getX() + 14, mouse.getY() + 18));
 					tooltip.render(g);

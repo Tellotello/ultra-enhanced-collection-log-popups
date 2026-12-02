@@ -28,8 +28,8 @@ Use **Show a preview** in the settings to see any tier without waiting for a dro
 
 ## How it works
 
-- New slots are detected from the game's chat line "New item added to your collection log", so keep the game's
-  chat message for new collection log slots turned on.
+- New slots are detected from the game's chat line "New item added to your collection log" or from the game's own
+  popup, so it works with either game setting on.
 - The structure of the collection log (tabs, pages and items) is read from the game cache, so new content works on
   release day. Kill counts come from the game's chat messages; log and tab totals from the game's own counters.
 - Which slots you already own is only known to the client while the collection log is open. The plugin remembers what
@@ -44,7 +44,8 @@ Use **Show a preview** in the settings to see any tier without waiting for a dro
 
 ### Other plugins
 
-The game's chat line and notification are left untouched. Plugins that react to new slots, such as Dink or
+The game's chat line, notification script and notification text are left untouched; only the drawing of the game's
+small popup is hidden while this popup is on screen (optional). Plugins that react to new slots, such as Dink or
 Discord loot loggers, and the core Screenshot plugin keep working as before.
 
 Those plugins grab the very next frame when a slot arrives. The popup is built in the same game tick, ahead of them,
