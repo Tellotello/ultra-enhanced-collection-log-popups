@@ -47,6 +47,7 @@ public class PopupOverlay extends Overlay
 
 	private final Client client;
 	private final ClogPopupUltraConfig config;
+	private final SoundPlayer sounds;
 	private final boolean developerMode;
 
 	private final Deque<Pending> queue = new ArrayDeque<>();
@@ -79,12 +80,13 @@ public class PopupOverlay extends Overlay
 	}
 
 	@Inject
-	PopupOverlay(Client client, ClogPopupUltraConfig config,
+	PopupOverlay(Client client, ClogPopupUltraConfig config, SoundPlayer sounds,
 		@Named("developerMode") boolean developerMode)
 	{
 		this.developerMode = developerMode;
 		this.client = client;
 		this.config = config;
+		this.sounds = sounds;
 		setPosition(OverlayPosition.DYNAMIC);
 		// Above every other overlay (infoboxes, boosts, panels). This layer also covers the right-click menu, so the
 		// popup fades right down while a menu is open over it; its own tooltips are drawn here too.
@@ -222,6 +224,7 @@ public class PopupOverlay extends Overlay
 			elapsed = 0;
 			shown = 0;
 			closing = 0;
+			sounds.play(p.model.getTier());
 		}
 		else if (dirty || cw != sceneCanvasW || ch != sceneCanvasH)
 		{

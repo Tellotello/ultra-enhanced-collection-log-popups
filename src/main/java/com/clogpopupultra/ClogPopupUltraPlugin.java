@@ -89,6 +89,8 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Inject
 	private PopupFactory factory;
 	@Inject
+	private SoundPlayer soundPlayer;
+	@Inject
 	private KillCounts killCounts;
 	@Inject
 	private ProfileStore store;
@@ -373,6 +375,24 @@ public class ClogPopupUltraPlugin extends Plugin
 	{
 		if (!ClogPopupUltraConfig.GROUP.equals(e.getGroup()))
 		{
+			return;
+		}
+		// Picking a sound or changing the volume plays it, so it can be heard before a drop.
+		if ((e.getKey().startsWith("tierSound") || e.getKey().endsWith("Sound")) && e.getNewValue() != null)
+		{
+			try
+			{
+				soundPlayer.play(Sound.valueOf(e.getNewValue()));
+			}
+			catch (IllegalArgumentException ignored)
+			{
+				// an unknown saved value; nothing to play
+			}
+			return;
+		}
+		if ("soundVolume".equals(e.getKey()))
+		{
+			soundPlayer.play(config.soundRare());
 			return;
 		}
 		if ("preview".equals(e.getKey()))

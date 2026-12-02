@@ -16,7 +16,7 @@ An independent plugin: it is not affiliated with, and shares no code with, Colle
 - **This trip**: kills and time since you started on this boss this session.
 - **Personal records**: celebrates your rarest slot ever.
 - **Rarity tiers** (Common, Uncommon, Rare, Very rare, Legendary, Pet) by drop rate, value or both, with every
-  threshold editable. Each tier has its own colours, glow, light rays and sparkles.
+  threshold editable. Each tier has its own colours, glow, light rays, sparkles and sound.
 - **Flair**: a soft cinematic vignette for the biggest drops, confetti for completed pages and pets.
 - **Hover** the popup to read details about slots, the rate and the luck curve (previews also pause). It never takes clicks: everything
   under it stays clickable.
@@ -51,3 +51,24 @@ Discord loot loggers, and the core Screenshot plugin keep working as before.
 Those plugins grab the very next frame when a slot arrives. The popup is built in the same game tick, ahead of them,
 and its first frame is already complete (only the light effects animate in), so their screenshots show the whole
 popup. Turning on **Type-in reveal** animates the text and numbers instead, which screenshots may catch half-way.
+
+## Credits
+
+The harp, bell, sparkle and fanfare sounds are synthesized for this plugin; the generator is in
+`src/test/java/com/clogpopupultra/sound/SoundSynth.java`. The alternative jingles are from Kenney's
+[Music Jingles](https://kenney.nl/assets/music-jingles) (CC0).
+
+The orchestral and choir sounds are from [freesound.org](https://freesound.org), all CC0, cut and converted to mono
+22 kHz:
+
+| Sound | Source |
+|---|---|
+| Orchestral crescendo | [Orchestral crescendo](https://freesound.org/people/nolhananas/sounds/683770/) by nolhananas |
+| Epic brass | [Level Up Epic Brass](https://freesound.org/people/Qvantor/sounds/878597/) by Qvantor |
+| Epic horn | [Epic Horn](https://freesound.org/people/kendog88/sounds/215748/) by kendog88 |
+| Cinematic swell | [Movie Swell 2](https://freesound.org/people/jordivburgel/sounds/218524/) by jordivburgel |
+| Triumphant strings | [Congrats! 2](https://freesound.org/people/nomiqbomi/sounds/578572/) by nomiqbomi |
+| Grand piano | [Powerful Beautiful piano](https://freesound.org/people/Altum_Woods/sounds/640216/) by Altum_Woods |
+| Violin solo | [Orchestral Score - Violin Solo 1](https://freesound.org/people/WelvynZPorterSamples/sounds/621852/) by WelvynZPorterSamples |
+| Divine choir | [Holy Light Spell](https://freesound.org/people/Qvantor/sounds/880764/) by Qvantor |
+| Angelic fanfare | [Angelic Fanfare 1](https://freesound.org/people/qubodup/sounds/812467/) by qubodup |

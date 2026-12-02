@@ -24,6 +24,9 @@ public interface ClogPopupUltraConfig extends Config
 	@ConfigSection(name = "Rarity tiers", description = "What makes a slot common, rare or legendary", position = 3)
 	String raritySection = "rarity";
 
+	@ConfigSection(name = "Sounds", description = "A sound per tier", position = 4, closedByDefault = true)
+	String soundSection = "sounds";
+
 	// ------------------------------------------------------------------ look
 
 	@ConfigItem(keyName = "preview", name = "Show a preview",
@@ -230,6 +233,61 @@ public interface ClogPopupUltraConfig extends Config
 	default int valueLegendary()
 	{
 		return 100_000_000;
+	}
+
+	// ------------------------------------------------------------------ sounds
+
+	@ConfigItem(keyName = "sounds", name = "Play sounds", description = "Play a sound with each popup", position = 0,
+		section = soundSection)
+	default boolean sounds()
+	{
+		return true;
+	}
+
+	@Range(max = 100)
+	@Units(Units.PERCENT)
+	@ConfigItem(keyName = "soundVolume", name = "Volume", description = "Sound volume", position = 1, section = soundSection)
+	default int soundVolume()
+	{
+		return 70;
+	}
+
+	@ConfigItem(keyName = "tierSoundCommon", name = "Common", description = "Sound for Common", position = 2, section = soundSection)
+	default Sound soundCommon()
+	{
+		return Sound.HARP_CHIME;
+	}
+
+	@ConfigItem(keyName = "tierSoundUncommon", name = "Uncommon", description = "Sound for Uncommon", position = 3, section = soundSection)
+	default Sound soundUncommon()
+	{
+		return Sound.HARP_AND_BELL;
+	}
+
+	@ConfigItem(keyName = "tierSoundRare", name = "Rare", description = "Sound for Rare", position = 4, section = soundSection)
+	default Sound soundRare()
+	{
+		return Sound.HARP_ARPEGGIO;
+	}
+
+	@ConfigItem(keyName = "tierSoundVeryRare", name = "Very rare", description = "Sound for Very rare", position = 5,
+		section = soundSection)
+	default Sound soundVeryRare()
+	{
+		return Sound.GLISSANDO;
+	}
+
+	@ConfigItem(keyName = "legendaryTierSound", name = "Legendary", description = "Sound for Legendary", position = 6,
+		section = soundSection)
+	default Sound soundLegendary()
+	{
+		return Sound.ORCHESTRAL_CRESCENDO;
+	}
+
+	@ConfigItem(keyName = "petTierSound", name = "Pet", description = "Sound for pets", position = 7, section = soundSection)
+	default Sound soundPet()
+	{
+		return Sound.TRIUMPHANT_STRINGS;
 	}
 
 	// ------------------------------------------------------------------ enums
