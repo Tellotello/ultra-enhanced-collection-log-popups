@@ -4,8 +4,8 @@ A huge, detailed, animated popup for every new collection log slot.
 
 An independent plugin: it is not affiliated with, and shares no code with, Collection Log Popup Enhanced.
 
-- **Four designs**: *Grand showcase* (the default: a stage with the item floating over a pedestal, with every detail on show),
-  *Banner* (a compact card with the page's slots), *Plaque* (a slim minimal bar) and
+- **Four designs**: *Grand showcase* (the default: a stage with the item floating over a pedestal inside a turning rune
+  circle, with every detail on show), *Banner* (a compact card with the page's slots), *Plaque* (a slim minimal bar) and
   *Game style* (like the game's own popup). The smaller designs show less text, so they stay sharp on small clients;
   their details are in the hover tooltip.
 - **Kill count** at the moment of the drop, front and centre.
@@ -17,6 +17,7 @@ An independent plugin: it is not affiliated with, and shares no code with, Colle
 - **Personal records**: celebrates your rarest slot ever.
 - **Rarity tiers** (Common, Uncommon, Rare, Very rare, Legendary, Pet) by drop rate, value or both, with every
   threshold editable. Each tier has its own colours, glow, light rays and sparkles.
+- **Flair**: a soft cinematic vignette for the biggest drops, confetti for completed pages and pets.
 - **Hover** the popup to read details about slots, the rate and the luck curve (previews also pause). It never takes clicks: everything
   under it stays clickable.
 - **Size**: 75% by default, which suits most clients; small labels switch to the game's own small font so they stay

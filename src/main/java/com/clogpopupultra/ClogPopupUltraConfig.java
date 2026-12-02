@@ -18,7 +18,7 @@ public interface ClogPopupUltraConfig extends Config
 	@ConfigSection(name = "Details", description = "What the popup shows", position = 1)
 	String detailSection = "details";
 
-	@ConfigSection(name = "Flair", description = "Glow, rays and sparkles", position = 2)
+	@ConfigSection(name = "Flair", description = "Effects, cinematic mode, confetti", position = 2)
 	String flairSection = "flair";
 
 	@ConfigSection(name = "Rarity tiers", description = "What makes a slot common, rare or legendary", position = 3)
@@ -135,11 +135,25 @@ public interface ClogPopupUltraConfig extends Config
 
 	@Range(max = 100)
 	@Units(Units.PERCENT)
-	@ConfigItem(keyName = "effects", name = "Effects", description = "Glow, rays and sparkles. 0 turns them off.",
+	@ConfigItem(keyName = "effects", name = "Effects", description = "Glow, rays, sparkles and the rune circle. 0 turns them off.",
 		position = 0, section = flairSection)
 	default int effects()
 	{
 		return 100;
+	}
+
+	@ConfigItem(keyName = "cinematicTier", name = "Cinematic from",
+		description = "From this tier up, the game dims slightly and the screen edges fade darker while the popup shows", position = 1, section = flairSection)
+	default TierThreshold cinematicFrom()
+	{
+		return TierThreshold.LEGENDARY;
+	}
+
+	@ConfigItem(keyName = "confetti", name = "Confetti", description = "Confetti when a page is completed or a pet arrives",
+		position = 2, section = flairSection)
+	default boolean confetti()
+	{
+		return true;
 	}
 
 	// ------------------------------------------------------------------ rarity
@@ -263,6 +277,35 @@ public interface ClogPopupUltraConfig extends Config
 		RarityBasis(String label)
 		{
 			this.label = label;
+		}
+
+		@Override
+		public String toString()
+		{
+			return label;
+		}
+	}
+
+	enum TierThreshold
+	{
+		OFF("Off", Integer.MAX_VALUE),
+		RARE("Rare", 2),
+		VERY_RARE("Very rare", 3),
+		LEGENDARY("Legendary", 4),
+		PET("Pets only", 5);
+
+		private final String label;
+		final int level;
+
+		TierThreshold(String label, int level)
+		{
+			this.label = label;
+			this.level = level;
+		}
+
+		public boolean includes(RarityTier t)
+		{
+			return t.getLevel() >= level;
 		}
 
 		@Override

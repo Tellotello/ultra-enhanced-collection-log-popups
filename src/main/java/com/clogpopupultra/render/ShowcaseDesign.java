@@ -25,8 +25,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * "Grand showcase": a stage for the middle of the screen. The item floats over a glowing pedestal; its name types itself in,
- * with the kill count as the headline under it. Left: the drop (rate, luck meter and curve, records). Right: the page with every slot. Bottom: trip, value, log slot and tab tiles.
+ * "Grand showcase": a stage for the middle of the screen. The item floats over a glowing pedestal inside a turning
+ * rune circle; its name types itself in, with the kill count as the headline under it. Left: the drop (rate, luck
+ * meter and curve, records). Right: the page with every slot. Bottom: trip, value, log slot and tab tiles.
  * <p>
  * At 100% every string uses the game fonts' own sizes (16, 32 and 48 px), so text is as crisp as the game's.
  */
@@ -103,6 +104,12 @@ public class ShowcaseDesign implements PopupDesign
 	public int heroScale()
 	{
 		return 4;
+	}
+
+	@Override
+	public boolean grandEffects()
+	{
+		return true;
 	}
 
 	@Override

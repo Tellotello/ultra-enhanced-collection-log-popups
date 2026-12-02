@@ -57,6 +57,12 @@ public interface PopupDesign
 		return 4;
 	}
 
+	/** Extra ambient effects (rune circle, aurora, dust) on top of the tier effects. */
+	default boolean grandEffects()
+	{
+		return false;
+	}
+
 	/** Hover areas with tooltips, in base coordinates. */
 	default java.util.List<Hotspot> hotspots(PopupModel m)
 	{

@@ -2,13 +2,16 @@ package com.clogpopupultra;
 
 import com.clogpopupultra.model.PopupModel;
 import com.clogpopupultra.render.BannerDesign;
+import com.clogpopupultra.render.Confetti;
 import com.clogpopupultra.render.Hotspot;
 import com.clogpopupultra.render.MinimalDesigns;
 import com.clogpopupultra.render.PopupDesign;
 import com.clogpopupultra.render.Scene;
 import com.clogpopupultra.render.ShowcaseDesign;
 import com.clogpopupultra.render.Style;
+import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.ArrayDeque;
@@ -185,7 +188,7 @@ public class PopupOverlay extends Overlay
 		}
 		dirty = false;
 
-		// Two clocks: the animation always runs (effects and the floating item never freeze). The time towards
+		// Two clocks: the animation always runs (effects, confetti, the floating item never freeze). The time towards
 		// closing pauses on hover only for previews, so they can be inspected; real popups always close on time.
 		elapsed += dt;
 		final boolean pause = hovered && scene.getModel().isPreview() && elapsed > Scene.ENTRY && closing == 0;
@@ -204,6 +207,7 @@ public class PopupOverlay extends Overlay
 			return null;
 		}
 
+		final PopupModel m = scene.getModel();
 		final int x = (cw - scene.getWidth()) / 2;
 		final int y;
 		switch (config.anchor())
@@ -219,9 +223,34 @@ public class PopupOverlay extends Overlay
 		}
 		cardOnScreen = new Rectangle(x, y, scene.getWidth(), scene.getHeight());
 
+		final float life = (float) (Math.min(1, elapsed / 0.4) * (1 - closing));
+		if (config.cinematicFrom().includes(m.getTier()))
+		{
+			cinematic(g, cw, ch, life);
+		}
 		scene.draw(g, x, y, elapsed, closing);
+		if (config.confetti() && (m.isPageComplete() || m.isPet()) && Confetti.isActive(elapsed))
+		{
+			Confetti.paint(g, cw, ch, m.getTier(), m.isPet(), elapsed, (1f - (float) closing));
+		}
 		hover(g);
 		return null;
+	}
+
+	/** Lightly dims the game and fades the top and bottom edges darker, like a cutscene vignette. */
+	private void cinematic(Graphics2D g, int w, int h, float life)
+	{
+		final float ease = 1 - (float) Math.pow(1 - life, 3);
+		g.setColor(new Color(0, 0, 0, Math.round(55 * ease)));
+		g.fillRect(0, 0, w, h);
+		final int band = Math.round(h * 0.16f);
+		final Color edge = new Color(0, 0, 0, Math.round(120 * ease));
+		final Color clear = new Color(0, 0, 0, 0);
+		g.setPaint(new GradientPaint(0, 0, edge, 0, band, clear));
+		g.fillRect(0, 0, w, band);
+		g.setPaint(new GradientPaint(0, h - band, clear, 0, h, edge));
+		g.fillRect(0, h - band, w, band);
+		g.setPaint(null);
 	}
 
 	private void hover(Graphics2D g)
