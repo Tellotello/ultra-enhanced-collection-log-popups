@@ -22,7 +22,6 @@ public class Scene
 	private final boolean instant;
 	private java.util.List<Hotspot> hotspots;
 	private final Effects effects;
-	private final GrandEffects grand;
 
 	/**
 	 * @param instant draw the card complete and opaque from the first frame (the effects still animate), so plugins
@@ -44,8 +43,6 @@ public class Scene
 			}
 		}
 		this.effects = new Effects(model.getTier(), effectIntensity, card.getIconRadius());
-		this.grand = design.grandEffects() && effectIntensity > 0
-			? new GrandEffects(model.getTier(), effectIntensity, card.getIconRadius()) : null;
 	}
 
 	private void whenLoaded(java.awt.image.BufferedImage img)
@@ -129,10 +126,6 @@ public class Scene
 
 			final int ix = x + card.getIconX();
 			final int iy = y + card.getIconY();
-			if (grand != null)
-			{
-				grand.paintBehindCard(gg, x, y, card.getWidth(), card.getHeight(), t, alpha);
-			}
 			effects.paintBehind(gg, ix, iy, t, alpha);
 
 			final Graphics2D cg = (Graphics2D) gg.create();
@@ -140,17 +133,9 @@ public class Scene
 			cg.drawImage(card.image(t), x, y, null);
 			cg.dispose();
 
-			if (grand != null)
-			{
-				grand.paintBehindHero(gg, ix, iy, t, alpha);
-			}
 			card.paintHero(gg, x, y, t, alpha);
 			final Shape outline = AffineTransform.getTranslateInstance(x, y).createTransformedShape(card.getOutline());
 			effects.paintFront(gg, ix, iy, outline, t, alpha);
-			if (grand != null)
-			{
-				grand.paintFront(gg, ix, iy, x, y, card.getWidth(), card.getHeight(), t, alpha);
-			}
 		}
 		finally
 		{

@@ -23,18 +23,12 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
-import net.runelite.api.ScriptID;
-import net.runelite.api.events.BeforeRender;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.CommandExecuted;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
-import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.events.ScriptPreFired;
-import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.gameval.VarbitID;
-import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -55,24 +49,12 @@ import net.runelite.client.util.Text;
 public class ClogPopupUltraPlugin extends Plugin
 {
 	private static final Pattern CHAT_UNLOCK = Pattern.compile("New item added to your collection log: (.+)");
-	private static final Pattern NOTIFICATION_ITEM = Pattern.compile("New item:\\s*(.+)", Pattern.CASE_INSENSITIVE);
-	private static final String NOTIFICATION_TITLE = "Collection log";
 	/** Script the collection log runs once per obtained item while drawing a page or the search list. */
 	private static final int SCRIPT_LOG_ITEM = 4100;
 	/** A search view lists every obtained item at once; this many in one tick means the whole log was seen. */
 	private static final int FULL_SYNC_MIN = 100;
 	private static final int DEDUPE_TICKS = 10;
 	private static final String DEV_COMMAND = "clogpopup";
-
-	/** The game's notification widgets that paint something; hidden while ours shows. */
-	private static final int[] GAME_POPUP_PARTS = {
-		InterfaceID.NotificationDisplay.BACKGROUND,
-		InterfaceID.NotificationDisplay.FRAME,
-		InterfaceID.NotificationDisplay.TITLE,
-		InterfaceID.NotificationDisplay.TITLE_TEXT,
-		InterfaceID.NotificationDisplay.MAIN,
-		InterfaceID.NotificationDisplay.MAIN_TEXT,
-	};
 
 	@Inject
 	private Client client;
@@ -89,8 +71,6 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Inject
 	private PopupFactory factory;
 	@Inject
-	private SoundPlayer soundPlayer;
-	@Inject
 	private KillCounts killCounts;
 	@Inject
 	private ProfileStore store;
@@ -99,8 +79,6 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Inject
 	private Gson gson;
 	@Inject
-	private java.util.concurrent.ScheduledExecutorService executor;
-	@Inject
 	@Named("developerMode")
 	private boolean developerMode;
 
@@ -108,7 +86,6 @@ public class ClogPopupUltraPlugin extends Plugin
 	private final List<String> pending = new ArrayList<>();
 	private final Map<String, Integer> recent = new HashMap<>();
 	private final Set<Integer> logItemsThisTick = new HashSet<>();
-	private boolean gamePopupHidden;
 	private boolean flushQueued;
 
 	@Provides
@@ -123,18 +100,6 @@ public class ClogPopupUltraPlugin extends Plugin
 		overlayManager.add(overlay);
 		factory.setRates(DropRates.load(gson));
 		clientThread.invokeLater(this::loadIndex);
-		// Compile the drawing code off the game thread now, so the first real popup doesn't stutter.
-		executor.execute(() ->
-		{
-			try
-			{
-				PopupOverlay.warmUp();
-			}
-			catch (RuntimeException e)
-			{
-				log.debug("Popup warm-up failed", e);
-			}
-		});
 	}
 
 	@Override
@@ -146,7 +111,6 @@ public class ClogPopupUltraPlugin extends Plugin
 		recent.clear();
 		logItemsThisTick.clear();
 		killCounts.reset();
-		clientThread.invoke(() -> setGamePopupHidden(false));
 	}
 
 	/** Reads the log structure from the cache once; returns false until the cache is ready. */
@@ -182,27 +146,6 @@ public class ClogPopupUltraPlugin extends Plugin
 			return;
 		}
 		killCounts.onChat(e.getMessage(), System.currentTimeMillis());
-	}
-
-	/** The game's own popup: used when the chat line is turned off in the game settings. */
-	@Subscribe(priority = 10)
-	public void onScriptPostFired(ScriptPostFired e)
-	{
-		if (e.getScriptId() != ScriptID.NOTIFICATION_START)
-		{
-			return;
-		}
-		final String title = client.getVarcStrValue(VarClientID.NOTIFICATION_TITLE);
-		final String main = client.getVarcStrValue(VarClientID.NOTIFICATION_MAIN);
-		if (title == null || !NOTIFICATION_TITLE.equalsIgnoreCase(Text.removeTags(title).trim()) || main == null)
-		{
-			return;
-		}
-		final Matcher m = NOTIFICATION_ITEM.matcher(Text.removeTags(main.replace("<br>", " ")).trim());
-		if (m.find())
-		{
-			unlocked(m.group(1).trim());
-		}
 	}
 
 	private void unlocked(String rawName)
@@ -324,50 +267,6 @@ public class ClogPopupUltraPlugin extends Plugin
 		killCounts.reset();
 	}
 
-	// ------------------------------------------------------------------ the game's own popup
-
-	@Subscribe
-	public void onBeforeRender(BeforeRender e)
-	{
-		// Runs every frame: the cheap check first, so nothing else is read while no popup is on screen.
-		final boolean ours = overlay.isShowing() && config.hideGamePopup()
-			&& NOTIFICATION_TITLE.equalsIgnoreCase(Text.removeTags(String.valueOf(client.getVarcStrValue(VarClientID.NOTIFICATION_TITLE))).trim());
-		if (ours)
-		{
-			// Re-applied every frame: the notification rebuilds itself while it animates.
-			setGamePopupHidden(true);
-		}
-		else if (gamePopupHidden)
-		{
-			setGamePopupHidden(false);
-		}
-	}
-
-	private void setGamePopupHidden(boolean hidden)
-	{
-		for (int part : GAME_POPUP_PARTS)
-		{
-			final Widget w = client.getWidget(part);
-			if (w == null)
-			{
-				continue;
-			}
-			w.setHidden(hidden);
-			final Widget[] kids = w.getDynamicChildren();
-			if (kids != null)
-			{
-				for (Widget k : kids)
-				{
-					if (k != null)
-					{
-						k.setHidden(hidden);
-					}
-				}
-			}
-		}
-		gamePopupHidden = hidden;
-	}
-
 	// ------------------------------------------------------------------ preview and settings
 
 	@Subscribe
@@ -375,24 +274,6 @@ public class ClogPopupUltraPlugin extends Plugin
 	{
 		if (!ClogPopupUltraConfig.GROUP.equals(e.getGroup()))
 		{
-			return;
-		}
-		// Picking a sound or changing the volume plays it, so it can be heard before a drop.
-		if ((e.getKey().startsWith("tierSound") || e.getKey().endsWith("Sound")) && e.getNewValue() != null)
-		{
-			try
-			{
-				soundPlayer.play(Sound.valueOf(e.getNewValue()));
-			}
-			catch (IllegalArgumentException ignored)
-			{
-				// an unknown saved value; nothing to play
-			}
-			return;
-		}
-		if ("soundVolume".equals(e.getKey()))
-		{
-			soundPlayer.play(config.soundRare());
 			return;
 		}
 		if ("preview".equals(e.getKey()))

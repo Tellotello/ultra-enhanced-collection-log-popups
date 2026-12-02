@@ -18,14 +18,11 @@ public interface ClogPopupUltraConfig extends Config
 	@ConfigSection(name = "Details", description = "What the popup shows", position = 1)
 	String detailSection = "details";
 
-	@ConfigSection(name = "Flair", description = "Effects, cinematic mode, confetti", position = 2)
+	@ConfigSection(name = "Flair", description = "Glow, rays and sparkles", position = 2)
 	String flairSection = "flair";
 
 	@ConfigSection(name = "Rarity tiers", description = "What makes a slot common, rare or legendary", position = 3)
 	String raritySection = "rarity";
-
-	@ConfigSection(name = "Sounds", description = "A sound per tier", position = 4, closedByDefault = true)
-	String soundSection = "sounds";
 
 	// ------------------------------------------------------------------ look
 
@@ -38,10 +35,10 @@ public interface ClogPopupUltraConfig extends Config
 	}
 
 	@ConfigItem(keyName = "design", name = "Design",
-		description = "Grand showcase: a big stage with every detail. Banner: a compact card with the page's slots. Plaque: a slim minimal bar. Game style: like the game's own popup. The smaller designs show less text, so they stay sharp on small clients", position = 1, section = lookSection)
+		description = "Banner: a compact card with the page's slots. Plaque: a slim minimal bar. Game style: like the game's own popup. Plaque and Game style show less text, so they stay sharp on small clients", position = 1, section = lookSection)
 	default Design design()
 	{
-		return Design.SHOWCASE;
+		return Design.BANNER;
 	}
 
 	@Range(min = 50, max = 1000)
@@ -102,15 +99,6 @@ public interface ClogPopupUltraConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(keyName = "hideGamePopup", name = "Hide the game's popup",
-		description = "Hide the game's own small collection log notification while this one shows. "
-			+ "The game setting can stay on, so screenshots still work.",
-		position = 9, section = lookSection)
-	default boolean hideGamePopup()
-	{
-		return true;
-	}
-
 	// ------------------------------------------------------------------ details
 
 	@ConfigItem(keyName = "showSignature", name = "Name and world line",
@@ -147,25 +135,11 @@ public interface ClogPopupUltraConfig extends Config
 
 	@Range(max = 100)
 	@Units(Units.PERCENT)
-	@ConfigItem(keyName = "effects", name = "Effects", description = "Glow, rays, sparkles and the rune circle. 0 turns them off.",
+	@ConfigItem(keyName = "effects", name = "Effects", description = "Glow, rays and sparkles. 0 turns them off.",
 		position = 0, section = flairSection)
 	default int effects()
 	{
 		return 100;
-	}
-
-	@ConfigItem(keyName = "cinematicTier", name = "Cinematic from",
-		description = "From this tier up, the game dims slightly and the screen edges fade darker while the popup shows", position = 1, section = flairSection)
-	default TierThreshold cinematicFrom()
-	{
-		return TierThreshold.LEGENDARY;
-	}
-
-	@ConfigItem(keyName = "confetti", name = "Confetti", description = "Confetti when a page is completed or a pet arrives",
-		position = 2, section = flairSection)
-	default boolean confetti()
-	{
-		return true;
 	}
 
 	// ------------------------------------------------------------------ rarity
@@ -235,66 +209,10 @@ public interface ClogPopupUltraConfig extends Config
 		return 100_000_000;
 	}
 
-	// ------------------------------------------------------------------ sounds
-
-	@ConfigItem(keyName = "sounds", name = "Play sounds", description = "Play a sound with each popup", position = 0,
-		section = soundSection)
-	default boolean sounds()
-	{
-		return true;
-	}
-
-	@Range(max = 100)
-	@Units(Units.PERCENT)
-	@ConfigItem(keyName = "soundVolume", name = "Volume", description = "Sound volume", position = 1, section = soundSection)
-	default int soundVolume()
-	{
-		return 70;
-	}
-
-	@ConfigItem(keyName = "tierSoundCommon", name = "Common", description = "Sound for Common", position = 2, section = soundSection)
-	default Sound soundCommon()
-	{
-		return Sound.HARP_CHIME;
-	}
-
-	@ConfigItem(keyName = "tierSoundUncommon", name = "Uncommon", description = "Sound for Uncommon", position = 3, section = soundSection)
-	default Sound soundUncommon()
-	{
-		return Sound.HARP_AND_BELL;
-	}
-
-	@ConfigItem(keyName = "tierSoundRare", name = "Rare", description = "Sound for Rare", position = 4, section = soundSection)
-	default Sound soundRare()
-	{
-		return Sound.HARP_ARPEGGIO;
-	}
-
-	@ConfigItem(keyName = "tierSoundVeryRare", name = "Very rare", description = "Sound for Very rare", position = 5,
-		section = soundSection)
-	default Sound soundVeryRare()
-	{
-		return Sound.GLISSANDO;
-	}
-
-	@ConfigItem(keyName = "legendaryTierSound", name = "Legendary", description = "Sound for Legendary", position = 6,
-		section = soundSection)
-	default Sound soundLegendary()
-	{
-		return Sound.ORCHESTRAL_CRESCENDO;
-	}
-
-	@ConfigItem(keyName = "petTierSound", name = "Pet", description = "Sound for pets", position = 7, section = soundSection)
-	default Sound soundPet()
-	{
-		return Sound.TRIUMPHANT_STRINGS;
-	}
-
 	// ------------------------------------------------------------------ enums
 
 	enum Design
 	{
-		SHOWCASE("Grand showcase"),
 		BANNER("Banner"),
 		PLAQUE("Plaque"),
 		NATIVE("Game style");
@@ -344,35 +262,6 @@ public interface ClogPopupUltraConfig extends Config
 		RarityBasis(String label)
 		{
 			this.label = label;
-		}
-
-		@Override
-		public String toString()
-		{
-			return label;
-		}
-	}
-
-	enum TierThreshold
-	{
-		OFF("Off", Integer.MAX_VALUE),
-		RARE("Rare", 2),
-		VERY_RARE("Very rare", 3),
-		LEGENDARY("Legendary", 4),
-		PET("Pets only", 5);
-
-		private final String label;
-		final int level;
-
-		TierThreshold(String label, int level)
-		{
-			this.label = label;
-			this.level = level;
-		}
-
-		public boolean includes(RarityTier t)
-		{
-			return t.getLevel() >= level;
 		}
 
 		@Override

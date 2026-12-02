@@ -8,13 +8,10 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
-import java.awt.LinearGradientPaint;
-import java.awt.MultipleGradientPaint;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
-import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -154,27 +151,6 @@ final class Parts
 		}
 	}
 
-	/** Draws the badges centred on cx. */
-	static void badgesCentered(Graphics2D g, Style s, PopupModel m, int cx, int y)
-	{
-		final List<String[]> b = badges(m);
-		if (b.isEmpty())
-		{
-			return;
-		}
-		final Font f = s.bold(16f);
-		int total = -10;
-		for (String[] x : b)
-		{
-			total += Gfx.spacedWidth(g, x[0], f, 1) + 18 + 10;
-		}
-		int x = cx - total / 2;
-		for (String[] it : b)
-		{
-			x += chip(g, s, x, y, it[0], badgeColor(it[1])) + 10;
-		}
-	}
-
 	/** Plain progress bar with a darker track. */
 	static void bar(Graphics2D g, int x, int y, int w, int h, double frac, Color fill)
 	{
@@ -189,41 +165,6 @@ final class Parts
 		g.setColor(new Color(255, 255, 255, 40));
 		g.setStroke(new BasicStroke(1f));
 		g.draw(Gfx.round(x + 0.5, y + 0.5, w - 1, h - 1, h / 2.0));
-	}
-
-	/**
-	 * The luck meter: green (lucky, left) to red (dry, right), with a marker where this drop landed among all
-	 * players. Position = share of players who would already have it at this kill count.
-	 */
-	static void luckBar(Graphics2D g, Style s, PopupModel m, int x, int y, int w, int h)
-	{
-		final double had = LuckMath.chanceWithin(m.getDropChance(), m.getKillCount());
-		g.setPaint(new LinearGradientPaint(x, 0, x + w, 0, new float[]{0f, 0.5f, 1f},
-			new Color[]{LUCKY, NEUTRAL, DRY}, MultipleGradientPaint.CycleMethod.NO_CYCLE));
-		g.fill(Gfx.round(x, y, w, h, h / 2.0));
-		g.setColor(new Color(0, 0, 0, 90));
-		g.setStroke(new BasicStroke(1f));
-		g.draw(Gfx.round(x + 0.5, y + 0.5, w - 1, h - 1, h / 2.0));
-		// Quartile ticks.
-		g.setColor(new Color(0, 0, 0, 80));
-		for (int i = 1; i < 4; i++)
-		{
-			g.fillRect(x + w * i / 4, y + 2, 1, h - 4);
-		}
-		final int mx = x + (int) Math.round(w * had);
-		final Path2D tri = new Path2D.Double();
-		tri.moveTo(mx, y + h + 1);
-		tri.lineTo(mx - h * 0.6, y + h * 1.8);
-		tri.lineTo(mx + h * 0.6, y + h * 1.8);
-		tri.closePath();
-		g.setColor(Color.WHITE);
-		g.fill(tri);
-		g.setColor(Color.BLACK);
-		g.draw(tri);
-		g.setColor(Color.WHITE);
-		g.fillRect(mx - 1, y - 3, 3, h + 6);
-		g.setColor(Color.BLACK);
-		g.drawRect(mx - 2, y - 4, 4, h + 7);
 	}
 
 	static Color luckColor(PopupModel m)
@@ -241,13 +182,6 @@ final class Parts
 			return "Luckier than " + Gfx.percent(100 * (1 - had)) + " of players";
 		}
 		return "Drier than " + Gfx.percent(100 * had) + " of players";
-	}
-
-	/** The same, short enough for a panel line: "Luckier than 81%". */
-	static String luckShort(PopupModel m)
-	{
-		final double had = LuckMath.chanceWithin(m.getDropChance(), m.getKillCount());
-		return had <= 0.5 ? "Luckier than " + Gfx.percent(100 * (1 - had)) : "Drier than " + Gfx.percent(100 * had);
 	}
 
 	/** "0.41x the drop rate" */
@@ -301,19 +235,5 @@ final class Parts
 			return "-";
 		}
 		return Gfx.shortGp(m.getValue()) + (m.isValueIsAlch() ? " HA" : "");
-	}
-
-	static Color valueColor(long v)
-	{
-		// The game's stack colours: yellow below 100K, white to 10M, green above.
-		if (v >= 10_000_000)
-		{
-			return new Color(0x00FF80);
-		}
-		if (v >= 100_000)
-		{
-			return Color.WHITE;
-		}
-		return new Color(0xFFFF00);
 	}
 }

@@ -114,11 +114,6 @@ public class PopupModel
 		return logObtained >= 0 && logTotal > 0;
 	}
 
-	public boolean hasTabProgress()
-	{
-		return tabObtained >= 0 && tabTotal > 0;
-	}
-
 	public boolean hasSession()
 	{
 		return sessionKills > 0;
