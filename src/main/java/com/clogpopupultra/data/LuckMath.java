@@ -40,6 +40,18 @@ public final class LuckMath
 		return kills * p;
 	}
 
+	/**
+	 * Share of players who would have it by exactly the drop rate, 1 - 1/e: the line between lucky and dry. Players read
+	 * a drop as lucky before the rate and dry after it, so the plugin does too, rather than splitting at the median.
+	 */
+	public static final double ON_RATE = 1 - Math.exp(-1);
+
+	/** Whether the drop came before the drop rate (fewer kills than 1/p). */
+	public static boolean lucky(double p, int kills)
+	{
+		return ratesUsed(p, kills) < 1;
+	}
+
 	/** "1/5,000" for 0.0002, "1/12.5" for 0.08, "Always" for 1. */
 	public static String formatRate(double p)
 	{
@@ -63,7 +75,7 @@ public final class LuckMath
 		return "1/" + String.format("%.1f", inv);
 	}
 
-	/** Short verdict for a drop: "Spooned", "Lucky", "On rate", "Dry", "Very dry". */
+	/** Short verdict for a drop: "Spooned!", "Lucky" (before the rate), "On rate" (at it), "Dry" (after it), "Very dry". */
 	public static String verdict(double p, int kills)
 	{
 		final double used = ratesUsed(p, kills);
@@ -75,13 +87,13 @@ public final class LuckMath
 		{
 			return "Spooned!";
 		}
-		if (used < 0.7)
-		{
-			return "Lucky";
-		}
-		if (used <= 1.5)
+		if (kills == Math.round(1 / p))
 		{
 			return "On rate";
+		}
+		if (used < 1)
+		{
+			return "Lucky";
 		}
 		if (used <= 3)
 		{

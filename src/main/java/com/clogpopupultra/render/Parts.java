@@ -204,7 +204,7 @@ final class Parts
 	static void luckBar(Graphics2D g, Style s, PopupModel m, int x, int y, int w, int h)
 	{
 		final double had = LuckMath.chanceWithin(m.getDropChance(), m.getKillCount());
-		g.setPaint(new LinearGradientPaint(x, 0, x + w, 0, new float[]{0f, 0.5f, 1f},
+		g.setPaint(new LinearGradientPaint(x, 0, x + w, 0, new float[]{0f, (float) LuckMath.ON_RATE, 1f},
 			new Color[]{LUCKY, NEUTRAL, DRY}, MultipleGradientPaint.CycleMethod.NO_CYCLE));
 		g.fill(Gfx.round(x, y, w, h, h / 2.0));
 		g.setColor(new Color(0, 0, 0, 90));
@@ -235,14 +235,15 @@ final class Parts
 	static Color luckColor(PopupModel m)
 	{
 		final double had = LuckMath.chanceWithin(m.getDropChance(), m.getKillCount());
-		return had < 0.5 ? Gfx.mix(LUCKY, NEUTRAL, (float) (had * 2)) : Gfx.mix(NEUTRAL, DRY, (float) ((had - 0.5) * 2));
+		final double on = LuckMath.ON_RATE;
+		return had < on ? Gfx.mix(LUCKY, NEUTRAL, (float) (had / on)) : Gfx.mix(NEUTRAL, DRY, (float) ((had - on) / (1 - on)));
 	}
 
-	/** "Luckier than 82% of players" or "Drier than 64% of players". */
+	/** "Luckier than 82% of players" before the drop rate, "Drier than 64% of players" after it. */
 	static String luckSentence(PopupModel m)
 	{
 		final double had = LuckMath.chanceWithin(m.getDropChance(), m.getKillCount());
-		if (had <= 0.5)
+		if (LuckMath.lucky(m.getDropChance(), m.getKillCount()))
 		{
 			return "Luckier than " + Gfx.percent(100 * (1 - had)) + " of players";
 		}
@@ -253,7 +254,7 @@ final class Parts
 	static String luckShort(PopupModel m)
 	{
 		final double had = LuckMath.chanceWithin(m.getDropChance(), m.getKillCount());
-		return had <= 0.5 ? "Luckier than " + Gfx.percent(100 * (1 - had)) : "Drier than " + Gfx.percent(100 * had);
+		return LuckMath.lucky(m.getDropChance(), m.getKillCount()) ? "Luckier than " + Gfx.percent(100 * (1 - had)) : "Drier than " + Gfx.percent(100 * had);
 	}
 
 	/** "0.41x the drop rate" */

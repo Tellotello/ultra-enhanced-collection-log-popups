@@ -156,7 +156,7 @@ public class NativeDesign implements PopupDesign
 			Gfx.OSRS_ORANGE);
 		if (m.hasLogProgress())
 		{
-			Gfx.textRight(g, Gfx.number(m.getLogObtained()), W - PAD - 10, PAD + 20, text, Gfx.OSRS_YELLOW);
+			Gfx.textRight(g, "#" + Gfx.number(m.getLogObtained()), W - PAD - 10, PAD + 20, text, Gfx.OSRS_YELLOW);
 		}
 
 		// The item in a slot, its tier under it.

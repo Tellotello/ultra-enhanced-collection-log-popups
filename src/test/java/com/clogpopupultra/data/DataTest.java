@@ -32,6 +32,10 @@ public class DataTest
 		assertEquals("1/12.5", LuckMath.formatRate(0.08));
 		assertEquals("Spooned!", LuckMath.verdict(1 / 512.0, 60));
 		assertEquals("On rate", LuckMath.verdict(1 / 512.0, 512));
+		// Lucky before the rate, dry after it: 207 kills at 1/250 is lucky though 56% of players would have it.
+		assertEquals("Lucky", LuckMath.verdict(1 / 250.0, 207));
+		assertTrue(LuckMath.lucky(1 / 250.0, 207));
+		assertEquals("Dry", LuckMath.verdict(1 / 512.0, 600));
 		assertEquals("Very dry", LuckMath.verdict(1 / 512.0, 2000));
 	}
 
@@ -192,6 +196,10 @@ public class DataTest
 		assertTrue(!r.find("Thread of Elidinis", "Tombs of Amascut", null).isConditional());
 		// Mystery boxes and the Sandwich lady: a range.
 		assertEquals(1 / 448.0, r.range("Stale baguette")[0], 1e-5);
+		// Rolled several times per game: no luck against the game count.
+		assertEquals("permit", r.find("Tiny tempor", "Tempoross", "Tempoross").rollUnit());
+		assertEquals("roll", r.find("Phoenix", "Wintertodt", "Wintertodt").rollUnit());
+		assertNull(r.find("Pet snakeling", "Zulrah", "Zulrah").rollUnit());
 
 		final KillCounts k = new KillCounts();
 		k.onLoot("Turoth", 1_000);

@@ -54,6 +54,25 @@ public class DropRates
 			return isRaid() && source.indexOf('#') >= 0;
 		}
 
+		/**
+		 * What one roll is for a reward that rolls several times per counted game: a Tempoross reward permit, a
+		 * Wintertodt reward cart roll, a Guardians of the Rift search. Null when one count is one roll.
+		 */
+		public String rollUnit()
+		{
+			switch (norm(source.replaceAll("#.*", "")))
+			{
+				case "reward pool":
+					return "permit";
+				case "reward cart":
+					return "roll";
+				case "rewards guardian":
+					return "search";
+				default:
+					return null;
+			}
+		}
+
 		/** From a raid's reward chest. */
 		public boolean isRaid()
 		{

@@ -260,8 +260,10 @@ public class PopupFactory
 			.dropSource(rate == null ? loot == null ? null : loot.getName()
 				: rate.isRaid() ? pageName : DropRates.displaySource(rate.getSource()))
 			.rateEstimated(rate != null && rate.isConditional())
-			.rateNote(eff == null ? null : eff.getNote() != null ? eff.getNote() : RaidRates.modeNote(name))
-			.ratePer(rate == null ? "kill" : rate.isRaid() ? "raid" : rate.getWaves() > 0 ? "run" : "kill")
+			.rateNote(eff == null ? null : eff.getNote() != null ? eff.getNote() : rate.rollUnit() != null
+				? "Per reward " + rate.rollUnit() + "; a game gives several, so luck is not worked out" : RaidRates.modeNote(name))
+			.ratePer(rate == null ? "kill" : rate.isRaid() ? "raid" : rate.rollUnit() != null ? rate.rollUnit()
+				: rate.getWaves() > 0 ? "run" : "kill")
 			.value(price[0])
 			.valueIsAlch(price[1] == 1)
 			.pet(pet)

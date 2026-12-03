@@ -112,10 +112,14 @@ public class PopupModel
 		return !Double.isNaN(dropChance) && dropChance > 0;
 	}
 
-	/** A real chance below 100% and a kill count, so luck means something. A guaranteed drop has none. */
+	/**
+	 * A real chance below 100% and a kill count, so luck means something. A guaranteed drop has none. Nor does a
+	 * reward rolled several times per counted game (Tempoross permits), since the count is not the number of rolls.
+	 */
 	public boolean hasLuck()
 	{
-		return hasDropChance() && dropChance < 1 && hasKillCount();
+		return hasDropChance() && dropChance < 1 && hasKillCount()
+			&& ("kill".equals(ratePer) || "raid".equals(ratePer) || "run".equals(ratePer));
 	}
 
 	public boolean hasPageProgress()
