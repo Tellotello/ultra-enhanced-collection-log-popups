@@ -290,12 +290,14 @@ final class Parts
 		return img;
 	}
 
-	/** "1/512", "~1/27 per raid", "1/24.4 per run" or "Guaranteed"; null without a rate. */
+	/** "1/512", "~1/27 per raid", "1/24.4 per run", "Guaranteed" or "1/43 to 1/129"; null without a rate. */
 	static String rateText(PopupModel m)
 	{
 		if (!m.hasDropChance())
 		{
-			return null;
+			// Several monsters drop it at different rates and the one killed is not known.
+			return m.getRateHigh() > 0 && m.getRateLow() > 0
+				? LuckMath.formatRate(m.getRateHigh()) + " to " + LuckMath.formatRate(m.getRateLow()) : null;
 		}
 		if (m.getDropChance() >= 1)
 		{
@@ -338,6 +340,17 @@ final class Parts
 	}
 
 	/** "Bosses  >  Zulrah", or whatever part is known. */
+	/** "37 Spiked Turoth kills this trip", for a monster with no kill count (Slayer); null otherwise. */
+	static String trip(PopupModel m)
+	{
+		if (m.hasKillCount() || !m.hasSession())
+		{
+			return null;
+		}
+		return Gfx.number(m.getSessionKills()) + (m.getDropSource() == null ? "" : " " + m.getDropSource())
+			+ (m.getSessionKills() == 1 ? " kill" : " kills") + " this trip";
+	}
+
 	static String sourceLine(PopupModel m)
 	{
 		if (m.getPageName() == null)

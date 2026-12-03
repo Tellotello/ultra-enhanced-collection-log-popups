@@ -75,6 +75,37 @@ public class KillCounts
 	private Count last;
 	private final Map<String, Count> latestByPage = new HashMap<>();
 	private final Map<String, Session> sessions = new HashMap<>();
+	/** Monsters the player got loot from this session (Slayer monsters have no kill count line), by lower-case name. */
+	private final Map<String, Loot> lootKills = new HashMap<>();
+	private Loot lastLoot;
+
+	/** Kills of one monster this session, counted from its loot. */
+	@Value
+	public static class Loot
+	{
+		String name;
+		int kills;
+		long firstMillis;
+		long lastMillis;
+	}
+
+	/** One kill's loot from a monster. */
+	public void onLoot(String npcName, long now)
+	{
+		if (npcName == null || npcName.isEmpty())
+		{
+			return;
+		}
+		final Loot prev = lootKills.get(npcName.toLowerCase(Locale.ROOT));
+		lastLoot = new Loot(npcName, prev == null ? 1 : prev.getKills() + 1, prev == null ? now : prev.getFirstMillis(), now);
+		lootKills.put(npcName.toLowerCase(Locale.ROOT), lastLoot);
+	}
+
+	/** The monster whose loot came last, if within {@code maxAgeMillis}; else null. */
+	public Loot lastLoot(long now, long maxAgeMillis)
+	{
+		return lastLoot != null && now - lastLoot.getLastMillis() <= maxAgeMillis ? lastLoot : null;
+	}
 
 	/** Feeds one chat line; returns the count it carried, or null. */
 	public Count onChat(String message, long now)
@@ -125,6 +156,8 @@ public class KillCounts
 		last = null;
 		latestByPage.clear();
 		sessions.clear();
+		lootKills.clear();
+		lastLoot = null;
 	}
 
 	public Count getLast()

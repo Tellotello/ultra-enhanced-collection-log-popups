@@ -191,7 +191,7 @@ public class NativeDesign implements PopupDesign
 		{
 			Gfx.text(g, row[0], tx, y, text, Gfx.OSRS_ORANGE);
 			final Color vc = "luck".equals(row[2]) ? Parts.luckColor(m) : "gp".equals(row[2]) ? Gfx.OSRS_YELLOW : Color.WHITE;
-			final int lw = g.getFontMetrics(text).stringWidth(row[0]) + 10;
+			final int lw = Gfx.width(g, row[0], text) + 10;
 			Gfx.textRight(g, Gfx.fitText(g, row[1], text, tw - lw), tx + tw, y, text, vc);
 			y += 22;
 		}
@@ -206,7 +206,7 @@ public class NativeDesign implements PopupDesign
 			final String count = (m.hasPageProgress() ? m.getPageObtained() : "?") + "/" + m.getPageTotal();
 			final boolean done = m.hasPageProgress() && m.getPageObtained() >= m.getPageTotal();
 			Gfx.textRight(g, count, W - PAD - 10, PAGE_Y + 21, text, done ? Gfx.OSRS_GREEN : Gfx.OSRS_YELLOW);
-			Gfx.textRight(g, "Obtained: ", W - PAD - 10 - g.getFontMetrics(text).stringWidth(count), PAGE_Y + 21, text,
+			Gfx.textRight(g, "Obtained: ", W - PAD - 10 - Gfx.width(g, count, text), PAGE_Y + 21, text,
 				Color.WHITE);
 		}
 		final List<Rectangle> cells = cells(m);
@@ -242,6 +242,11 @@ public class NativeDesign implements PopupDesign
 		{
 			out.add(new String[]{(m.getKillCountLabel() == null ? "Kill count" : m.getKillCountLabel()) + ":",
 				Gfx.number(m.getKillCount()), ""});
+		}
+		else if (Parts.trip(m) != null)
+		{
+			out.add(new String[]{(m.getDropSource() == null ? "Kills" : m.getDropSource() + " kills") + ":",
+				Gfx.number(m.getSessionKills()) + " this trip", ""});
 		}
 		final String rate = Parts.rateText(m);
 		out.add(new String[]{"Drop rate:", rate == null ? "No fixed rate" : rate, ""});

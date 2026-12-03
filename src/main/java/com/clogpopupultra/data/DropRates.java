@@ -161,6 +161,32 @@ public class DropRates
 	}
 
 	/**
+	 * The lowest and highest per-kill chance over the item's sources, for an item that several monsters drop at different
+	 * rates (Slayer drops) when the one killed is not known; null if it has fewer than two plain rates.
+	 */
+	public double[] range(String itemName)
+	{
+		final List<Rate> all = byName.get(norm(itemName));
+		if (all == null)
+		{
+			return null;
+		}
+		double lo = Double.MAX_VALUE;
+		double hi = 0;
+		int n = 0;
+		for (Rate r : all)
+		{
+			if (!r.isConditional() && !WAVE.matcher(r.getSource()).matches() && r.getChance() > 0)
+			{
+				lo = Math.min(lo, r.getChance());
+				hi = Math.max(hi, r.getChance());
+				n++;
+			}
+		}
+		return n < 2 ? null : new double[]{lo, hi};
+	}
+
+	/**
 	 * A reward that rolls after every wave (the Fortis Colosseum chest) lists one rate per wave. The rolls add up over a
 	 * run, so the chance is that of at least one hit across all of them: a full run, since the wave a run ended on is
 	 * not known.
@@ -187,7 +213,10 @@ public class DropRates
 		return new Rate(base, 1 - miss, last);
 	}
 
-	/** The likeliest rate whose source matches {@code name} (equal, or either containing the other). */
+	/**
+	 * The likeliest rate whose source matches {@code name} (equal, or either containing the other). An exact name wins,
+	 * so "Turoth" is not read as "Spiked Turoth".
+	 */
 	private static Rate best(List<Rate> rates, String name)
 	{
 		if (name == null || name.isEmpty())
@@ -196,15 +225,17 @@ public class DropRates
 		}
 		final String n = norm(name);
 		Rate best = null;
+		boolean exact = false;
 		for (Rate r : rates)
 		{
 			final String s = norm(r.getSource().replaceAll("#.*", ""));
-			if (s.equals(n) || s.contains(n) || n.contains(s))
+			if (s.equals(n) || !exact && (s.contains(n) || n.contains(s)))
 			{
-				if (best == null || r.getChance() > best.getChance())
+				if (best == null || s.equals(n) && !exact || r.getChance() > best.getChance())
 				{
 					best = r;
 				}
+				exact |= s.equals(n);
 			}
 		}
 		return best;

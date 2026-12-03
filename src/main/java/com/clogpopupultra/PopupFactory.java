@@ -31,6 +31,8 @@ public class PopupFactory
 {
 	/** A kill count line for a source that only loosely matches the page is not tied to a drop after this long. */
 	private static final long KC_MAX_AGE = 60_000;
+	/** Loot from a monster is tied to a new slot that arrives within this long (the same tick, normally). */
+	private static final long LOOT_MAX_AGE = 10_000;
 
 	private final Client client;
 	private final ItemManager itemManager;
@@ -151,8 +153,11 @@ public class PopupFactory
 			kcLabel = countLabel(pageName, page.getTab());
 		}
 
+		// Without a count (Slayer monsters have none), the monster whose loot just came is the source.
+		final KillCounts.Loot loot = preview || kc != null ? null : killCounts.lastLoot(now, LOOT_MAX_AGE);
 		final DropRates.Rate rate = rates == null ? null
-			: rates.find(name, pageName, kc != null ? kc.getName() : lastSource);
+			: rates.find(name, pageName, kc != null ? kc.getName() : loot != null ? loot.getName() : lastSource);
+		final double[] range = rate != null || rates == null ? null : rates.range(name);
 		final RaidRates.Estimate eff = effective(rate);
 		final double chance = eff == null ? Double.NaN : eff.getChance();
 		final long[] price = price(itemId);
@@ -220,6 +225,11 @@ public class PopupFactory
 				sinceLast = killCount - lastSlot;
 			}
 		}
+		else if (config.showSession() && loot != null)
+		{
+			sessionKills = loot.getKills();
+			sessionMinutes = (int) ((now - loot.getFirstMillis()) / 60_000);
+		}
 
 		final int[] tab = tabCounts(page == null ? null : page.getTab());
 		final int logGot = varp(VarPlayerID.COLLECTION_COUNT);
@@ -245,7 +255,10 @@ public class PopupFactory
 			.sessionMinutes(sessionMinutes)
 			.killsSinceLastSlot(sinceLast)
 			.dropChance(chance)
-			.dropSource(rate == null ? null : rate.isConditional() ? pageName : DropRates.displaySource(rate.getSource()))
+			.rateLow(range == null ? Double.NaN : range[0])
+			.rateHigh(range == null ? Double.NaN : range[1])
+			.dropSource(rate == null ? loot == null ? null : loot.getName()
+				: rate.isConditional() ? pageName : DropRates.displaySource(rate.getSource()))
 			.rateEstimated(rate != null && rate.isConditional())
 			.rateNote(eff == null ? null : eff.getNote())
 			.ratePer(rate == null || !rate.isConditional() && rate.getWaves() == 0 ? "kill" : rate.isConditional() ? "raid" : "run")

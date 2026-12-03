@@ -39,6 +39,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.NpcLootReceived;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.input.MouseManager;
 import net.runelite.client.game.ItemManager;
@@ -219,6 +220,14 @@ public class ClogPopupUltraPlugin extends Plugin
 			return;
 		}
 		killCounts.onChat(e.getMessage(), System.currentTimeMillis());
+	}
+
+	/** Loot from a kill: names the source and counts kills of monsters without a kill count line (Slayer). */
+	@Subscribe
+	public void onNpcLootReceived(NpcLootReceived e)
+	{
+		final String name = e.getNpc().getName();
+		killCounts.onLoot(name == null ? null : Text.removeTags(name), System.currentTimeMillis());
 	}
 
 	/** The game's own popup: used when the chat line is turned off in the game settings. */

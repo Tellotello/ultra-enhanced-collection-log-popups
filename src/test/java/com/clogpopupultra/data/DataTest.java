@@ -168,6 +168,28 @@ public class DataTest
 	}
 
 	@Test
+	public void slayerDropsByMonster()
+	{
+		final DropRates r = DropRates.load(new Gson());
+		// Two monsters drop it and the Slayer page names neither: no single rate, but a range.
+		assertNull(r.find("Necklace of fangs", "Slayer", null));
+		final double[] range = r.range("Necklace of fangs");
+		assertEquals(1 / 129.0, range[0], 1e-4);
+		assertEquals(1 / 43.0, range[1], 1e-4);
+		// The monster whose loot came picks its own rate; "Turoth" must not match "Spiked Turoth".
+		assertEquals("Spiked Turoth", r.find("Necklace of fangs", "Slayer", "Spiked Turoth").getSource());
+		assertEquals("Turoth", r.find("Necklace of fangs", "Slayer", "Turoth").getSource());
+		assertNull(r.range("Pet snakeling"));
+
+		final KillCounts k = new KillCounts();
+		k.onLoot("Turoth", 1_000);
+		k.onLoot("Turoth", 61_000);
+		assertEquals(2, k.lastLoot(62_000, 10_000).getKills());
+		assertEquals(1_000, k.lastLoot(62_000, 10_000).getFirstMillis());
+		assertNull(k.lastLoot(90_000, 10_000));
+	}
+
+	@Test
 	public void indexLookups()
 	{
 		final ClogIndex idx = new ClogIndex(Arrays.asList(

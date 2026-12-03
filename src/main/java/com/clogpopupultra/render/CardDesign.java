@@ -148,7 +148,7 @@ public class CardDesign implements PopupDesign
 		for (String[] row : rows(m))
 		{
 			Gfx.text(g, row[0], IN + 4, y, f, FAINT);
-			final int lw = g.getFontMetrics(f).stringWidth(row[0]) + 12;
+			final int lw = Gfx.width(g, row[0], f) + 12;
 			final Color vc = "luck".equals(row[2]) ? Parts.luckColor(m)
 				: "gp".equals(row[2]) ? Parts.valueColor(m.getValue())
 				: "pet".equals(row[2]) ? RarityTier.PET.getPrimary() : CREAM;
@@ -218,7 +218,7 @@ public class CardDesign implements PopupDesign
 			return out;
 		}
 		final String set = setText(m);
-		final int setW = set == null ? 0 : g.getFontMetrics(f).stringWidth(set) + 8;
+		final int setW = set == null ? 0 : Gfx.width(g, set, f) + 8;
 		final int fit = Math.max(1, (IW - setW) / (SLOT_W + 1));
 		final int n = Math.min(list.size(), fit);
 		for (int i = 0; i < n; i++)

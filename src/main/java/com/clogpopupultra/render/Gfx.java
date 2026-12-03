@@ -10,6 +10,7 @@ import java.awt.Paint;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Shape;
+import java.awt.font.FontRenderContext;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
@@ -86,16 +87,8 @@ public final class Gfx
 		}
 		final AffineTransform t = g.getTransform();
 		final Point2D d = t.transform(new Point2D.Float(x, baseline), null);
-		final double sx = t.getScaleX();
-		float size = Math.max(6, Math.round(f.getSize2D() * (float) sx));
-		Font df = derived(f, size);
-		// Labels scaled down to ~11-14px would be soft; the game's own small font is drawn for exactly that size and
-		// stays pixel-sharp at its native 16px, so use it instead.
-		if (f.getSize2D() <= 16.5f && size >= 10.5f && size < 14.5f && SMALL != null)
-		{
-			df = SMALL;
-			size = 16;
-		}
+		final Font df = deviceFont(f, t.getScaleX());
+		final float size = df.getSize2D();
 		// Draw straight on g with its state saved and restored: cheaper than g.create() per string.
 		final Graphics2D gg = g;
 		final Paint oldPaint = g.getPaint();
@@ -152,6 +145,37 @@ public final class Gfx
 		}
 	}
 
+	/**
+	 * The font a string is really drawn in at scale {@code sx}: the base font at the device size, or the game's own small
+	 * font for labels that would land at ~11-14px, where a scaled font is soft and the small one is pixel-sharp at its
+	 * native 16px. It is wider than the font it stands in for, so measure text with {@link #width}.
+	 */
+	private static Font deviceFont(Font f, double sx)
+	{
+		final float size = Math.max(6, Math.round(f.getSize2D() * (float) sx));
+		if (f.getSize2D() <= 16.5f && size >= 10.5f && size < 14.5f && SMALL != null)
+		{
+			return SMALL;
+		}
+		return derived(f, size);
+	}
+
+	/** The width of {@code s} as {@link #crisp} draws it on {@code g}, in g's (unscaled) coordinates. */
+	public static int width(Graphics2D g, String s, Font f)
+	{
+		if (s == null || s.isEmpty())
+		{
+			return 0;
+		}
+		final double sx = g.getTransform().getScaleX();
+		if (sx <= 0)
+		{
+			return g.getFontMetrics(f).stringWidth(s);
+		}
+		return (int) Math.ceil(deviceFont(f, sx).getStringBounds(s, DEVICE_FRC).getWidth() / sx);
+	}
+
+	private static final FontRenderContext DEVICE_FRC = new FontRenderContext(null, false, false);
 	private static final AffineTransform IDENTITY = new AffineTransform();
 	private static final Color SHADOW_230 = new Color(0, 0, 0, 230);
 	/** Derived fonts by name, style and size: deriving one per string is slow, and only a handful of sizes exist. */
@@ -192,19 +216,17 @@ public final class Gfx
 			return 0;
 		}
 		crisp(g, s, x, baseline, f, c, true, false);
-		return g.getFontMetrics(f).stringWidth(s);
+		return width(g, s, f);
 	}
 
 	public static void textCentered(Graphics2D g, String s, int cx, int baseline, Font f, Color c)
 	{
-		g.setFont(f);
-		text(g, s, cx - g.getFontMetrics().stringWidth(s) / 2, baseline, f, c);
+		text(g, s, cx - width(g, s, f) / 2, baseline, f, c);
 	}
 
 	public static void textRight(Graphics2D g, String s, int right, int baseline, Font f, Color c)
 	{
-		g.setFont(f);
-		text(g, s, right - g.getFontMetrics().stringWidth(s), baseline, f, c);
+		text(g, s, right - width(g, s, f), baseline, f, c);
 	}
 
 	/** Text filled with a vertical gradient (top to bottom), with the shadow underneath. */
@@ -249,13 +271,12 @@ public final class Gfx
 	/** Text shrunk to fit {@code maxWidth} (down to 12pt), then cut with "..." if it still doesn't. */
 	public static String fitText(Graphics2D g, String s, Font f, int maxWidth)
 	{
-		final FontMetrics fm = g.getFontMetrics(f);
-		if (s == null || fm.stringWidth(s) <= maxWidth)
+		if (s == null || width(g, s, f) <= maxWidth)
 		{
 			return s;
 		}
 		String t = s;
-		while (t.length() > 1 && fm.stringWidth(t + "...") > maxWidth)
+		while (t.length() > 1 && width(g, t + "...", f) > maxWidth)
 		{
 			t = t.substring(0, t.length() - 1);
 		}
@@ -265,19 +286,23 @@ public final class Gfx
 	/** Width of text with extra spacing between letters. */
 	public static int spacedWidth(Graphics2D g, String s, Font f, int spacing)
 	{
-		return g.getFontMetrics(f).stringWidth(s) + Math.max(0, s.length() - 1) * spacing;
+		int w = 0;
+		for (int i = 0; i < s.length(); i++)
+		{
+			w += width(g, s.substring(i, i + 1), f);
+		}
+		return w + Math.max(0, s.length() - 1) * spacing;
 	}
 
 	/** Letter-spaced text centred on cx, for small all-caps captions. */
 	public static void spacedCentered(Graphics2D g, String s, int cx, int baseline, Font f, Color c, int spacing)
 	{
 		int x = cx - spacedWidth(g, s, f, spacing) / 2;
-		final FontMetrics fm = g.getFontMetrics(f);
 		for (int i = 0; i < s.length(); i++)
 		{
 			final String ch = s.substring(i, i + 1);
 			text(g, ch, x, baseline, f, c);
-			x += fm.stringWidth(ch) + spacing;
+			x += width(g, ch, f) + spacing;
 		}
 	}
 
@@ -285,12 +310,11 @@ public final class Gfx
 	public static int spaced(Graphics2D g, String s, int x, int baseline, Font f, Color c, int spacing)
 	{
 		final int x0 = x;
-		final FontMetrics fm = g.getFontMetrics(f);
 		for (int i = 0; i < s.length(); i++)
 		{
 			final String ch = s.substring(i, i + 1);
 			text(g, ch, x, baseline, f, c);
-			x += fm.stringWidth(ch) + spacing;
+			x += width(g, ch, f) + spacing;
 		}
 		return x - x0;
 	}
@@ -302,7 +326,7 @@ public final class Gfx
 		for (float size : sizes)
 		{
 			f = derived(base, size);
-			if (g.getFontMetrics(f).stringWidth(s) <= maxWidth)
+			if (width(g, s, f) <= maxWidth)
 			{
 				return f;
 			}
@@ -313,14 +337,13 @@ public final class Gfx
 	/** Greedy word wrap into at most {@code maxLines} lines; the last line is cut with "..." if needed. */
 	public static List<String> wrap(Graphics2D g, String s, Font f, int maxWidth, int maxLines)
 	{
-		final FontMetrics fm = g.getFontMetrics(f);
 		final List<String> lines = new ArrayList<>();
 		final String[] words = s.split(" ");
 		StringBuilder line = new StringBuilder();
 		for (String w : words)
 		{
 			final String candidate = line.length() == 0 ? w : line + " " + w;
-			if (fm.stringWidth(candidate) <= maxWidth || line.length() == 0)
+			if (width(g, candidate, f) <= maxWidth || line.length() == 0)
 			{
 				line = new StringBuilder(candidate);
 			}
@@ -335,7 +358,7 @@ public final class Gfx
 		{
 			final List<String> cut = new ArrayList<>(lines.subList(0, maxLines));
 			String last = cut.get(maxLines - 1);
-			while (last.length() > 1 && fm.stringWidth(last + "...") > maxWidth)
+			while (last.length() > 1 && width(g, last + "...", f) > maxWidth)
 			{
 				last = last.substring(0, last.length() - 1);
 			}

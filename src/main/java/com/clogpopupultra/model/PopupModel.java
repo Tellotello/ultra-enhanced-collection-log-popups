@@ -53,6 +53,11 @@ public class PopupModel
 
 	/** Chance per kill (0..1) from the bundled table, or NaN if there is no single rate. */
 	double dropChance;
+	/** Without a single rate: the lowest and highest chance over the monsters that drop it (Slayer drops), else NaN. */
+	@Builder.Default
+	double rateLow = Double.NaN;
+	@Builder.Default
+	double rateHigh = Double.NaN;
 	/** Where the rate is from, e.g. "Zulrah". */
 	String dropSource;
 	/** The rate is a best-effort estimate (raids), not a fixed table rate. */

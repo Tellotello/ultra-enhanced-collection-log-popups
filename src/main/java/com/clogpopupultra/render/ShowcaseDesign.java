@@ -5,7 +5,6 @@ import com.clogpopupultra.model.PopupModel;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.RadialGradientPaint;
@@ -186,8 +185,7 @@ public class ShowcaseDesign implements PopupDesign
 		final int maxW = W - 2 * PAD - 20;
 		final Font f = Gfx.fit(g, m.getItemName(), s.getBold(), new float[]{48f, 32f}, maxW);
 		final String name = Gfx.fitText(g, m.getItemName(), f, maxW);
-		final FontMetrics fm = g.getFontMetrics(f);
-		final int x0 = CX - fm.stringWidth(name) / 2;
+		final int x0 = CX - Gfx.width(g, name, f) / 2;
 		final int base = f.getSize2D() > 40 ? 84 : 78;
 		final int n = name.length();
 		for (int i = 0; i < n; i++)
@@ -199,7 +197,7 @@ public class ShowcaseDesign implements PopupDesign
 			}
 			final Graphics2D cg = (Graphics2D) g.create();
 			Gfx.composite(cg, a);
-			Gfx.crisp(cg, name.substring(i, i + 1), x0 + fm.stringWidth(name.substring(0, i)),
+			Gfx.crisp(cg, name.substring(i, i + 1), x0 + Gfx.width(g, name.substring(0, i), f),
 				base - Math.round((1 - a) * 8), f, CREAM, true, false);
 			cg.dispose();
 		}
@@ -216,12 +214,11 @@ public class ShowcaseDesign implements PopupDesign
 		g.fill(Gfx.round(CX - w / 2.0, y, w, 22, 11));
 		// Dark text on the pill, without the usual drop shadow.
 		int x = CX - Gfx.spacedWidth(g, label, f, 3) / 2;
-		final FontMetrics fm = g.getFontMetrics(f);
 		for (int i = 0; i < label.length(); i++)
 		{
 			final String ch = label.substring(i, i + 1);
 			Gfx.crisp(g, ch, x, y + 17, f, INK, false, false);
-			x += fm.stringWidth(ch) + 3;
+			x += Gfx.width(g, ch, f) + 3;
 		}
 	}
 
@@ -243,7 +240,7 @@ public class ShowcaseDesign implements PopupDesign
 
 		int width(Graphics2D g, Font cf)
 		{
-			return g.getFontMetrics(font).stringWidth(number) + 10 + Gfx.spacedWidth(g, caption, cf, 2);
+			return Gfx.width(g, number, font) + 10 + Gfx.spacedWidth(g, caption, cf, 2);
 		}
 	}
 
@@ -299,7 +296,7 @@ public class ShowcaseDesign implements PopupDesign
 		{
 			final Figure f = live.get(i);
 			Gfx.crisp(g, f.number, x, KC_Y, f.font, f.color, true, false);
-			final int nw = g.getFontMetrics(figs.get(i).font).stringWidth(figs.get(i).number);
+			final int nw = Gfx.width(g, figs.get(i).number, figs.get(i).font);
 			Gfx.spaced(g, f.caption, x + nw + 10, KC_Y, cf, MUTED, 2);
 			x += figs.get(i).width(g, cf);
 			if (i < figs.size() - 1)
@@ -334,6 +331,11 @@ public class ShowcaseDesign implements PopupDesign
 			parts.add("No fixed drop rate");
 			colors.add(MUTED);
 		}
+		if (Parts.trip(m) != null)
+		{
+			parts.add(Parts.trip(m));
+			colors.add(CREAM);
+		}
 		final Font f = s.bold(16f);
 		final int gap = 28;
 		// Drop pieces from the end until it fits.
@@ -361,7 +363,7 @@ public class ShowcaseDesign implements PopupDesign
 		int w = gap * (n - 1);
 		for (int i = 0; i < n; i++)
 		{
-			w += g.getFontMetrics(f).stringWidth(parts.get(i));
+			w += Gfx.width(g, parts.get(i), f);
 		}
 		return w;
 	}
@@ -417,10 +419,9 @@ public class ShowcaseDesign implements PopupDesign
 	private static Strip strip(Graphics2D g, PopupModel m, Font f)
 	{
 		final Strip st = new Strip();
-		final FontMetrics fm = g.getFontMetrics(f);
-		st.rightX = W - PAD - fm.stringWidth(progressText(m));
+		st.rightX = W - PAD - Gfx.width(g, progressText(m), f);
 		final List<PopupModel.PageSlot> list = m.getPageSlots();
-		final int textW = Math.min(fm.stringWidth(pageText(m)), 220);
+		final int textW = Math.min(Gfx.width(g, pageText(m), f), 220);
 		final int room = st.rightX - PAD - 24 - textW - 16;
 		int x = PAD;
 		if (list != null && !list.isEmpty())
@@ -485,7 +486,7 @@ public class ShowcaseDesign implements PopupDesign
 		{
 			x += Gfx.text(g, m.getTabName() + " ", x, base, f, FAINT);
 			x += Gfx.text(g, m.getTabObtained() + "/" + m.getTabTotal(), x, base, f, CREAM);
-			x += g.getFontMetrics(f).stringWidth("   ");
+			x += Gfx.width(g, "   ", f);
 		}
 		if (m.hasLogProgress())
 		{

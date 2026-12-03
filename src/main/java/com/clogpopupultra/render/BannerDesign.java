@@ -132,13 +132,13 @@ public class BannerDesign implements PopupDesign
 
 		// Line 3: kill count on the left, rate and luck on the right.
 		final String right = rateText(m);
-		final int rw = right.isEmpty() ? 0 : g.getFontMetrics(f16).stringWidth(right) + 12;
+		final int rw = right.isEmpty() ? 0 : Gfx.width(g, right, f16) + 12;
 		if (!right.isEmpty())
 		{
 			if (m.hasLuck())
 			{
 				final String verdict = LuckMath.verdict(m.getDropChance(), m.getKillCount());
-				final int vw = Gfx.text(g, verdict, TEXT_R - g.getFontMetrics(f16).stringWidth(verdict), 92, f16,
+				final int vw = Gfx.text(g, verdict, TEXT_R - Gfx.width(g, verdict, f16), 92, f16,
 					Parts.luckColor(m));
 				Gfx.textRight(g, rate(m) + "  ", TEXT_R - vw, 92, f16, Color.WHITE);
 			}
@@ -151,7 +151,7 @@ public class BannerDesign implements PopupDesign
 		{
 			final String label = (m.getKillCountLabel() == null ? "Kill count" : m.getKillCountLabel()) + ": ";
 			final String n = Gfx.number(m.getKillCount());
-			final int nw = g.getFontMetrics(f16).stringWidth(n);
+			final int nw = Gfx.width(g, n, f16);
 			final String lab = Gfx.fitText(g, label, f16, maxW - rw - nw);
 			final int lw = Gfx.text(g, lab, TEXT_X, 92, f16, Gfx.TEXT_LIGHT);
 			Gfx.text(g, n, TEXT_X + lw, 92, f16, Color.WHITE);
