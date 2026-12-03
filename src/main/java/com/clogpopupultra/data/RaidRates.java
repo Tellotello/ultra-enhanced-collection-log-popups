@@ -65,6 +65,23 @@ public final class RaidRates
 		return null;
 	}
 
+	/** Raid rewards that only roll in the harder mode, as a tooltip note; null for the rest. */
+	public static String modeNote(String item)
+	{
+		switch (item == null ? "" : item.toLowerCase(Locale.ROOT))
+		{
+			case "sanguine dust":
+			case "sanguine ornament kit":
+			case "holy ornament kit":
+				return "Per Hard Mode completion";
+			case "twisted ancestral colour kit":
+			case "metamorphic dust":
+				return "Per Challenge Mode completion";
+			default:
+				return null;
+		}
+	}
+
 	/** ToA purple chance: points / (10,500 - 20 x level up to 400 - 6.67 x level above 400) percent, capped. */
 	static double toaPurple(int level, int points)
 	{

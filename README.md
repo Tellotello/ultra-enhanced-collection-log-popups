@@ -36,10 +36,12 @@ Use **Show a preview** in the settings to see any tier without waiting for a dro
   it sees each time you open the log (open it and click Search once to see everything), plus every new slot it
   detects. Without that, page slots are shown without "obtained" shading.
 - Drop rates come from a table bundled with the plugin, generated from the
-  [Old School RuneScape Wiki](https://oldschool.runescape.wiki/) drop tables (CC BY-NC-SA 3.0).
+  [Old School RuneScape Wiki](https://oldschool.runescape.wiki/) drop tables (CC BY-NC-SA 3.0). When several monsters drop an
+  item, the rate is that of the monster whose loot just came, or the range over all of them.
 - Raid uniques show an estimated chance per raid (marked "~" and "estimate"): the wiki's share of purples times your
   chance of a purple. Chambers of Xeric uses your own points; Theatre of Blood assumes a four-player team; Tombs of
-  Amascut uses your raid level and about 20,000 points. Hover the rate to see how it was worked out.
+  Amascut uses your raid level and about 20,000 points. Hover the rate to see how it was worked out. Other raid rewards
+  (ornament kits, dust, jewels, Lil' Zik) show the wiki's chance per completion.
 - Fortis Colosseum rewards show the chance per full run: the chest rolls after every wave, so all twelve waves'
   rolls are combined. The count is your Sol Heredit kill count.
 - Nothing is sent over the network.

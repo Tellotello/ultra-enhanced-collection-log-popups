@@ -26,10 +26,11 @@ import lombok.extern.slf4j.Slf4j;
 public class DropRates
 {
 	/**
-	 * Raid chests list their uniques as a share of the unique (purple) roll; the chance of a purple depends on points,
-	 * raid level and team size, so {@link RaidRates} turns the share into a per-raid estimate.
+	 * Raid chests list their uniques (purples) as a share of the unique roll; the chance of a purple depends on points,
+	 * raid level and team size, so {@link RaidRates} turns the share into a per-raid estimate. Their other rewards
+	 * (ornament kits, dust, jewels, pets other than Olmlet) are plain chances per completion.
 	 */
-	private static final Pattern CONDITIONAL = Pattern.compile(
+	private static final Pattern RAID = Pattern.compile(
 		"^(ancient chest|monumental chest|chest \\(tombs of amascut\\)|chest \\(theatre of blood\\)|tombs of amascut|theatre of blood|chambers of xeric).*");
 
 	@Value
@@ -49,11 +50,23 @@ public class DropRates
 		/** A raid chest rate: the share of uniques (purples), not a per-raid chance. */
 		public boolean isConditional()
 		{
-			return CONDITIONAL.matcher(norm(source)).matches();
+			// The wiki lists purples per mode ("#Normal Mode"); the few without modes are marked so at load.
+			return isRaid() && source.indexOf('#') >= 0;
+		}
+
+		/** From a raid's reward chest. */
+		public boolean isRaid()
+		{
+			return RAID.matcher(norm(source)).matches();
 		}
 	}
 
 	/** A wiki variant per wave, e.g. "Rewards Chest (Fortis Colosseum)#Wave 7". */
+	/** Raid purples the wiki lists without a mode: Tombs of Amascut's, and Olmlet (rolled with a Chambers purple). */
+	private static final java.util.Set<String> UNMODED_SHARES = new java.util.HashSet<>(java.util.Arrays.asList(
+		"osmumten's fang", "lightbearer", "elidinis' ward", "masori mask", "masori body", "masori chaps",
+		"tumeken's shadow (uncharged)", "olmlet"));
+
 	private static final Pattern WAVE = Pattern.compile("(?i)^(.+)#wave (\\d+)$");
 
 	private final Map<String, List<Rate>> byName;
@@ -80,7 +93,9 @@ public class DropRates
 				for (JsonElement pair : e.getValue().getAsJsonArray())
 				{
 					final JsonArray a = pair.getAsJsonArray();
-					rates.add(new Rate(a.get(0).getAsString(), a.get(1).getAsDouble()));
+					final String source = a.get(0).getAsString();
+					final boolean share = UNMODED_SHARES.contains(e.getKey()) && source.indexOf('#') < 0;
+					rates.add(new Rate(share ? source + "#Unique" : source, a.get(1).getAsDouble()));
 				}
 				map.put(e.getKey(), rates);
 			}

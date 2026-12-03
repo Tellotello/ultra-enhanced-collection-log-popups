@@ -181,6 +181,18 @@ public class DataTest
 		assertEquals("Turoth", r.find("Necklace of fangs", "Slayer", "Turoth").getSource());
 		assertNull(r.range("Pet snakeling"));
 
+		// Only raid purples are a share of the purple roll; the rest are plain chances per completion.
+		final DropRates.Rate kit = r.find("Sanguine ornament kit", "Theatre of Blood", "Theatre of Blood");
+		assertTrue(kit.isRaid() && !kit.isConditional());
+		assertEquals(1 / 150.0, kit.getChance(), 1e-6);
+		assertTrue(!r.find("Lil' zik", "Theatre of Blood", null).isConditional());
+		assertTrue(r.find("Scythe of vitur (uncharged)", "Theatre of Blood", null).isConditional());
+		assertTrue(r.find("Tumeken's shadow (uncharged)", "Tombs of Amascut", null).isConditional());
+		assertTrue(r.find("Olmlet", "Chambers of Xeric", null).isConditional());
+		assertTrue(!r.find("Thread of Elidinis", "Tombs of Amascut", null).isConditional());
+		// Mystery boxes and the Sandwich lady: a range.
+		assertEquals(1 / 448.0, r.range("Stale baguette")[0], 1e-5);
+
 		final KillCounts k = new KillCounts();
 		k.onLoot("Turoth", 1_000);
 		k.onLoot("Turoth", 61_000);
