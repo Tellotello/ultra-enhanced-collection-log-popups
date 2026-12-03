@@ -172,10 +172,14 @@ public final class Gfx
 		{
 			return g.getFontMetrics(f).stringWidth(s);
 		}
-		return (int) Math.ceil(deviceFont(f, sx).getStringBounds(s, DEVICE_FRC).getWidth() / sx);
+		final Font df = deviceFont(f, sx);
+		// Measured with crisp's own antialiasing: sizes off the 16px grid are drawn smoothed, which spaces letters differently.
+		final FontRenderContext frc = df.getSize2D() % 16 == 0 ? FRC_SHARP : FRC_SMOOTH;
+		return (int) Math.ceil(df.getStringBounds(s, frc).getWidth() / sx);
 	}
 
-	private static final FontRenderContext DEVICE_FRC = new FontRenderContext(null, false, false);
+	private static final FontRenderContext FRC_SHARP = new FontRenderContext(null, false, false);
+	private static final FontRenderContext FRC_SMOOTH = new FontRenderContext(null, true, false);
 	private static final AffineTransform IDENTITY = new AffineTransform();
 	private static final Color SHADOW_230 = new Color(0, 0, 0, 230);
 	/** Derived fonts by name, style and size: deriving one per string is slow, and only a handful of sizes exist. */

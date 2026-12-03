@@ -177,6 +177,7 @@ public class CardDesign implements PopupDesign
 		}
 		final List<Rectangle> cells = cells(g, m, f);
 		final boolean more = list != null && cells.size() < list.size();
+		final List<PopupModel.PageSlot> slots = Parts.shown(m, more ? cells.size() - 1 : cells.size());
 		for (int i = 0; i < cells.size(); i++)
 		{
 			final Rectangle r = cells.get(i);
@@ -188,7 +189,7 @@ public class CardDesign implements PopupDesign
 					FAINT);
 				break;
 			}
-			final PopupModel.PageSlot slot = list.get(i);
+			final PopupModel.PageSlot slot = slots.get(i);
 			if (slot.getItemId() == m.getItemId())
 			{
 				g.setColor(accent);
@@ -306,6 +307,7 @@ public class CardDesign implements PopupDesign
 		try
 		{
 			final List<Rectangle> cells = cells(g, m, Gfx.derived(net.runelite.client.ui.FontManager.getRunescapeBoldFont(), 16f));
+			final List<PopupModel.PageSlot> slots = Parts.shown(m, cells.size() < list.size() ? cells.size() - 1 : cells.size());
 			for (int i = 0; i < cells.size(); i++)
 			{
 				if (cells.size() < list.size() && i == cells.size() - 1)
@@ -313,12 +315,12 @@ public class CardDesign implements PopupDesign
 					final List<String> rest = new ArrayList<>();
 					for (int k = i; k < list.size() && rest.size() < 12; k++)
 					{
-						rest.add(list.get(k).getName());
+						rest.add(slots.get(k).getName());
 					}
 					out.add(new Hotspot(cells.get(i), fx -> rest));
 					break;
 				}
-				final PopupModel.PageSlot slot = list.get(i);
+				final PopupModel.PageSlot slot = slots.get(i);
 				out.add(new Hotspot(cells.get(i), fx -> HoverText.slotLines(m, slot)));
 			}
 		}

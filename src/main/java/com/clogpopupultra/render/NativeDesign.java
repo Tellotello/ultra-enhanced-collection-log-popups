@@ -211,6 +211,7 @@ public class NativeDesign implements PopupDesign
 		}
 		final List<Rectangle> cells = cells(m);
 		final boolean more = overflow(m);
+		final List<PopupModel.PageSlot> slots = Parts.shown(m, more ? cells.size() - 1 : cells.size());
 		for (int i = 0; i < cells.size(); i++)
 		{
 			final Rectangle r = cells.get(i);
@@ -224,7 +225,7 @@ public class NativeDesign implements PopupDesign
 					Gfx.TEXT_DIM);
 				break;
 			}
-			final PopupModel.PageSlot slot = m.getPageSlots().get(i);
+			final PopupModel.PageSlot slot = slots.get(i);
 			if (slot.getItemId() == m.getItemId())
 			{
 				g.setColor(t.getPrimary());
@@ -271,19 +272,20 @@ public class NativeDesign implements PopupDesign
 		final List<Hotspot> out = new ArrayList<>();
 		final List<Rectangle> cells = cells(m);
 		final boolean more = overflow(m);
+		final List<PopupModel.PageSlot> slots = Parts.shown(m, more ? cells.size() - 1 : cells.size());
 		for (int i = 0; i < cells.size(); i++)
 		{
 			if (more && i == cells.size() - 1)
 			{
 				final List<String> rest = new ArrayList<>();
-				for (int k = i; k < m.getPageSlots().size() && rest.size() < 12; k++)
+				for (int k = i; k < slots.size() && rest.size() < 12; k++)
 				{
-					rest.add(m.getPageSlots().get(k).getName());
+					rest.add(slots.get(k).getName());
 				}
 				out.add(new Hotspot(cells.get(i), fx -> rest));
 				break;
 			}
-			final PopupModel.PageSlot slot = m.getPageSlots().get(i);
+			final PopupModel.PageSlot slot = slots.get(i);
 			out.add(new Hotspot(cells.get(i), fx -> HoverText.slotLines(m, slot)));
 		}
 		out.addAll(MinimalDesigns.wholeCard(this, m));

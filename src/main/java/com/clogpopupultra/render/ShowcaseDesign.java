@@ -450,7 +450,7 @@ public class ShowcaseDesign implements PopupDesign
 	{
 		final Font f = s.bold(16f);
 		final Strip st = strip(g, m, f);
-		final List<PopupModel.PageSlot> list = m.getPageSlots();
+		final List<PopupModel.PageSlot> list = Parts.shown(m, st.shown);
 		for (int i = 0; i < st.shown; i++)
 		{
 			final PopupModel.PageSlot slot = list.get(i);
@@ -507,7 +507,7 @@ public class ShowcaseDesign implements PopupDesign
 		{
 			// The same font the strip is painted with (Style's bold is the game's bold font).
 			final Strip st = strip(g, m, Gfx.derived(net.runelite.client.ui.FontManager.getRunescapeBoldFont(), 16f));
-			final List<PopupModel.PageSlot> list = m.getPageSlots();
+			final List<PopupModel.PageSlot> list = Parts.shown(m, st.shown);
 			for (int i = 0; i < st.shown; i++)
 			{
 				final PopupModel.PageSlot slot = list.get(i);

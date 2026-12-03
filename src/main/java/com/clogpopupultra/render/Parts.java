@@ -320,6 +320,29 @@ final class Parts
 	}
 
 	/**
+	 * The page's slots in log order, except that when only the first {@code visible} fit, the new slot takes the last
+	 * visible place so it is always on show.
+	 */
+	static List<PopupModel.PageSlot> shown(PopupModel m, int visible)
+	{
+		final List<PopupModel.PageSlot> list = m.getPageSlots();
+		if (list == null || visible <= 0 || list.size() <= visible)
+		{
+			return list;
+		}
+		for (int i = visible; i < list.size(); i++)
+		{
+			if (list.get(i).getItemId() == m.getItemId())
+			{
+				final List<PopupModel.PageSlot> out = new ArrayList<>(list);
+				out.add(visible - 1, out.remove(i));
+				return out;
+			}
+		}
+		return list;
+	}
+
+	/**
 	 * A page slot's sprite drawn at any size (smaller than the 36x32 sprite, for slot strips), centred on cx,cy. Missing
 	 * slots fade like in the game; when progress is unknown every slot stays bright.
 	 */
