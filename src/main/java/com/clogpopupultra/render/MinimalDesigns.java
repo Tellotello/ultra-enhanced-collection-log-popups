@@ -12,13 +12,12 @@ import java.awt.Point;
 import java.awt.RadialGradientPaint;
 import java.awt.Shape;
 import java.awt.geom.Point2D;
-import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The minimal designs: little text, only the game fonts' own sizes, small at 100%, so they stay sharp on any client.
- * Plaque is a slim bar; Native looks like the game's own notification. The details live in the hover tooltip.
+ * The minimal design: little text, only the game fonts' own sizes, small at 100%, so they stay sharp on any client.
+ * Plaque is a slim bar. The details live in the hover tooltip.
  */
 public final class MinimalDesigns
 {
@@ -123,83 +122,6 @@ public final class MinimalDesigns
 			final Font nf = Gfx.fit(g, m.getItemName(), s.getBold(), new float[]{32f, 24f, 16f}, maxW);
 			Gfx.text(g, Gfx.fitText(g, m.getItemName(), nf, maxW), x, 60, nf, Color.WHITE);
 			Gfx.text(g, Gfx.fitText(g, summary(m, true), f16, maxW), x, 84, f16, Gfx.TEXT_LIGHT);
-		}
-	}
-
-	/** In the game's own style: its notification's bevelled frame and colours, with the item and one line added. */
-	public static class Native implements PopupDesign
-	{
-		private static final int W = 400;
-		private static final int H = 104;
-		private static final Color FILL = new Color(0x3E3529);
-		private static final Color EDGE_DARK = new Color(0x15120E);
-		private static final Color EDGE_LIGHT = new Color(0x6E6150);
-
-		@Override
-		public int width(PopupModel m)
-		{
-			return W;
-		}
-
-		@Override
-		public int height(PopupModel m)
-		{
-			return H;
-		}
-
-		@Override
-		public Shape outline(PopupModel m)
-		{
-			return new Rectangle2D.Double(0, 0, W, H);
-		}
-
-		@Override
-		public Point iconCenter(PopupModel m)
-		{
-			return new Point(52, 68);
-		}
-
-		@Override
-		public int iconRadius(PopupModel m)
-		{
-			return 36;
-		}
-
-		@Override
-		public List<Hotspot> hotspots(PopupModel m)
-		{
-			return wholeCard(this, m);
-		}
-
-		@Override
-		public void paint(Graphics2D g, PopupModel m, Style s)
-		{
-			final RarityTier t = m.getTier();
-			final float bg = s.getBackgroundOpacity() / 100f;
-			g.setColor(Gfx.alpha(FILL, bg));
-			g.fillRect(0, 0, W, H);
-			for (int i = 0; i < 3; i++)
-			{
-				g.setColor(i % 2 == 0 ? EDGE_DARK : EDGE_LIGHT);
-				g.drawRect(i, i, W - 1 - i * 2, H - 1 - i * 2);
-			}
-			// Tier colour as a thin line under the title.
-			g.setColor(Gfx.alpha(t.getPrimary(), 200));
-			g.fillRect(8, 34, W - 16, 2);
-			Gfx.textCentered(g, "Collection log", W / 2, 26, s.bold(16f), Gfx.OSRS_ORANGE);
-			Gfx.textRight(g, t.getLabel(), W - 12, 26, s.bold(16f), t.getPrimary());
-
-			g.setColor(new Color(0x2B251D));
-			g.fillRect(14, 42, 76, 52);
-			g.setColor(EDGE_DARK);
-			g.drawRect(14, 42, 75, 51);
-			Parts.icon(g, m.getIcon(), s, 52, 68, 2);
-
-			final int x = 102;
-			final int maxW = W - x - 12;
-			final Font nf = Gfx.fit(g, m.getItemName(), s.getBold(), new float[]{32f, 24f, 16f}, maxW);
-			Gfx.text(g, Gfx.fitText(g, m.getItemName(), nf, maxW), x, 70, nf, Color.WHITE);
-			Gfx.text(g, Gfx.fitText(g, summary(m, true), s.bold(16f), maxW), x, 92, s.bold(16f), Gfx.OSRS_YELLOW);
 		}
 	}
 }

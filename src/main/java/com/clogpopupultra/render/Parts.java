@@ -284,6 +284,53 @@ final class Parts
 		return img;
 	}
 
+	/** "1/512", "~1/27 per raid", "1/24.4 per run" or "Guaranteed"; null without a rate. */
+	static String rateText(PopupModel m)
+	{
+		if (!m.hasDropChance())
+		{
+			return null;
+		}
+		if (m.getDropChance() >= 1)
+		{
+			return "Guaranteed";
+		}
+		return (m.isRateEstimated() ? "~" : "") + LuckMath.formatRate(m.getDropChance())
+			+ ("kill".equals(m.getRatePer()) ? "" : " per " + m.getRatePer());
+	}
+
+	/** "1,400 kills past rate" or "200 kills early"; null without luck. */
+	static String pastRate(PopupModel m)
+	{
+		if (!m.hasLuck())
+		{
+			return null;
+		}
+		final int diff = m.getKillCount() - (int) Math.round(1 / m.getDropChance());
+		return diff <= 0 ? Gfx.number(-diff) + " kills early" : Gfx.number(diff) + " kills past rate";
+	}
+
+	/**
+	 * A page slot's sprite drawn at any size (smaller than the 36x32 sprite, for slot strips), centred on cx,cy. Missing
+	 * slots fade like in the game; when progress is unknown every slot stays bright.
+	 */
+	static void slotIcon(Graphics2D g, PopupModel m, PopupModel.PageSlot slot, int cx, int cy, int w, int h)
+	{
+		if (slot.getIcon() == null)
+		{
+			return;
+		}
+		final boolean isNew = slot.getItemId() == m.getItemId();
+		final Graphics2D ig = (Graphics2D) g.create();
+		if (!isNew && m.hasPageProgress() && !slot.isObtained())
+		{
+			Gfx.composite(ig, 0.25f);
+		}
+		ig.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		ig.drawImage(slot.getIcon(), cx - w / 2, cy - h / 2, w, h, null);
+		ig.dispose();
+	}
+
 	/** "Bosses  >  Zulrah", or whatever part is known. */
 	static String sourceLine(PopupModel m)
 	{

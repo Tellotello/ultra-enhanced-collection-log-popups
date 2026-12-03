@@ -38,10 +38,10 @@ public interface ClogPopupUltraConfig extends Config
 	}
 
 	@ConfigItem(keyName = "design", name = "Design",
-		description = "Grand showcase: a big stage with every detail. Banner: a compact card with the page's slots. Plaque: a slim minimal bar. Game style: like the game's own popup. The smaller designs show less text, so they stay sharp on small clients", position = 1, section = lookSection)
+		description = "Game style: a window like the game's own collection log. Grand showcase: a big stage with every detail. Collectible card: a trading card with a foil border. Banner: a compact card with the page's slots. Plaque: a slim minimal bar", position = 1, section = lookSection)
 	default Design design()
 	{
-		return Design.SHOWCASE;
+		return Design.NATIVE;
 	}
 
 	@Range(min = 50, max = 1000)
@@ -304,10 +304,11 @@ public interface ClogPopupUltraConfig extends Config
 
 	enum Design
 	{
+		NATIVE("Game style"),
 		SHOWCASE("Grand showcase"),
+		CARD("Collectible card"),
 		BANNER("Banner"),
-		PLAQUE("Plaque"),
-		NATIVE("Game style");
+		PLAQUE("Plaque");
 
 		private final String label;
 
