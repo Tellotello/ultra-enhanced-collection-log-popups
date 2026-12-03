@@ -148,6 +148,7 @@ final class Parts
 			case "first":
 				return new Color(0x5BC0FF);
 			case "spoon":
+			case "record":
 				return new Color(0xFFD54A);
 			default:
 				return new Color(0x9A9A9A);
@@ -157,7 +158,12 @@ final class Parts
 	/** Draws the badges centred on cx. */
 	static void badgesCentered(Graphics2D g, Style s, PopupModel m, int cx, int y)
 	{
-		final List<String[]> b = badges(m);
+		chipsCentered(g, s, badges(m), cx, y);
+	}
+
+	/** Chips ({label, kind} pairs, see {@link #badgeColor}) side by side, centred on cx. */
+	static void chipsCentered(Graphics2D g, Style s, List<String[]> b, int cx, int y)
+	{
 		if (b.isEmpty())
 		{
 			return;

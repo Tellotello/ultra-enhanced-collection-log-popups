@@ -38,7 +38,7 @@ public interface ClogPopupUltraConfig extends Config
 	}
 
 	@ConfigItem(keyName = "design", name = "Design",
-		description = "Game style: a window like the game's own collection log. Grand showcase: a big stage with every detail. Collectible card: a trading card with a foil border. Banner: a compact card with the page's slots. Plaque: a slim minimal bar", position = 1, section = lookSection)
+		description = "Game style: a window like the game's own collection log. Grand showcase: a big stage, the item floating in a rune circle. Collectible card: a trading card with a foil border. Banner: a compact card with the page's slots. Plaque: a slim minimal bar", position = 1, section = lookSection)
 	default Design design()
 	{
 		return Design.NATIVE;
