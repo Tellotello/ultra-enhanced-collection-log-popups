@@ -229,6 +229,33 @@ public class DataTest
 	}
 
 	@Test
+	public void doomUniquesByDelveLevel()
+	{
+		// The wiki's cumulative chances: Eye of Ayak ~1/148 by delve 8, Mokhaiotl cloth ~1/111 by delve 9, Dom ~1/231 by 8.
+		assertEquals(148, 1 / DelveRates.estimate("Eye of Ayak", 8).getChance(), 1);
+		assertEquals(148, 1 / DelveRates.estimate("Eye of Ayak (uncharged)", 8).getChance(), 1);
+		assertEquals(111, 1 / DelveRates.estimate("Mokhaiotl cloth", 9).getChance(), 1);
+		assertEquals(231, 1 / DelveRates.estimate("Dom", 8).getChance(), 1);
+		assertEquals(1350, 1 / DelveRates.estimate("Avernic treads", 4).getChance(), 1);
+		// Deeper than 9 keeps rolling at the delve 9 rate.
+		assertTrue(DelveRates.estimate("Eye of Ayak", 12).getChance() > DelveRates.estimate("Eye of Ayak", 9).getChance());
+		// Depth not known: no single chance, but the per-level range.
+		final DelveRates.Estimate unknown = DelveRates.estimate("Eye of Ayak", -1);
+		assertTrue(!unknown.hasChance());
+		assertEquals(1 / 2000.0, unknown.getPerLevelLow(), 1e-9);
+		assertEquals(1 / 540.0, unknown.getPerLevelHigh(), 1e-9);
+		assertNull(DelveRates.estimate("Twisted bow", 8));
+
+		final KillCounts k = new KillCounts();
+		assertEquals(-1, k.deepestDelve(0, 60_000));
+		k.onChat("Delve level: 5 duration: <col=ff0000>1:23</col>. Personal best: 1:01", 1_000);
+		assertEquals(5, k.deepestDelve(2_000, 60_000));
+		k.onChat("<col=ef1020>Delve level: 8+ (12) duration:</col> 0:58", 3_000);
+		assertEquals(12, k.deepestDelve(4_000, 60_000));
+		assertEquals(-1, k.deepestDelve(100_000, 60_000));
+	}
+
+	@Test
 	public void indexMatchesChargedVariants()
 	{
 		// The log keeps the uncharged sceptre; the chat names the charged one received.

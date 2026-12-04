@@ -22,6 +22,8 @@ public class KillCounts
 		Pattern.CASE_INSENSITIVE);
 	private static final Pattern BARROWS = Pattern.compile("Your Barrows chest count is: ?(?<n>[0-9,]+)", Pattern.CASE_INSENSITIVE);
 	private static final Pattern TAGS = Pattern.compile("<[^>]*>");
+	// "Delve level: 5 duration: 1:23", or "Delve level: 8+ (12) duration: ..." past delve 8.
+	private static final Pattern DELVE = Pattern.compile("Delve level: (?:(?<n>\\d+)|8\\+ \\((?<deep>\\d+)\\)) duration");
 	/**
 	 * How long a count for the item's own page stays tied to its drops. Chest rewards (Colosseum, raids, Barrows) are
 	 * claimed a while after the kill that counted.
@@ -78,6 +80,8 @@ public class KillCounts
 	/** Monsters the player got loot from this session (Slayer monsters have no kill count line), by lower-case name. */
 	private final Map<String, Loot> lootKills = new HashMap<>();
 	private Loot lastLoot;
+	private int delveLevel = -1;
+	private long delveMillis;
 
 	/** Kills of one monster this session, counted from its loot. */
 	@Value
@@ -110,6 +114,16 @@ public class KillCounts
 	/** Feeds one chat line; returns the count it carried, or null. */
 	public Count onChat(String message, long now)
 	{
+		if (message.contains("Delve level"))
+		{
+			final Matcher d = DELVE.matcher(TAGS.matcher(message).replaceAll(""));
+			if (d.find())
+			{
+				delveLevel = Integer.parseInt(d.group("n") != null ? d.group("n") : d.group("deep"));
+				delveMillis = now;
+			}
+			return null;
+		}
 		// Every game message comes through here; skip the regexes for the vast majority that can't be a count.
 		if (message.indexOf("count") < 0 && message.indexOf("Treasure Trail") < 0)
 		{
@@ -151,6 +165,15 @@ public class KillCounts
 	}
 
 	/** Forget everything (logout or account switch). */
+	/**
+	 * The deepest Doom of Mokhaiotl delve level the current run cleared, or -1 if none was seen in the last
+	 * {@code maxAgeMillis}. Each level's line replaces the last; a new run starts again from delve 1.
+	 */
+	public int deepestDelve(long now, long maxAgeMillis)
+	{
+		return delveLevel > 0 && now - delveMillis <= maxAgeMillis ? delveLevel : -1;
+	}
+
 	public void reset()
 	{
 		last = null;
@@ -158,6 +181,7 @@ public class KillCounts
 		sessions.clear();
 		lootKills.clear();
 		lastLoot = null;
+		delveLevel = -1;
 	}
 
 	public Count getLast()

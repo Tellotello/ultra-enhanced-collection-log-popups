@@ -1,6 +1,7 @@
 package com.clogpopupultra;
 
 import com.clogpopupultra.data.ClogIndex;
+import com.clogpopupultra.data.DelveRates;
 import com.clogpopupultra.data.DropRates;
 import com.clogpopupultra.data.KillCounts;
 import com.clogpopupultra.data.ProfileStore;
@@ -34,6 +35,8 @@ public class PopupFactory
 	private static final long KC_MAX_AGE = 60_000;
 	/** Loot from a monster is tied to a new slot that arrives within this long (the same tick, normally). */
 	private static final long LOOT_MAX_AGE = 10_000;
+	// From the last delve level cleared to the claim of its rewards.
+	private static final long DELVE_MAX_AGE = 10 * 60_000;
 
 	private final Client client;
 	private final ItemManager itemManager;
@@ -182,10 +185,14 @@ public class PopupFactory
 
 		// Without a count (Slayer monsters have none), the monster whose loot just came is the source.
 		final KillCounts.Loot loot = preview || kc != null ? null : killCounts.lastLoot(now, LOOT_MAX_AGE);
-		final DropRates.Rate rate = rates == null ? null
+		// Doom of Mokhaiotl uniques: the chance across the delve levels this run cleared (a preview shows a run to delve 8).
+		final DelveRates.Estimate delve = DelveRates.estimate(name, preview ? 8 : killCounts.deepestDelve(now, DELVE_MAX_AGE));
+		final DropRates.Rate rate = rates == null || delve != null ? null
 			: rates.find(name, pageName, kc != null ? kc.getName() : loot != null ? loot.getName() : lastSource);
-		final double[] range = rate != null || rates == null ? null : rates.range(name);
-		final RaidRates.Estimate eff = effective(rate);
+		final double[] range = delve != null ? delve.hasChance() ? null : new double[]{delve.getPerLevelLow(), delve.getPerLevelHigh()}
+			: rate != null || rates == null ? null : rates.range(name);
+		final RaidRates.Estimate eff = delve != null ? delve.hasChance() ? new RaidRates.Estimate(delve.getChance(), delve.getNote()) : null
+			: effective(rate);
 		final double chance = eff == null ? Double.NaN : eff.getChance();
 		final long[] price = price(itemId);
 		final RarityTier tier = tierFor(pet, chance, price[0], price[1] == 0);
@@ -284,12 +291,12 @@ public class PopupFactory
 			.dropChance(chance)
 			.rateLow(range == null ? Double.NaN : range[0])
 			.rateHigh(range == null ? Double.NaN : range[1])
-			.dropSource(rate == null ? loot == null ? null : loot.getName()
+			.dropSource(delve != null ? "Doom of Mokhaiotl" : rate == null ? loot == null ? null : loot.getName()
 				: rate.isRaid() ? pageName : DropRates.displaySource(rate.getSource()))
 			.rateEstimated(rate != null && rate.isConditional())
-			.rateNote(eff == null ? null : eff.getNote() != null ? eff.getNote() : rate.rollUnit() != null
+			.rateNote(delve != null ? delve.getNote() : eff == null ? null : eff.getNote() != null ? eff.getNote() : rate.rollUnit() != null
 				? "Per reward " + rate.rollUnit() + "; a game gives several, so luck is not worked out" : RaidRates.modeNote(name))
-			.ratePer(rate == null ? "kill" : rate.isRaid() ? "raid" : rate.rollUnit() != null ? rate.rollUnit()
+			.ratePer(delve != null && delve.hasChance() ? "run to delve " + delve.getLevel() : rate == null ? "kill" : rate.isRaid() ? "raid" : rate.rollUnit() != null ? rate.rollUnit()
 				: rate.getWaves() > 0 ? "run" : "kill")
 			.value(price[0])
 			.valueIsAlch(price[1] == 1)

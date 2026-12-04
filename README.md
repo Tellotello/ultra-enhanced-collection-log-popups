@@ -45,6 +45,8 @@ Use **Show a preview** in the settings to see any tier without waiting for a dro
   (ornament kits, dust, jewels, Lil' Zik) show the wiki's chance per completion.
 - Fortis Colosseum rewards show the chance per full run: the chest rolls after every wave, so all twelve waves'
   rolls are combined. The count is your Sol Heredit kill count.
+- Doom of Mokhaiotl uniques show the chance across the delve levels your run cleared, read from the game's
+  "Delve level" lines: every level rolls, at better odds the deeper it is.
 - Nothing is sent over the network.
 
 ### Other plugins
