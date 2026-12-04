@@ -22,6 +22,7 @@ import net.runelite.api.Player;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.game.ItemManager;
+import net.runelite.http.api.item.ItemPrice;
 
 /**
  * Gathers everything a popup shows from the client and the plugin's own memory. Runs on the client thread.
@@ -99,6 +100,24 @@ public class PopupFactory
 			store.setRarest(new ProfileStore.Record(m.getItemName(), m.getDropChance(), now));
 		}
 		return m;
+	}
+
+	/**
+	 * A popup for a new slot whose name matches no log item: no page, but the rest (rate, value, kill count) as far as the
+	 * name goes. The icon and price come from the tradeable item of that name, if there is one.
+	 */
+	public PopupModel forUnmatched(String chatName)
+	{
+		int id = -1;
+		for (ItemPrice p : itemManager.search(chatName))
+		{
+			if (p.getName().equalsIgnoreCase(chatName))
+			{
+				id = p.getId();
+				break;
+			}
+		}
+		return forUnlock(id, chatName);
 	}
 
 	/** A sample popup for the preview option: a random log item of the wanted tier, nothing remembered. */
@@ -246,7 +265,7 @@ public class PopupFactory
 		return PopupModel.builder()
 			.itemId(itemId)
 			.itemName(name)
-			.icon(itemManager.getImage(itemId))
+			.icon(itemId < 0 ? null : itemManager.getImage(itemId))
 			.tier(tier)
 			.tabName(page == null ? null : page.getTab())
 			.pageName(pageName)
@@ -344,6 +363,10 @@ public class PopupFactory
 	/** {value, 1 if it is the high alchemy value}. */
 	private long[] price(int itemId)
 	{
+		if (itemId < 0)
+		{
+			return new long[]{0, 1};
+		}
 		final long ge = itemManager.getItemPrice(itemId);
 		if (ge > 0)
 		{

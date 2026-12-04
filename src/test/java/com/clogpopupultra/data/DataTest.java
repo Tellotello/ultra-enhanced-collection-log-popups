@@ -241,5 +241,14 @@ public class DataTest
 		assertEquals(Collections.singletonList(30759), idx.idsForName("Giantsoul amulet"));
 		assertEquals(Collections.singletonList(2366), idx.idsForName("Shield left half (broken)"));
 		assertTrue(idx.idsForName("Pharaoh's").isEmpty());
+
+		// Other forms by RuneLite's variation map, whatever their names: an exact log name still wins.
+		final ClogIndex byVariant = new ClogIndex(Collections.singletonList(
+			new ClogIndex.Page(1, "Other", "Miscellaneous", Arrays.asList(26945, 2366))),
+			id -> id == 26945 ? "Pharaoh's sceptre (uncharged)" : id == 26948 ? "Sceptre of the pharaoh"
+				: id == 9044 ? "Shield left half" : "Shield left half",
+			id -> id == 26945 ? Arrays.asList(26945, 26948, 9044) : Collections.singletonList(id));
+		assertEquals(Collections.singletonList(26945), byVariant.idsForName("Sceptre of the pharaoh"));
+		assertEquals(Collections.singletonList(2366), byVariant.idsForName("Shield left half"));
 	}
 }

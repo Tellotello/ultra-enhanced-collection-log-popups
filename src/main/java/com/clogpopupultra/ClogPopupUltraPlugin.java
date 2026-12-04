@@ -43,6 +43,7 @@ import net.runelite.client.events.NpcLootReceived;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.input.MouseManager;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.ItemVariationMapping;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
@@ -198,7 +199,8 @@ public class ClogPopupUltraPlugin extends Plugin
 		{
 			return false;
 		}
-		factory.setIndex(ClogIndex.load(client, id -> itemManager.getItemComposition(id).getName()));
+		factory.setIndex(ClogIndex.load(client, id -> itemManager.getItemComposition(id).getName(),
+			id -> ItemVariationMapping.getVariations(ItemVariationMapping.map(id))));
 		return true;
 	}
 
@@ -338,7 +340,9 @@ public class ClogPopupUltraPlugin extends Plugin
 			final int id = factory.resolve(name);
 			if (id < 0)
 			{
-				log.debug("'{}' is not in the collection log index; skipped", name);
+				// The game said it is a new slot: show it anyway, without the page.
+				log.debug("'{}' matches no collection log item; shown without its page", name);
+				overlay.enqueue(factory.forUnmatched(name));
 				continue;
 			}
 			overlay.enqueue(factory.forUnlock(id, name));

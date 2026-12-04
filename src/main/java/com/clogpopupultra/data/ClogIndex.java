@@ -1,6 +1,7 @@
 package com.clogpopupultra.data;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -43,12 +44,21 @@ public class ClogIndex
 	private final List<Page> pages;
 	private final Map<Integer, List<Page>> pagesByItem = new HashMap<>();
 	private final Map<String, List<Integer>> idsByName = new HashMap<>();
-	// Log names without a trailing "(uncharged)"-style suffix: the log keeps "Pharaoh's sceptre (uncharged)", the chat names
-	// the charged one received.
+	// The log keeps one form of an item ("Pharaoh's sceptre (uncharged)") while the chat names the one received ("Pharaoh's
+	// sceptre"): log items by the names of their other forms, and by their own name without a trailing "(...)".
+	private final Map<String, List<Integer>> idsByVariant = new HashMap<>();
 	private final Map<String, List<Integer>> idsByBase = new HashMap<>();
 	private final Map<Integer, String> nameById = new HashMap<>();
 
 	public ClogIndex(List<Page> pages, IntFunction<String> itemName)
+	{
+		this(pages, itemName, id -> Collections.emptyList());
+	}
+
+	/**
+	 * @param variants an item's other forms (charged, uncharged, ornamented...), e.g. from RuneLite's item variation map
+	 */
+	public ClogIndex(List<Page> pages, IntFunction<String> itemName, IntFunction<Collection<Integer>> variants)
 	{
 		this.pages = Collections.unmodifiableList(pages);
 		for (Page p : pages)
@@ -68,6 +78,18 @@ public class ClogIndex
 						{
 							idsByBase.computeIfAbsent(base, k -> new ArrayList<>()).add(id);
 						}
+						for (int v : variants.apply(id))
+						{
+							final String vn = v == id ? null : itemName.apply(v);
+							if (vn != null && !norm(vn).equals(norm(name)))
+							{
+								final List<Integer> ids = idsByVariant.computeIfAbsent(norm(vn), k -> new ArrayList<>());
+								if (!ids.contains(id))
+								{
+									ids.add(id);
+								}
+							}
+						}
 					}
 				}
 			}
@@ -75,7 +97,7 @@ public class ClogIndex
 	}
 
 	/** Reads the index from the cache. Must run on the client thread. */
-	public static ClogIndex load(Client client, IntFunction<String> itemName)
+	public static ClogIndex load(Client client, IntFunction<String> itemName, IntFunction<Collection<Integer>> variants)
 	{
 		final List<Page> pages = new ArrayList<>();
 		final EnumComposition tabs = client.getEnum(TABS_ENUM);
@@ -94,7 +116,7 @@ public class ClogIndex
 				pages.add(new Page(pageStructId, tabName, page.getStringValue(PARAM_PAGE_NAME), items));
 			}
 		}
-		final ClogIndex index = new ClogIndex(pages, itemName);
+		final ClogIndex index = new ClogIndex(pages, itemName, variants);
 		log.debug("Collection log index: {} pages, {} items", pages.size(), index.itemCount());
 		return index;
 	}
@@ -125,8 +147,8 @@ public class ClogIndex
 	}
 
 	/**
-	 * Log item ids with this name (case-insensitive), in log order; empty if it isn't a log item. A name that only
-	 * differs by a trailing "(...)" (a charged or uncharged variant) matches when nothing matches exactly.
+	 * Log item ids with this name (case-insensitive), in log order; empty if it isn't a log item. When nothing matches
+	 * exactly, the name of another form of a log item matches it, then a name that only differs by a trailing "(...)".
 	 */
 	public List<Integer> idsForName(String name)
 	{
@@ -134,6 +156,11 @@ public class ClogIndex
 		if (exact != null)
 		{
 			return exact;
+		}
+		final List<Integer> variant = idsByVariant.get(norm(name));
+		if (variant != null)
+		{
+			return variant;
 		}
 		final String base = base(name);
 		final List<Integer> byBase = idsByBase.get(base);
