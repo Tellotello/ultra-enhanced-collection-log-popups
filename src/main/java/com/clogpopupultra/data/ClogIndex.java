@@ -43,6 +43,9 @@ public class ClogIndex
 	private final List<Page> pages;
 	private final Map<Integer, List<Page>> pagesByItem = new HashMap<>();
 	private final Map<String, List<Integer>> idsByName = new HashMap<>();
+	// Log names without a trailing "(uncharged)"-style suffix: the log keeps "Pharaoh's sceptre (uncharged)", the chat names
+	// the charged one received.
+	private final Map<String, List<Integer>> idsByBase = new HashMap<>();
 	private final Map<Integer, String> nameById = new HashMap<>();
 
 	public ClogIndex(List<Page> pages, IntFunction<String> itemName)
@@ -60,6 +63,11 @@ public class ClogIndex
 					{
 						nameById.put(id, name);
 						idsByName.computeIfAbsent(norm(name), k -> new ArrayList<>()).add(id);
+						final String base = base(name);
+						if (!base.equals(norm(name)))
+						{
+							idsByBase.computeIfAbsent(base, k -> new ArrayList<>()).add(id);
+						}
 					}
 				}
 			}
@@ -116,10 +124,24 @@ public class ClogIndex
 		return nameById.get(itemId);
 	}
 
-	/** Log item ids with this name (case-insensitive), in log order; empty if it isn't a log item. */
+	/**
+	 * Log item ids with this name (case-insensitive), in log order; empty if it isn't a log item. A name that only
+	 * differs by a trailing "(...)" (a charged or uncharged variant) matches when nothing matches exactly.
+	 */
 	public List<Integer> idsForName(String name)
 	{
-		return idsByName.getOrDefault(norm(name), Collections.emptyList());
+		final List<Integer> exact = idsByName.get(norm(name));
+		if (exact != null)
+		{
+			return exact;
+		}
+		final String base = base(name);
+		final List<Integer> byBase = idsByBase.get(base);
+		if (byBase != null)
+		{
+			return byBase;
+		}
+		return idsByName.getOrDefault(base, Collections.emptyList());
 	}
 
 	public boolean isPet(int itemId)
@@ -184,5 +206,11 @@ public class ClogIndex
 	static String norm(String s)
 	{
 		return s == null ? "" : s.toLowerCase(Locale.ROOT).replace(' ', ' ').trim();
+	}
+
+	/** "pharaoh's sceptre" for "Pharaoh's sceptre (uncharged)". */
+	static String base(String s)
+	{
+		return norm(s).replaceAll("\\s*\\([^()]*\\)$", "");
 	}
 }

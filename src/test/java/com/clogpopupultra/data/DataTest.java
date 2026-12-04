@@ -196,6 +196,11 @@ public class DataTest
 		assertTrue(!r.find("Thread of Elidinis", "Tombs of Amascut", null).isConditional());
 		// Mystery boxes and the Sandwich lady: a range.
 		assertEquals(1 / 448.0, r.range("Stale baguette")[0], 1e-5);
+		// Logged as the uncharged item, listed on the wiki as the charged one: a range by Pyramid Plunder room.
+		assertNull(r.find("Pharaoh's sceptre (uncharged)", "Miscellaneous", null));
+		assertEquals(1 / 4200.0, r.range("Pharaoh's sceptre (uncharged)")[0], 1e-6);
+		assertEquals(1 / 650.0, r.range("Pharaoh's sceptre (uncharged)")[1], 1e-6);
+		assertEquals(1 / 16.0, r.find("Giantsoul amulet (uncharged)", "Royal Titans", "Royal Titans").getChance(), 1e-6);
 		// Rolled several times per game: no luck against the game count.
 		assertEquals("permit", r.find("Tiny tempor", "Tempoross", "Tempoross").rollUnit());
 		assertEquals("roll", r.find("Phoenix", "Wintertodt", "Wintertodt").rollUnit());
@@ -221,5 +226,20 @@ public class DataTest
 		assertEquals("Zulrah", idx.bestPage(12921, null).getName());
 		assertEquals("Zulrah", idx.bestPage(12921, "Zulrah").getName());
 		assertEquals(3, idx.itemCount());
+	}
+
+	@Test
+	public void indexMatchesChargedVariants()
+	{
+		// The log keeps the uncharged sceptre; the chat names the charged one received.
+		final ClogIndex idx = new ClogIndex(Arrays.asList(
+			new ClogIndex.Page(1, "Other", "Miscellaneous", Arrays.asList(26945, 2366)),
+			new ClogIndex.Page(2, "Bosses", "Royal Titans", Collections.singletonList(30759))),
+			id -> id == 26945 ? "Pharaoh's sceptre (uncharged)" : id == 2366 ? "Shield left half" : "Giantsoul amulet (uncharged)");
+		assertEquals(Collections.singletonList(26945), idx.idsForName("Pharaoh's sceptre"));
+		assertEquals(Collections.singletonList(26945), idx.idsForName("Pharaoh's sceptre (uncharged)"));
+		assertEquals(Collections.singletonList(30759), idx.idsForName("Giantsoul amulet"));
+		assertEquals(Collections.singletonList(2366), idx.idsForName("Shield left half (broken)"));
+		assertTrue(idx.idsForName("Pharaoh's").isEmpty());
 	}
 }

@@ -68,6 +68,14 @@ public class PopupFactory
 			return -1;
 		}
 		final List<Integer> ids = index.idsForName(name);
+		// Several log items can share a name: the new slot is one not obtained yet.
+		for (int id : ids)
+		{
+			if (!store.obtained().contains(id))
+			{
+				return id;
+			}
+		}
 		return ids.isEmpty() ? -1 : ids.get(0);
 	}
 
