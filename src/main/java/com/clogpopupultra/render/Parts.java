@@ -24,9 +24,11 @@ import java.util.Random;
 /** Building blocks the designs share: medallions, stat tiles, chips, bars. All drawn in base coordinates. */
 final class Parts
 {
-	static final Color LUCKY = new Color(0x3DDC84);
+	// Green and red, nudged toward teal and a darker vermilion so the two ends still differ for colourblind players (a
+	// pure green and red both read as olive to them).
+	static final Color LUCKY = new Color(0x2CCFD2);
 	static final Color NEUTRAL = new Color(0xF4D03F);
-	static final Color DRY = new Color(0xFF5A4F);
+	static final Color DRY = new Color(0xD8432A);
 
 	private Parts()
 	{
