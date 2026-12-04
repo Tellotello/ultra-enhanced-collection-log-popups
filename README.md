@@ -17,7 +17,8 @@ An independent plugin: it is not affiliated with, and shares no code with, Colle
 - **Personal records**: celebrates a new rarest slot (by drop rate; clue rewards and guaranteed drops don't count).
 - **Rarity tiers** (Common, Uncommon, Rare, Very rare, Legendary, Pet) by GE value (drop rate for untradeables) by default, or
   by drop rate, value or both, with every threshold editable. Each tier has its own colours, glow, light rays, sparkles and sound.
-- **Flair**: a soft cinematic vignette for the biggest drops, confetti for completed pages and pets.
+- **Flair**: a soft cinematic vignette for the biggest drops, confetti for completed pages and pets. Effects at
+  0 stops all motion, for anyone sensitive to it: the popup just appears, still, and fades out.
 - **Hover** the popup to read details about slots, the rate and the luck curve (previews also pause).
 - **Click** the popup to close it early. Clicks anywhere else go to the game as usual.
 - **Size**: 75% by default, which suits most clients; small labels switch to the game's own small font so they stay

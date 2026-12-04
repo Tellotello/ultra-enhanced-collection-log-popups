@@ -46,11 +46,13 @@ public class LiveCard
 	private BufferedImage reflection;
 	/** Draw everything finished from the first frame (no type-in or count-up), so screenshots catch it whole. */
 	private final boolean instant;
+	private final boolean still;
 	private boolean heroDirty;
 
-	public LiveCard(PopupDesign design, PopupModel model, Style style, float scale, boolean instant)
+	public LiveCard(PopupDesign design, PopupModel model, Style style, float scale, boolean instant, boolean still)
 	{
 		this.instant = instant;
+		this.still = still;
 		this.design = design;
 		this.model = model;
 		this.style = style;
@@ -167,7 +169,7 @@ public class LiveCard
 		// Drops in from above with a little overshoot, then bobs.
 		final double in = instant ? 1 : Math.min(1, Math.max(0, (t - 0.1) / 0.7));
 		final double back = 1 + 2.2 * Math.pow(in - 1, 3) + 1.2 * Math.pow(in - 1, 2);
-		final double bob = Math.sin(t * 1.8) * 5 * scale;
+		final double bob = still ? 0 : Math.sin(t * 1.8) * 5 * scale;
 		final double drop = (1 - back) * -60 * scale;
 		final double s = 0.6 + 0.4 * back;
 		final int cx = x + iconX;

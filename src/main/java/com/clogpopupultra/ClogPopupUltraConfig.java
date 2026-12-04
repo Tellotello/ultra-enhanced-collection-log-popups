@@ -156,7 +156,9 @@ public interface ClogPopupUltraConfig extends Config
 
 	@Range(max = 100)
 	@Units(Units.PERCENT)
-	@ConfigItem(keyName = "effects", name = "Effects", description = "Glow, rays, sparkles and the rune circle. 0 turns them off.",
+	@ConfigItem(keyName = "effects", name = "Effects",
+		description = "Glow, rays, sparkles and the rune circle. 0 also stops all motion: no pop-in, floating item, type-in, "
+			+ "confetti or dimming.",
 		position = 0, section = flairSection)
 	default int effects()
 	{

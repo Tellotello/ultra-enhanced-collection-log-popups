@@ -20,6 +20,7 @@ public class Scene
 	private final PopupDesign design;
 	private final float scale;
 	private final boolean instant;
+	private final boolean still;
 	private java.util.List<Hotspot> hotspots;
 	private final Effects effects;
 	private final GrandEffects grand;
@@ -27,13 +28,15 @@ public class Scene
 	/**
 	 * @param instant draw the card complete and opaque from the first frame (the effects still animate), so plugins
 	 *                that screenshot the next frame after a new slot catch the whole popup
+	 * @param effectIntensity 0 also stops all motion: the card appears whole and still, and only fades out
 	 */
 	public Scene(PopupDesign design, PopupModel model, Style style, float scale, float effectIntensity, boolean instant)
 	{
 		this.design = design;
 		this.scale = scale;
-		this.instant = instant;
-		this.card = new LiveCard(design, model, style, scale, instant);
+		this.still = effectIntensity <= 0;
+		this.instant = instant || still;
+		this.card = new LiveCard(design, model, style, scale, this.instant, still);
 		// Item sprites load asynchronously; repaint the card as each arrives so no frame keeps a blank icon.
 		whenLoaded(model.getIcon());
 		if (model.getPageSlots() != null)
@@ -115,7 +118,7 @@ public class Scene
 		// Ease-out-back pop in, gentle shrink on the way out.
 		final double pop = 1 + 2.4 * Math.pow(in - 1, 3) + 1.4 * Math.pow(in - 1, 2);
 		// Instant: a small pop that starts at 97% so the first frame already shows the whole card.
-		final double scale = (instant ? 0.97 + 0.03 * pop : 0.86 + 0.14 * pop) * (1 - 0.06 * out);
+		final double scale = still ? 1 : (instant ? 0.97 + 0.03 * pop : 0.86 + 0.14 * pop) * (1 - 0.06 * out);
 		final double cx = x + card.getWidth() / 2.0;
 		final double cy = y + card.getHeight() / 2.0;
 

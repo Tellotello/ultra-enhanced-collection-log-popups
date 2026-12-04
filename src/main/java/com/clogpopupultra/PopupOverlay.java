@@ -335,12 +335,12 @@ public class PopupOverlay extends Overlay
 		final boolean menuOpen = client.isMenuOpen();
 		final float opacity = menuOverlaps() ? MENU_FADE : 1f;
 		final float life = (float) (Math.min(1, elapsed / 0.4) * (1 - closing));
-		if (config.cinematicFrom().includes(m.getTier()) && !menuOpen)
+		if (config.effects() > 0 && config.cinematicFrom().includes(m.getTier()) && !menuOpen)
 		{
 			cinematic(g, cw, ch, life);
 		}
 		scene.draw(g, x, y, elapsed, closing, opacity);
-		if (config.confetti() && (m.isPageComplete() || m.isPet()) && Confetti.isActive(elapsed))
+		if (config.effects() > 0 && config.confetti() && (m.isPageComplete() || m.isPet()) && Confetti.isActive(elapsed))
 		{
 			Confetti.paint(g, cw, ch, m.getTier(), m.isPet(), elapsed, (1f - (float) closing) * (menuOpen ? MENU_FADE : 1f));
 		}
