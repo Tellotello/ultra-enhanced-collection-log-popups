@@ -72,6 +72,8 @@ public class PopupOverlay extends Overlay
 	private final TooltipComponent tooltip = new TooltipComponent();
 	/** Popup opacity while the right-click menu is open over it. */
 	private static final float MENU_FADE = 0.15f;
+	// Hover details wait this long, so a mouse already over the popup stays out of screenshots taken as it opens.
+	private static final double HOVER_DELAY = 2.0;
 	private volatile boolean clearRequested;
 	/** Where a click closes the popup, in canvas pixels; null when nothing can be closed. Read on the AWT thread. */
 	private volatile Rectangle clickArea;
@@ -391,7 +393,7 @@ public class PopupOverlay extends Overlay
 	{
 		final Point mouse = client.getMouseCanvasPosition();
 		hovered = mouse != null && cardOnScreen != null && cardOnScreen.contains(mouse.getX(), mouse.getY());
-		if (!hovered || !config.hoverDetails() || elapsed < Scene.ENTRY || opacity < 1f)
+		if (!hovered || !config.hoverDetails() || elapsed < HOVER_DELAY || opacity < 1f)
 		{
 			return;
 		}

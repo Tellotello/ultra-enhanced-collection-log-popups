@@ -136,7 +136,8 @@ public interface ClogPopupUltraConfig extends Config
 	}
 
 	@ConfigItem(keyName = "hoverDetails", name = "Hover details",
-		description = "Hovering the popup shows details for slots, the rate and the luck chart. Previews also pause while hovered.",
+		description = "Hovering the popup shows details for slots, the rate and the luck chart, from 2 seconds after it opens "
+			+ "(so screenshots taken as it opens stay clean). Previews also pause while hovered.",
 		position = 3, section = detailSection)
 	default boolean hoverDetails()
 	{
