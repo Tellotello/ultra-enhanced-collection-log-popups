@@ -19,6 +19,7 @@ public class ProfileStore
 	private static final String OBTAINED = "obtained";
 	private static final String RAREST = "rarest";
 	private static final String LAST_SLOT_KC = "lastSlotKc.";
+	private static final String CLOSE_HINTS = "closeHintsShown";
 
 	@Value
 	public static class Record
@@ -130,6 +131,18 @@ public class ProfileStore
 	{
 		configManager.setRSProfileConfiguration(ClogPopupUltraConfig.GROUP, RAREST,
 			r.getName().replace("|", "") + "|" + r.getChance() + "|" + r.getMillis());
+	}
+
+	/** How many popups have shown the "Click to close" hint, on any account. */
+	public int closeHintsShown()
+	{
+		final Integer n = configManager.getConfiguration(ClogPopupUltraConfig.GROUP, CLOSE_HINTS, Integer.class);
+		return n == null ? 0 : n;
+	}
+
+	public void closeHintShown()
+	{
+		configManager.setConfiguration(ClogPopupUltraConfig.GROUP, CLOSE_HINTS, closeHintsShown() + 1);
 	}
 
 	public int lastSlotKc(String page)

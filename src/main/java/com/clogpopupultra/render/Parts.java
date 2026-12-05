@@ -29,6 +29,8 @@ final class Parts
 	static final Color LUCKY = new Color(0x2CCFD2);
 	static final Color NEUTRAL = new Color(0xF4D03F);
 	static final Color DRY = new Color(0xD8432A);
+	/** Shown on the first few popups ever, so nobody is stuck behind one. */
+	static final String CLOSE_HINT = "Click to close";
 
 	private Parts()
 	{

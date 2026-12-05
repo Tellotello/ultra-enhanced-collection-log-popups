@@ -74,6 +74,10 @@ public class PopupOverlay extends Overlay
 	private static final float MENU_FADE = 0.15f;
 	// Hover details wait this long, so a mouse already over the popup stays out of screenshots taken as it opens.
 	private static final double HOVER_DELAY = 2.0;
+	// Damage taken this long before a popup opens, or any time while it shows, puts it aside.
+	private static final long DAMAGE_LOOKBACK_MILLIS = 5_000;
+	private volatile long lastDamageMillis;
+	private long sceneStartMillis;
 	private volatile boolean clearRequested;
 	/** Where a click closes the popup, in canvas pixels; null when nothing can be closed. Read on the AWT thread. */
 	private volatile Rectangle clickArea;
@@ -264,6 +268,7 @@ public class PopupOverlay extends Overlay
 
 		final int cw = client.getCanvasWidth();
 		final int ch = client.getCanvasHeight();
+		final Rectangle area = popupArea(cw, ch);
 		if (scene == null)
 		{
 			final Pending p = queue.peekFirst();
@@ -272,16 +277,17 @@ public class PopupOverlay extends Overlay
 				return null;
 			}
 			queue.removeFirst();
-			scene = build(p.model, cw, ch);
+			scene = build(p.model, area.width, area.height);
+			sceneStartMillis = System.currentTimeMillis();
 			log.debug("[clog] popup on screen: {} (tick {})", p.model.getItemName(), client.getTickCount());
 			elapsed = 0;
 			shown = 0;
 			closing = 0;
 			sounds.play(p.model.getTier());
 		}
-		else if (dirty || cw != sceneCanvasW || ch != sceneCanvasH)
+		else if (dirty || area.width != sceneCanvasW || area.height != sceneCanvasH)
 		{
-			scene = build(scene.getModel(), cw, ch);
+			scene = build(scene.getModel(), area.width, area.height);
 		}
 		dirty = false;
 
@@ -316,26 +322,28 @@ public class PopupOverlay extends Overlay
 		}
 
 		final PopupModel m = scene.getModel();
-		final int x = (cw - scene.getWidth()) / 2;
+		final int x = area.x + (area.width - scene.getWidth()) / 2;
 		final int y;
 		switch (config.anchor())
 		{
 			case TOP:
-				y = Math.max(scene.margin() / 3, (int) (ch * 0.05));
+				y = area.y + Math.max(scene.margin() / 3, (int) (area.height * 0.05));
 				break;
 			case BOTTOM:
-				y = ch - scene.getHeight() - (int) (ch * 0.08);
+				y = area.y + area.height - scene.getHeight() - (int) (area.height * 0.08);
 				break;
 			default:
-				y = (ch - scene.getHeight()) / 2;
+				y = area.y + (area.height - scene.getHeight()) / 2;
 		}
 		cardOnScreen = new Rectangle(x, y, scene.getWidth(), scene.getHeight());
+		// Hit while it shows (or just before): it fades right down and every click goes to the game, for the rest of its time.
+		final boolean aside = lastDamageMillis > 0 && lastDamageMillis >= sceneStartMillis - DAMAGE_LOOKBACK_MILLIS;
 		// Not while it is still opening, so a click already on its way to the game doesn't close it by accident.
-		clickArea = elapsed >= Scene.ENTRY && closing == 0 ? cardOnScreen : null;
+		clickArea = !aside && elapsed >= Scene.ENTRY && closing == 0 ? cardOnScreen : null;
 
 		// Any open right-click menu stays readable: the whole show (dim, card, confetti) fades right down.
-		final boolean menuOpen = client.isMenuOpen();
-		final float opacity = menuOverlaps() ? MENU_FADE : 1f;
+		final boolean menuOpen = client.isMenuOpen() || aside;
+		final float opacity = aside || menuOverlaps() ? MENU_FADE : 1f;
 		final float life = (float) (Math.min(1, elapsed / 0.4) * (1 - closing));
 		if (config.effects() > 0 && config.cinematicFrom().includes(m.getTier()) && !menuOpen)
 		{
@@ -416,6 +424,26 @@ public class PopupOverlay extends Overlay
 				return;
 			}
 		}
+	}
+
+	/** The local player took damage: the popup on screen (or one opening within a few seconds) steps aside. */
+	public void onDamage()
+	{
+		lastDamageMillis = System.currentTimeMillis();
+	}
+
+	/**
+	 * Where the popup goes: the whole window in resizable mode, the game view in fixed mode, so it stays off the inventory,
+	 * prayer and tabs there.
+	 */
+	private Rectangle popupArea(int cw, int ch)
+	{
+		if (client.isResized() || client.getViewportWidth() <= 0 || client.getViewportHeight() <= 0)
+		{
+			return new Rectangle(0, 0, cw, ch);
+		}
+		return new Rectangle(client.getViewportXOffset(), client.getViewportYOffset(), client.getViewportWidth(),
+			client.getViewportHeight());
 	}
 
 	private Scene build(PopupModel m, int cw, int ch)

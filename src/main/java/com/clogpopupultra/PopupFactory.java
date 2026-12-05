@@ -35,6 +35,8 @@ public class PopupFactory
 	private static final long KC_MAX_AGE = 60_000;
 	/** Loot from a monster is tied to a new slot that arrives within this long (the same tick, normally). */
 	private static final long LOOT_MAX_AGE = 10_000;
+	// Real popups that say "Click to close" before it is assumed known.
+	private static final int CLOSE_HINTS = 3;
 	// From the last delve level cleared to the claim of its rewards.
 	private static final long DELVE_MAX_AGE = 10 * 60_000;
 
@@ -90,6 +92,10 @@ public class PopupFactory
 	{
 		final long now = System.currentTimeMillis();
 		final PopupModel m = build(itemId, chatName, now, false, -1);
+		if (m.isCloseHint())
+		{
+			store.closeHintShown();
+		}
 		if (index != null && index.contains(itemId))
 		{
 			store.addObtained(Collections.singletonList(itemId));
@@ -310,6 +316,7 @@ public class PopupFactory
 			.world(config.showSignature() ? client.getWorld() : -1)
 			.timestampMillis(now)
 			.preview(preview)
+			.closeHint(config.clickToClose() && (preview || store.closeHintsShown() < CLOSE_HINTS))
 			.build();
 	}
 

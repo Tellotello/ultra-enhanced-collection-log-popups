@@ -154,6 +154,10 @@ public class ShowcaseDesign implements PopupDesign
 		final float count = ease(clamp((r - 0.15f) / 0.75f));
 
 		Gfx.spacedCentered(g, m.isPreview() ? "PREVIEW" : "NEW COLLECTION LOG SLOT", CX, 34, s.bold(16f), GOLD, 3);
+		if (m.isCloseHint())
+		{
+			Gfx.text(g, Parts.CLOSE_HINT, 24, 34, s.small(16f), Gfx.TEXT_DIM);
+		}
 		title(g, m, s, clamp(r / 0.55f));
 		fade(g, alpha(r, 0.25f, 0.5f), fg -> pill(fg, s, m.getTier()));
 		fade(g, alpha(r, 0.3f, 0.6f), fg -> headline(fg, m, s, count));

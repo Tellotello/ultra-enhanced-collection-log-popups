@@ -90,6 +90,8 @@ public class PopupModel
 	long timestampMillis;
 	/** True for the preview option and the dev command, so the popup can say so. */
 	boolean preview;
+	/** Show a small "Click to close" (the first few popups ever, and previews). */
+	boolean closeHint;
 
 	@Value
 	public static class PageSlot

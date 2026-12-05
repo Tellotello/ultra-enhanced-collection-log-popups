@@ -158,6 +158,10 @@ public class NativeDesign implements PopupDesign
 		{
 			Gfx.textRight(g, "#" + Gfx.number(m.getLogObtained()), W - PAD - 10, PAD + 20, text, Gfx.OSRS_YELLOW);
 		}
+		if (m.isCloseHint())
+		{
+			Gfx.text(g, Parts.CLOSE_HINT, PAD + 10, PAD + 20, s.small(16f), Gfx.TEXT_DIM);
+		}
 
 		// The item in a slot, its tier under it.
 		box(g, PAD, MID_Y, LEFT_W, MID_H, BOX, bg);

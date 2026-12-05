@@ -277,6 +277,10 @@ public class CardDesign implements PopupDesign
 	private static String story(PopupModel m)
 	{
 		final List<String> l = new ArrayList<>();
+		if (m.isCloseHint())
+		{
+			l.add(Parts.CLOSE_HINT + ".");
+		}
 		if (m.isNewRecord())
 		{
 			l.add("Your rarest slot ever.");

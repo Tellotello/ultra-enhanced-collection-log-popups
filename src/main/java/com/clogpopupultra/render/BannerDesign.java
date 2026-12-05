@@ -124,6 +124,10 @@ public class BannerDesign implements PopupDesign
 			}
 			x += Parts.chip(g, s, x, 16, b[0], Parts.badgeColor(b[1])) + 6;
 		}
+		if (m.isCloseHint() && x + Gfx.width(g, Parts.CLOSE_HINT, s.small(16f)) + 8 <= TEXT_R)
+		{
+			Gfx.textRight(g, Parts.CLOSE_HINT, TEXT_R, 32, s.small(16f), Gfx.TEXT_DIM);
+		}
 
 		// Line 2: the name.
 		final Font nf = Gfx.fit(g, m.getItemName(), s.getBold(), new float[]{32f, 24f, 16f}, maxW);

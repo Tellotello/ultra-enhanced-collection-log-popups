@@ -20,7 +20,9 @@ An independent plugin: it is not affiliated with, and shares no code with, Colle
 - **Flair**: a soft cinematic vignette for the biggest drops, confetti for completed pages and pets. Effects at
   0 stops all motion, for anyone sensitive to it: the popup just appears, still, and fades out.
 - **Hover** the popup to read details about slots, the rate and the luck curve (previews also pause).
-- **Click** the popup to close it early. Clicks anywhere else go to the game as usual.
+- **Click** the popup to close it early. Clicks anywhere else go to the game as usual. If you take
+  damage while it shows, it fades right down and every click goes to the game. In fixed mode it stays inside the game
+  view, off the inventory and tabs.
 - **Size**: 75% by default, which suits most clients; small labels switch to the game's own small font so they stay
   sharp. 100%, 200% and 300% use the game fonts' exact sizes. Scale it up freely (no cap but your game window), or
   turn on **Fill screen**.

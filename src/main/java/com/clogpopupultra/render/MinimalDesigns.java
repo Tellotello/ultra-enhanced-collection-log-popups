@@ -118,7 +118,12 @@ public final class MinimalDesigns
 			final int maxW = W - x - 16;
 			final Font f16 = s.bold(16f);
 			final int tw = Gfx.spaced(g, t.getLabel().toUpperCase(), x, 26, f16, t.getPrimary(), 1);
-			Gfx.text(g, m.isPreview() ? "Preview" : "New collection log slot", x + tw + 12, 26, f16, Gfx.TEXT_DIM);
+			final String cap = m.isPreview() ? "Preview" : "New collection log slot";
+			Gfx.text(g, cap, x + tw + 12, 26, f16, Gfx.TEXT_DIM);
+			if (m.isCloseHint() && x + tw + 12 + Gfx.width(g, cap, f16) + 12 + Gfx.width(g, Parts.CLOSE_HINT, s.small(16f)) <= W - 16)
+			{
+				Gfx.textRight(g, Parts.CLOSE_HINT, W - 16, 26, s.small(16f), Gfx.TEXT_DIM);
+			}
 			final Font nf = Gfx.fit(g, m.getItemName(), s.getBold(), new float[]{32f, 24f, 16f}, maxW);
 			Gfx.text(g, Gfx.fitText(g, m.getItemName(), nf, maxW), x, 60, nf, Color.WHITE);
 			Gfx.text(g, Gfx.fitText(g, summary(m, true), f16, maxW), x, 84, f16, Gfx.TEXT_LIGHT);
