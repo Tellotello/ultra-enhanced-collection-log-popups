@@ -201,6 +201,9 @@ public class DataTest
 		assertEquals(1 / 4200.0, r.range("Pharaoh's sceptre (uncharged)")[0], 1e-6);
 		assertEquals(1 / 650.0, r.range("Pharaoh's sceptre (uncharged)")[1], 1e-6);
 		assertEquals(1 / 16.0, r.find("Giantsoul amulet (uncharged)", "Royal Titans", "Royal Titans").getChance(), 1e-6);
+		// Sailing relics: per salvage sorted, with no kill count around.
+		assertEquals(1 / 3000.0, r.find("Rusty coin", "Sea Treasures", null).getChance(), 1e-7);
+		assertEquals("Plundered salvage", r.find("Rusty coin", "Sea Treasures", null).getSource());
 		// Rolled several times per game: no luck against the game count.
 		assertEquals("permit", r.find("Tiny tempor", "Tempoross", "Tempoross").rollUnit());
 		assertEquals("roll", r.find("Phoenix", "Wintertodt", "Wintertodt").rollUnit());
