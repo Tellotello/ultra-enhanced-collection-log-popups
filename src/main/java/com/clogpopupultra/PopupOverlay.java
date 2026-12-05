@@ -3,6 +3,7 @@ package com.clogpopupultra;
 import com.clogpopupultra.model.PopupModel;
 import com.clogpopupultra.render.BannerDesign;
 import com.clogpopupultra.render.CardDesign;
+import com.clogpopupultra.render.ClassicShowcaseDesign;
 import com.clogpopupultra.render.Confetti;
 import com.clogpopupultra.render.Hotspot;
 import com.clogpopupultra.render.MinimalDesigns;
@@ -207,7 +208,7 @@ public class PopupOverlay extends Overlay
 			.killCount(10).killCountLabel("Warm up kills").dropChance(0.01).value(1000).logObtained(1).logTotal(2)
 			.timestampMillis(System.currentTimeMillis()).build();
 		final java.awt.image.BufferedImage canvas = new java.awt.image.BufferedImage(640, 400, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-		for (PopupDesign d : new PopupDesign[]{new NativeDesign(), new ShowcaseDesign(), new CardDesign(), new BannerDesign(), new MinimalDesigns.Plaque()})
+		for (PopupDesign d : new PopupDesign[]{new NativeDesign(), new ShowcaseDesign(), new ClassicShowcaseDesign(), new CardDesign(), new BannerDesign(), new MinimalDesigns.Plaque()})
 		{
 			for (boolean instant : new boolean[]{true, false})
 			{
@@ -471,6 +472,8 @@ public class PopupOverlay extends Overlay
 		{
 			case SHOWCASE:
 				return new ShowcaseDesign();
+			case CLASSIC_SHOWCASE:
+				return new ClassicShowcaseDesign();
 			case CARD:
 				return new CardDesign();
 			case BANNER:
