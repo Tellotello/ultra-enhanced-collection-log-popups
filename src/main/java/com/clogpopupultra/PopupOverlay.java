@@ -338,7 +338,8 @@ public class PopupOverlay extends Overlay
 		}
 		cardOnScreen = new Rectangle(x, y, scene.getWidth(), scene.getHeight());
 		// Hit while it shows (or just before): it fades right down and every click goes to the game, for the rest of its time.
-		final boolean aside = lastDamageMillis > 0 && lastDamageMillis >= sceneStartMillis - DAMAGE_LOOKBACK_MILLIS;
+		final boolean aside = config.fadeOnDamage() && lastDamageMillis > 0
+			&& lastDamageMillis >= sceneStartMillis - DAMAGE_LOOKBACK_MILLIS;
 		// Not while it is still opening, so a click already on its way to the game doesn't close it by accident.
 		clickArea = !aside && elapsed >= Scene.ENTRY && closing == 0 ? cardOnScreen : null;
 

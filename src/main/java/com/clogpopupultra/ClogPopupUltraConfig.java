@@ -153,6 +153,15 @@ public interface ClogPopupUltraConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(keyName = "fadeOnDamage", name = "Fade when hit",
+		description = "Taking damage while a popup shows, or just before it opens, fades it right down and lets every click "
+			+ "through to the game, so it never gets in the way in a fight. Off: the popup stays as it is.",
+		position = 5, section = detailSection)
+	default boolean fadeOnDamage()
+	{
+		return true;
+	}
+
 	// ------------------------------------------------------------------ flair
 
 	@Range(max = 100)

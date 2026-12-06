@@ -226,7 +226,10 @@ public class ClogPopupUltraPlugin extends Plugin
 		killCounts.onChat(e.getMessage(), System.currentTimeMillis());
 	}
 
-	/** Damage to the player: the popup fades right down and lets every click through, for safety in a fight. */
+	/**
+	 * Damage to the player: the popup fades right down and lets every click through, for safety in a fight (unless "Fade
+	 * when hit" is off; the overlay checks that, so turning it off also brings back a popup already faded).
+	 */
 	@Subscribe
 	public void onHitsplatApplied(HitsplatApplied e)
 	{
