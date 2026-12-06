@@ -172,6 +172,53 @@ public class DataTest
 	}
 
 	@Test
+	public void variantRates()
+	{
+		final DropRates r = DropRates.load(new Gson());
+		// Phosani's shares The Nightmare's log page but drops at its own rates.
+		assertEquals(1 / 700.0, r.find("Inquisitor's plateskirt", "The Nightmare", "Phosani's Nightmare").getChance(), 1e-8);
+		assertEquals("Phosani's Nightmare", r.find("Inquisitor's plateskirt", "The Nightmare", "Phosani's Nightmare").getSource());
+		// The team fight's count says "Nightmare"; its loot comes from "The Nightmare".
+		assertEquals(1 / 420.0, r.find("Inquisitor's plateskirt", "The Nightmare", "Nightmare").getChance(), 1e-8);
+		assertEquals(1 / 420.0, r.find("Inquisitor's plateskirt", "The Nightmare", "The Nightmare").getChance(), 1e-8);
+		assertEquals(1 / 420.0, r.find("Inquisitor's plateskirt", "The Nightmare", null).getChance(), 1e-8);
+		assertEquals(1 / 4000.0, r.find("Jar of dreams", "The Nightmare", "Phosani's Nightmare").getChance(), 1e-8);
+		assertEquals(1 / 1900.0, r.find("Jar of dreams", "The Nightmare", "Nightmare").getChance(), 1e-8);
+
+		// The Gauntlet's chest lists both modes: the count names the one played.
+		final KillCounts g = new KillCounts();
+		g.onChat("Your Gauntlet completion count is: <col=ff0000>40</col>.", 1000);
+		final KillCounts.Count regular = g.forPage("The Gauntlet", 2000, 60_000);
+		assertEquals(1 / 120.0, r.find("Crystal armour seed", "The Gauntlet", regular.getName()).getChance(), 1e-6);
+		assertEquals(1 / 2000.0, r.find("Youngllef", "The Gauntlet", regular.getName()).getChance(), 1e-8);
+		g.onChat("Your Corrupted Gauntlet completion count is: <col=ff0000>12</col>.", 3000);
+		final KillCounts.Count corrupted = g.forPage("The Gauntlet", 4000, 60_000);
+		assertEquals(12, corrupted.getCount());
+		assertEquals(1 / 50.0, r.find("Crystal armour seed", "The Gauntlet", corrupted.getName()).getChance(), 1e-6);
+		assertEquals(1 / 800.0, r.find("Youngllef", "The Gauntlet", corrupted.getName()).getChance(), 1e-8);
+		assertEquals("The Gauntlet (Corrupted Gauntlet)", KillCounts.slotKey("The Gauntlet", corrupted));
+		// A medium casket is the usual one, not Entrana's.
+		assertEquals(1 / 341.0, r.find("Gnomish firelighter", "Medium Treasure Trails", null).getChance(), 1e-5);
+		assertEquals(1 / 341.0, r.find("Gnomish firelighter", "Medium Treasure Trails", "Medium clues").getChance(), 1e-5);
+		// Per-wave variants still combine over the run.
+		assertEquals(12, r.find("Sunfire fanatic cuirass", "Fortis Colosseum", "Sol Heredit").getWaves());
+
+		final KillCounts k = new KillCounts();
+		k.onChat("Your Phosani's Nightmare kill count is: <col=ff0000>213</col>.", 1000);
+		final KillCounts.Count pn = k.forPage("The Nightmare", 2000, 60_000);
+		assertEquals(213, pn.getCount());
+		assertEquals("Phosani's Nightmare kills", pn.getLabel());
+		// Its last-slot count is kept apart from the team fight's, which counts on its own.
+		assertEquals("The Nightmare (Phosani's Nightmare)", KillCounts.slotKey("The Nightmare", pn));
+		k.onChat("Your Nightmare kill count is: <col=ff0000>58</col>.", 3000);
+		assertEquals("The Nightmare", KillCounts.slotKey("The Nightmare", k.forPage("The Nightmare", 4000, 60_000)));
+		assertEquals("Zulrah", KillCounts.slotKey("Zulrah", k.onChat("Your Zulrah kill count is: 5.", 5000)));
+		assertEquals("Callisto and Artio", KillCounts.slotKey("Callisto and Artio", k.onChat("Your Callisto kill count is: 5.", 6000)));
+		assertEquals("Hard Treasure Trails (Rare)",
+			KillCounts.slotKey("Hard Treasure Trails (Rare)", k.onChat("You have completed 9 hard Treasure Trails.", 7000)));
+	}
+
+	@Test
 	public void slayerDropsByMonster()
 	{
 		final DropRates r = DropRates.load(new Gson());

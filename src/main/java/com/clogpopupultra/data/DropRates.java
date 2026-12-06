@@ -176,7 +176,7 @@ public class DropRates
 			{
 				if (norm(r.getSource()).startsWith("reward casket (" + tier + ")"))
 				{
-					return r;
+					return byVariant(r, rates, killedNpc);
 				}
 			}
 		}
@@ -184,14 +184,54 @@ public class DropRates
 		final Rate byKill = best(rates, killedNpc);
 		if (byKill != null)
 		{
-			return byWaves(byKill, rates);
+			return byWaves(byVariant(byKill, rates, killedNpc), rates);
 		}
 		final Rate byPage = best(rates, page);
 		if (byPage != null)
 		{
-			return byWaves(byPage, rates);
+			return byWaves(byVariant(byPage, rates, killedNpc), rates);
 		}
 		return rates.size() == 1 ? byWaves(rates.get(0), rates) : null;
+	}
+
+	/** Names the wiki gives the usual version of a source it splits into variants. */
+	private static final java.util.Set<String> USUAL_VARIANTS = new java.util.HashSet<>(
+		java.util.Arrays.asList("regular", "normal", "standard"));
+
+	/**
+	 * A source the wiki splits into variants ("Reward Chest (The Gauntlet)#Corrupted" and "#Regular"): the variant the
+	 * kill count names ("Corrupted Gauntlet"), else the usual one ("Gauntlet", or a medium casket that is not
+	 * Entrana's). Variants with no usual one (per wave, per room) are left as picked.
+	 */
+	static Rate byVariant(Rate picked, List<Rate> rates, String killedNpc)
+	{
+		final int hash = picked.getSource().indexOf('#');
+		if (hash < 0)
+		{
+			return picked;
+		}
+		final String base = norm(picked.getSource().substring(0, hash));
+		final String kill = norm(killedNpc);
+		Rate usual = null;
+		for (Rate r : rates)
+		{
+			final String s = norm(r.getSource());
+			final int h = s.indexOf('#');
+			if (h < 0 || !s.substring(0, h).equals(base))
+			{
+				continue;
+			}
+			final String variant = s.substring(h + 1);
+			if (!kill.isEmpty() && kill.contains(variant))
+			{
+				return r;
+			}
+			if (USUAL_VARIANTS.contains(variant))
+			{
+				usual = r;
+			}
+		}
+		return usual != null ? usual : picked;
 	}
 
 	/**
@@ -249,7 +289,7 @@ public class DropRates
 
 	/**
 	 * The likeliest rate whose source matches {@code name} (equal, or either containing the other). An exact name wins,
-	 * so "Turoth" is not read as "Spiked Turoth".
+	 * so "Turoth" is not read as "Spiked Turoth", and "Nightmare" is "The Nightmare", not "Phosani's Nightmare".
 	 */
 	private static Rate best(List<Rate> rates, String name)
 	{
@@ -257,12 +297,12 @@ public class DropRates
 		{
 			return null;
 		}
-		final String n = norm(name);
+		final String n = withoutThe(norm(name));
 		Rate best = null;
 		boolean exact = false;
 		for (Rate r : rates)
 		{
-			final String s = norm(r.getSource().replaceAll("#.*", ""));
+			final String s = withoutThe(norm(r.getSource().replaceAll("#.*", "")));
 			if (s.equals(n) || !exact && (s.contains(n) || n.contains(s)))
 			{
 				if (best == null || s.equals(n) && !exact || r.getChance() > best.getChance())
@@ -308,6 +348,12 @@ public class DropRates
 			return chest.group(1);
 		}
 		return s;
+	}
+
+	/** Kill count lines drop the "The" of a monster's name: "Nightmare" for "The Nightmare". */
+	private static String withoutThe(String lower)
+	{
+		return lower.startsWith("the ") ? lower.substring(4) : lower;
 	}
 
 	static String norm(String s)

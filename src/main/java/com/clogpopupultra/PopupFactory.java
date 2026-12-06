@@ -102,7 +102,8 @@ public class PopupFactory
 		}
 		if (m.getPageName() != null && m.hasKillCount())
 		{
-			store.setLastSlotKc(m.getPageName(), m.getKillCount());
+			store.setLastSlotKc(KillCounts.slotKey(m.getPageName(), killCounts.forPage(m.getPageName(), now, KC_MAX_AGE)),
+				m.getKillCount());
 		}
 		if (m.isNewRecord() || config.showRecords() && store.rarest() == null && recordable(m.getDropChance(), m.getTabName()))
 		{
@@ -193,8 +194,9 @@ public class PopupFactory
 		final KillCounts.Loot loot = preview || kc != null ? null : killCounts.lastLoot(now, LOOT_MAX_AGE);
 		// Doom of Mokhaiotl uniques: the chance across the delve levels this run cleared (a preview shows a run to delve 8).
 		final DelveRates.Estimate delve = DelveRates.estimate(name, preview ? 8 : killCounts.deepestDelve(now, DELVE_MAX_AGE));
-		final DropRates.Rate rate = rates == null || delve != null ? null
-			: rates.find(name, pageName, kc != null ? kc.getName() : loot != null ? loot.getName() : lastSource);
+		// What was killed picks the rates: Phosani's Nightmare drops The Nightmare's page at its own rates.
+		final String source = kc != null ? kc.getName() : loot != null ? loot.getName() : lastSource;
+		final DropRates.Rate rate = rates == null || delve != null ? null : rates.find(name, pageName, source);
 		final double[] range = delve != null ? delve.hasChance() ? null : new double[]{delve.getPerLevelLow(), delve.getPerLevelHigh()}
 			: rate != null || rates == null ? null : rates.range(name);
 		final RaidRates.Estimate eff = delve != null ? delve.hasChance() ? new RaidRates.Estimate(delve.getChance(), delve.getNote()) : null
@@ -223,7 +225,7 @@ public class PopupFactory
 					pageKnown = true;
 				}
 				final String slotName = index.name(id);
-				final RaidRates.Estimate r = rates == null ? null : effective(rates.find(slotName, pageName, null));
+				final RaidRates.Estimate r = rates == null ? null : effective(rates.find(slotName, pageName, source));
 				slots.add(new PopupModel.PageSlot(id, slotName, got, itemManager.getImage(id), r == null ? Double.NaN : r.getChance()));
 			}
 		}
@@ -259,7 +261,7 @@ public class PopupFactory
 				sessionKills = killCount - s.getFirstCount() + 1;
 				sessionMinutes = (int) ((now - s.getFirstMillis()) / 60_000);
 			}
-			final int lastSlot = store.lastSlotKc(pageName);
+			final int lastSlot = store.lastSlotKc(KillCounts.slotKey(pageName, kc));
 			if (lastSlot >= 0 && lastSlot <= killCount)
 			{
 				sinceLast = killCount - lastSlot;

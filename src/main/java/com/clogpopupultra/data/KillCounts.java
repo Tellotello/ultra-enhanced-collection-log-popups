@@ -205,11 +205,36 @@ public class KillCounts
 		{
 			return c;
 		}
-		if (last != null && (p.contains(last.getPage()) || last.getPage().contains(p)) && now - last.getMillis() <= maxAgeMillis)
+		// "The Nightmare" also takes "Phosani's Nightmare", and "The Gauntlet" "Corrupted Gauntlet".
+		final String base = withoutThe(p);
+		if (last != null && (p.contains(last.getPage()) || last.getPage().contains(p) || last.getPage().contains(base))
+			&& now - last.getMillis() <= maxAgeMillis)
 		{
 			return last;
 		}
 		return null;
+	}
+
+	/**
+	 * Where to remember the kill count of a page's last new slot. A harder version that shares the page but counts on
+	 * its own (Phosani's Nightmare on The Nightmare, Challenge Mode on Chambers of Xeric) keeps its own, so one count
+	 * is never taken from the other.
+	 */
+	public static String slotKey(String pageName, Count kc)
+	{
+		if (pageName == null || kc == null)
+		{
+			return pageName;
+		}
+		final String p = pageName.toLowerCase(Locale.ROOT);
+		final String base = withoutThe(p);
+		final String c = kc.getPage();
+		return !c.equals(p) && !c.equals(base) && c.contains(base) ? pageName + " (" + kc.getName() + ")" : pageName;
+	}
+
+	private static String withoutThe(String lower)
+	{
+		return lower.startsWith("the ") ? lower.substring(4) : lower;
 	}
 
 	/** Kills this session for the page's source, counting the first one seen; null if none seen. */
