@@ -31,6 +31,12 @@ public class ShowcaseDesign implements PopupDesign
 	private static final int HERO_R = 76;
 	private static final int PED_Y = 290;
 	private static final int KC_Y = 360;
+	/**
+	 * With no kill count, the page line goes below the pedestal (its bottom at 307), and the value moves down a little
+	 * to leave it room.
+	 */
+	private static final int SOURCE_Y = 327;
+	private static final int VALUE_ONLY_Y = KC_Y + 4;
 	private static final int LINE_Y = 390;
 	private static final int BADGE_Y = 404;
 	private static final int STRIP_H = 56;
@@ -281,7 +287,7 @@ public class ShowcaseDesign implements PopupDesign
 		{
 			// No count: where it came from, in its place.
 			final String src = Parts.sourceLine(m).toUpperCase();
-			final int y = figs.isEmpty() ? KC_Y - 10 : KC_Y - 46;
+			final int y = figs.isEmpty() ? KC_Y - 10 : SOURCE_Y;
 			Gfx.caption(g, src, CX, y, cf, MUTED, 2, W - 2 * PAD);
 		}
 		if (figs.isEmpty())
@@ -295,18 +301,19 @@ public class ShowcaseDesign implements PopupDesign
 			total += f.width(g, cf);
 		}
 		final List<Figure> live = figures(m, s, c);
+		final int y = m.hasKillCount() ? KC_Y : VALUE_ONLY_Y;
 		int x = CX - total / 2;
 		for (int i = 0; i < figs.size(); i++)
 		{
 			final Figure f = live.get(i);
-			Gfx.crisp(g, f.number, x, KC_Y, f.font, f.color, true, false);
+			Gfx.crisp(g, f.number, x, y, f.font, f.color, true, false);
 			final int nw = Gfx.width(g, figs.get(i).number, figs.get(i).font);
-			Gfx.spaced(g, f.caption, x + nw + 10, KC_Y, cf, MUTED, 2);
+			Gfx.spaced(g, f.caption, x + nw + 10, y, cf, MUTED, 2);
 			x += figs.get(i).width(g, cf);
 			if (i < figs.size() - 1)
 			{
 				g.setColor(DOT);
-				g.fillRect(x + FIGURE_GAP / 2 - 3, KC_Y - 14, 6, 6);
+				g.fillRect(x + FIGURE_GAP / 2 - 3, y - 14, 6, 6);
 				x += FIGURE_GAP;
 			}
 		}
