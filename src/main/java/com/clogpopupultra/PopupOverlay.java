@@ -28,6 +28,7 @@ import javax.swing.SwingUtilities;
 import lombok.Getter;
 import net.runelite.api.Client;
 import net.runelite.api.Point;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.input.MouseAdapter;
 import net.runelite.client.input.MouseListener;
 import net.runelite.client.ui.FontManager;
@@ -74,7 +75,14 @@ public class PopupOverlay extends Overlay
 	/** Popup opacity while the right-click menu is open over it. */
 	private static final float MENU_FADE = 0.15f;
 	// Hover details wait this long, so a mouse already over the popup stays out of screenshots taken as it opens.
-	private static final double HOVER_DELAY = 2.0;
+	static final double HOVER_DELAY = 2.0;
+	// Other plugins (RuneLite's Screenshot plugin, Dink) take their screenshot once the game's own popup has opened,
+	// which can be 3 seconds after ours: hover details wait for that moment and this long after it.
+	static final long GAME_POPUP_QUIET_MILLIS = 1_000;
+	// With the game's popup turned on, hover details wait for it this long at most.
+	static final double GAME_POPUP_WAIT = 6.0;
+	/** Last time the game's own popup was opening; its opening animation runs a script every client cycle. */
+	private long gamePopupMillis;
 	// Damage taken this long before a popup opens, or any time while it shows, puts it aside.
 	private static final long DAMAGE_LOOKBACK_MILLIS = 5_000;
 	private volatile long lastDamageMillis;
@@ -403,7 +411,8 @@ public class PopupOverlay extends Overlay
 	{
 		final Point mouse = client.getMouseCanvasPosition();
 		hovered = mouse != null && cardOnScreen != null && cardOnScreen.contains(mouse.getX(), mouse.getY());
-		if (!hovered || !config.hoverDetails() || elapsed < HOVER_DELAY || opacity < 1f)
+		if (!hovered || !config.hoverDetails() || opacity < 1f || !detailsReady(elapsed, System.currentTimeMillis(),
+			sceneStartMillis, gamePopupMillis, !scene.getModel().isPreview() && gamePopupOn()))
 		{
 			return;
 		}
@@ -426,6 +435,32 @@ public class PopupOverlay extends Overlay
 				return;
 			}
 		}
+	}
+
+	/**
+	 * Whether hover details may show yet: not while screenshots of the new slot may still be taken. That is the first
+	 * 2 seconds, and while the game's own popup is opening or has just opened. With the game's popup turned on, details
+	 * also wait for it to open for this slot (a few seconds at most).
+	 */
+	static boolean detailsReady(double elapsed, long now, long sceneStart, long gamePopup, boolean waitForGamePopup)
+	{
+		if (elapsed < HOVER_DELAY || now - gamePopup < GAME_POPUP_QUIET_MILLIS)
+		{
+			return false;
+		}
+		return !waitForGamePopup || gamePopup >= sceneStart || elapsed >= GAME_POPUP_WAIT;
+	}
+
+	/** Whether the game setting shows its own popup for new slots (bit 1 is the chat line, bit 2 the popup). */
+	private boolean gamePopupOn()
+	{
+		return (client.getVarbitValue(VarbitID.OPTION_COLLECTION_NEW_ITEM) & 2) != 0;
+	}
+
+	/** The game's own popup (any, not just the collection log's) is opening: hover details wait until it has opened. */
+	public void onGamePopupOpening()
+	{
+		gamePopupMillis = System.currentTimeMillis();
 	}
 
 	/** The local player took damage: the popup on screen (or one opening within a few seconds) steps aside. */

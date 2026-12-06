@@ -248,7 +248,11 @@ public class ClogPopupUltraPlugin extends Plugin
 		killCounts.onLoot(name == null ? null : Text.removeTags(name), System.currentTimeMillis());
 	}
 
-	/** The game's own popup: used when the chat line is turned off in the game settings. */
+	/**
+	 * The game's own popup, opening (this runs every client cycle until it has opened). Other plugins take their
+	 * screenshots once it has opened, so hover details wait for that. It also detects new slots when the chat line is
+	 * turned off in the game settings.
+	 */
 	@Subscribe(priority = 10)
 	public void onScriptPostFired(ScriptPostFired e)
 	{
@@ -256,6 +260,7 @@ public class ClogPopupUltraPlugin extends Plugin
 		{
 			return;
 		}
+		overlay.onGamePopupOpening();
 		final String title = client.getVarcStrValue(VarClientID.NOTIFICATION_TITLE);
 		final String main = client.getVarcStrValue(VarClientID.NOTIFICATION_MAIN);
 		if (title == null || !NOTIFICATION_TITLE.equalsIgnoreCase(Text.removeTags(title).trim()) || main == null)
