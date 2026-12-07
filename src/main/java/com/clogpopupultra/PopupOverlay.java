@@ -83,9 +83,16 @@ public class PopupOverlay extends Overlay
 	static final double GAME_POPUP_WAIT = 6.0;
 	/** Last time the game's own popup was opening; its opening animation runs a script every client cycle. */
 	private long gamePopupMillis;
-	// Damage taken this long before a popup opens, or any time while it shows, puts it aside.
+	// Damage taken this long before a popup opens, or any time while it shows, puts it aside, if something is still
+	// attacking the player then. Raid slots never step aside: the raid is over when they come.
 	private static final long DAMAGE_LOOKBACK_MILLIS = 5_000;
-	private volatile long lastDamageMillis;
+	/** Any damage to the player. */
+	private long lastDamageMillis;
+	/** Damage while a popup shows, with something attacking the player. */
+	private long lastFightHitMillis;
+	/** This popup opened in a fight: hit just before, and still under attack. */
+	private boolean hitBeforeOpen;
+	private boolean fadesWhenHit;
 	private long sceneStartMillis;
 	private volatile boolean clearRequested;
 	/** Where a click closes the popup, in canvas pixels; null when nothing can be closed. Read on the AWT thread. */
@@ -288,6 +295,9 @@ public class PopupOverlay extends Overlay
 			queue.removeFirst();
 			scene = build(p.model, area.width, area.height);
 			sceneStartMillis = System.currentTimeMillis();
+			fadesWhenHit = fadesWhenHit(p.model);
+			hitBeforeOpen = fadesWhenHit && lastDamageMillis > 0
+				&& sceneStartMillis - lastDamageMillis <= DAMAGE_LOOKBACK_MILLIS && Combat.underAttack(client);
 			log.debug("[clog] popup on screen: {} (tick {})", p.model.getItemName(), client.getTickCount());
 			elapsed = 0;
 			shown = 0;
@@ -346,8 +356,8 @@ public class PopupOverlay extends Overlay
 		}
 		cardOnScreen = new Rectangle(x, y, scene.getWidth(), scene.getHeight());
 		// Hit while it shows (or just before): it fades right down and every click goes to the game, for the rest of its time.
-		final boolean aside = config.fadeOnDamage() && lastDamageMillis > 0
-			&& lastDamageMillis >= sceneStartMillis - DAMAGE_LOOKBACK_MILLIS;
+		final boolean aside = config.fadeOnDamage() && fadesWhenHit
+			&& (hitBeforeOpen || lastFightHitMillis >= sceneStartMillis);
 		// Not while it is still opening, so a click already on its way to the game doesn't close it by accident.
 		clickArea = !aside && elapsed >= Scene.ENTRY && closing == 0 ? cardOnScreen : null;
 
@@ -463,10 +473,23 @@ public class PopupOverlay extends Overlay
 		gamePopupMillis = System.currentTimeMillis();
 	}
 
-	/** The local player took damage: the popup on screen (or one opening within a few seconds) steps aside. */
-	public void onDamage()
+	/**
+	 * The local player took damage. In a fight (something attacking them), the popup on screen steps aside; a popup
+	 * opening within a few seconds does too if the fight is still on then.
+	 */
+	public void onDamage(boolean inFight)
 	{
 		lastDamageMillis = System.currentTimeMillis();
+		if (inFight)
+		{
+			lastFightHitMillis = lastDamageMillis;
+		}
+	}
+
+	/** Raid slots never step aside: they come when the raid is won (or at its reward chest), when nothing can hurt. */
+	static boolean fadesWhenHit(PopupModel m)
+	{
+		return m.getTabName() == null || !"Raids".equalsIgnoreCase(m.getTabName().trim());
 	}
 
 	/**

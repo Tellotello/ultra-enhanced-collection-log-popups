@@ -155,8 +155,10 @@ public interface ClogPopupUltraConfig extends Config
 	}
 
 	@ConfigItem(keyName = "fadeOnDamage", name = "Fade when hit",
-		description = "Taking damage while a popup shows, or just before it opens, fades it right down and lets every click "
-			+ "through to the game, so it never gets in the way in a fight. Off: the popup stays as it is.",
+		description = "Getting hit in a fight while a popup shows, or just before it opens, fades it right down and lets every "
+			+ "click through to the game, so it never gets in the way. Only while a monster or player is still attacking you: "
+			+ "a dead boss's last hits, falling rocks, poison and venom don't count, and raid slots never fade. Off: the popup "
+			+ "stays as it is.",
 		position = 5, section = detailSection)
 	default boolean fadeOnDamage()
 	{

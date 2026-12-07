@@ -227,8 +227,9 @@ public class ClogPopupUltraPlugin extends Plugin
 	}
 
 	/**
-	 * Damage to the player: the popup fades right down and lets every click through, for safety in a fight (unless "Fade
-	 * when hit" is off; the overlay checks that, so turning it off also brings back a popup already faded).
+	 * Damage to the player in a fight: the popup fades right down and lets every click through, for safety (unless "Fade
+	 * when hit" is off; the overlay checks that, so turning it off also brings back a popup already faded). Only while
+	 * something is still attacking: a dead boss's last hits, falling rocks, poison and venom don't count.
 	 */
 	@Subscribe
 	public void onHitsplatApplied(HitsplatApplied e)
@@ -236,7 +237,8 @@ public class ClogPopupUltraPlugin extends Plugin
 		if (e.getActor() == client.getLocalPlayer() && e.getHitsplat().getAmount() > 0
 			&& e.getHitsplat().getHitsplatType() != HitsplatID.HEAL)
 		{
-			overlay.onDamage();
+			// Who is attacking is only looked up while a popup shows; the overlay looks again when one opens.
+			overlay.onDamage(overlay.isShowing() && Combat.underAttack(client));
 		}
 	}
 
