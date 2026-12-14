@@ -32,8 +32,10 @@ import net.runelite.api.events.CommandExecuted;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
+import net.runelite.api.events.ScriptCallbackEvent;
 import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.events.ScriptPreFired;
+import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.gameval.VarbitID;
@@ -71,6 +73,7 @@ public class ClogPopupUltraPlugin extends Plugin
 	private static final int FULL_SYNC_MIN = 100;
 	private static final int DEDUPE_TICKS = 10;
 	private static final String DEV_COMMAND = "clogpopup";
+	private static final String DEV_CHAMBERS = "chambers";
 	/** Which set of defaults this profile has been moved to; see migrateDefaults. */
 	private static final String DEFAULTS_KEY = "defaultsVersion";
 
@@ -104,6 +107,10 @@ public class ClogPopupUltraPlugin extends Plugin
 	private SoundPlayer soundPlayer;
 	@Inject
 	private CustomSounds customSounds;
+	@Inject
+	private ChambersChest chambersChest;
+	@Inject
+	private ChambersChat chambersChat;
 	@Inject
 	private KillCounts killCounts;
 	@Inject
@@ -207,7 +214,11 @@ public class ClogPopupUltraPlugin extends Plugin
 		recent.clear();
 		logItemsThisTick.clear();
 		killCounts.reset();
-		clientThread.invoke(() -> setGamePopupHidden(false));
+		clientThread.invoke(() ->
+		{
+			chambersChest.reset();
+			setGamePopupHidden(false);
+		});
 	}
 
 	/** Reads the log structure from the cache once; returns false until the cache is ready. */
@@ -223,6 +234,7 @@ public class ClogPopupUltraPlugin extends Plugin
 		}
 		factory.setIndex(ClogIndex.load(client, id -> itemManager.getItemComposition(id).getName(),
 			id -> ItemVariationMapping.getVariations(ItemVariationMapping.map(id))));
+		chambersChat.setIndex(factory.getIndex());
 		return true;
 	}
 
@@ -232,6 +244,10 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Subscribe(priority = 10)
 	public void onChatMessage(ChatMessage e)
 	{
+		if (chambersChest.isClosed() && e.getMessageNode() != null)
+		{
+			chambersChat.onMessage(e.getMessageNode().getId(), e.getType(), e.getMessage());
+		}
 		if (e.getType() != ChatMessageType.GAMEMESSAGE && e.getType() != ChatMessageType.SPAM)
 		{
 			return;
@@ -307,6 +323,7 @@ public class ClogPopupUltraPlugin extends Plugin
 		}
 		recent.put(key, client.getTickCount());
 		pending.add(name);
+		chambersChest.onSlot();
 		log.debug("New collection log slot: {} (tick {})", name, client.getTickCount());
 		if (!flushQueued)
 		{
@@ -368,6 +385,7 @@ public class ClogPopupUltraPlugin extends Plugin
 			}
 		}
 
+		chambersChest.onTick().forEach(overlay::enqueue);
 		flushPending();
 	}
 
@@ -385,12 +403,38 @@ public class ClogPopupUltraPlugin extends Plugin
 			{
 				// The game said it is a new slot: show it anyway, without the page.
 				log.debug("'{}' matches no collection log item; shown without its page", name);
-				overlay.enqueue(factory.forUnmatched(name));
+				show(factory.forUnmatched(name));
 				continue;
 			}
-			overlay.enqueue(factory.forUnlock(id, name));
+			show(factory.forUnlock(id, name));
 		}
 		pending.clear();
+	}
+
+	private void show(PopupModel m)
+	{
+		if (chambersChest.isWaiting())
+		{
+			log.debug("{} waits for the Chambers chest", m.getItemName());
+			chambersChest.hold(m);
+			return;
+		}
+		overlay.enqueue(m);
+	}
+
+	@Subscribe
+	public void onScriptCallbackEvent(ScriptCallbackEvent e)
+	{
+		if (chambersChat.isHiding() && "chatFilterCheck".equals(e.getEventName()))
+		{
+			chambersChat.onDraw();
+		}
+	}
+
+	@Subscribe
+	public void onWidgetLoaded(WidgetLoaded e)
+	{
+		chambersChest.onInterfaceOpened(e.getGroupId()).forEach(overlay::enqueue);
 	}
 
 	@Subscribe
@@ -422,8 +466,8 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Subscribe
 	public void onBeforeRender(BeforeRender e)
 	{
-		// Runs every frame: the cheap check first, so nothing else is read while no popup is on screen.
-		final boolean ours = overlay.isShowing() && config.hideGamePopup()
+		// Runs every frame: the cheap checks first, so nothing else is read while no popup is on screen or waiting.
+		final boolean ours = (overlay.isShowing() && config.hideGamePopup() || chambersChest.isWaiting())
 			&& NOTIFICATION_TITLE.equalsIgnoreCase(Text.removeTags(String.valueOf(client.getVarcStrValue(VarClientID.NOTIFICATION_TITLE))).trim());
 		if (ours)
 		{
@@ -543,8 +587,8 @@ public class ClogPopupUltraPlugin extends Plugin
 	}
 
 	/**
-	 * Developer mode only: "::clogpopup [tier|item name]" shows a popup, "::clogpopup probe" logs cache facts used to
-	 * verify the index.
+	 * Developer mode only: "::clogpopup [tier|item name]" shows a popup, "::clogpopup chambers [item name]" acts as if it
+	 * dropped in Chambers (open a bank for the chest), "::clogpopup probe" logs cache facts used to verify the index.
 	 */
 	@Subscribe
 	public void onCommandExecuted(CommandExecuted e)
@@ -561,6 +605,26 @@ public class ClogPopupUltraPlugin extends Plugin
 		if (arg.equalsIgnoreCase("probe"))
 		{
 			DevProbe.probe(client, factory.getIndex());
+			return;
+		}
+		if (arg.toLowerCase(Locale.ROOT).startsWith(DEV_CHAMBERS))
+		{
+			final String item = arg.substring(DEV_CHAMBERS.length()).trim();
+			final int drop = factory.resolve(item.isEmpty() ? "Twisted bow" : item);
+			if (drop >= 0)
+			{
+				overlay.clear();
+				chambersChest.simulate();
+				if (chambersChest.isClosed())
+				{
+					// A console line, so no other plugin takes it for a real drop.
+					final String line = "<col=ef20ff>Test - " + factory.getIndex().name(drop) + "</col>";
+					chambersChat.onMessage(client.addChatMessage(ChatMessageType.CONSOLE, "", line, null).getId(),
+						ChatMessageType.FRIENDSCHATNOTIFICATION, line);
+				}
+				chambersChest.onSlot();
+				show(factory.forItemPreview(drop));
+			}
 			return;
 		}
 		for (RarityTier t : RarityTier.values())

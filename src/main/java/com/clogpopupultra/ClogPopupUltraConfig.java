@@ -174,6 +174,16 @@ public interface ClogPopupUltraConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(keyName = "hideChambersDrops", name = "Hide Chambers drops",
+		description = "Chambers of Xeric announces drops as Olm dies, before you open the chest. On: they stay a surprise until "
+			+ "you open it (or leave the raid). The popup waits, the game's own popup stays hidden, and chat shows ??? instead "
+			+ "of the item, for your whole team. Off: everything shows right away.",
+		position = 6, section = detailSection)
+	default boolean hideChambersDrops()
+	{
+		return true;
+	}
+
 	// ------------------------------------------------------------------ flair
 
 	@Range(max = 100)
