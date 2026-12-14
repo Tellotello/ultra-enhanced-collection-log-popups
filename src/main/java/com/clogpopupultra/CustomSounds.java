@@ -1,9 +1,6 @@
 package com.clogpopupultra;
 
 import java.awt.Component;
-import java.io.BufferedInputStream;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -12,11 +9,6 @@ import java.util.Locale;
 import java.util.concurrent.ScheduledExecutorService;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import javax.sound.sampled.AudioFileFormat;
-import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioInputStream;
-import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.UnsupportedAudioFileException;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import lombok.Setter;
@@ -30,8 +22,8 @@ import net.runelite.client.util.Filepath;
  * it always plays and the original may be moved or deleted. The settings profile keeps the name of the picked file, and
  * the copy is named after it, so profiles can each have their own.
  * <p>
- * Java has no MP3 decoder. RuneLite publishes one (net.runelite:jaco-mp3-player), but a plugin with a dependency can't use
- * the hub's standard build. Java reads AIFF and AU files too; the settings only mention WAV to keep it simple.
+ * Only WAV: Java has no MP3 decoder. RuneLite publishes one (net.runelite:jaco-mp3-player), but a plugin with a dependency
+ * can't use the hub's standard build.
  */
 @Slf4j
 @Singleton
@@ -39,7 +31,6 @@ class CustomSounds
 {
 	/** Longer files are cut: a sound is held in memory while it plays. */
 	static final int MAX_SECONDS = 30;
-	private static final float MAX_RATE = 48_000;
 	/** Saved per tier, without a row in the settings: the name of the picked file. */
 	private static final String NAME_KEY = "customSoundName_";
 	private static final int MAX_NAME = 80;
@@ -121,7 +112,7 @@ class CustomSounds
 			.setIsOpen()
 			.setAcceptsFiles()
 			.setDialogTitle(tier + " sound: pick a WAV file (not MP3)")
-			.addExtensionFilter("WAV sounds", "wav", "aif", "aiff", "au");
+			.addExtensionFilter("WAV sounds", "wav");
 		if (lastPicked != null)
 		{
 			chooser.setCurrentDirectory(lastPicked);
@@ -145,9 +136,9 @@ class CustomSounds
 		final byte[] wav;
 		try (InputStream in = source.openInputStream())
 		{
-			wav = toWav(in);
+			wav = WavConverter.convert(in, MAX_SECONDS);
 		}
-		catch (IOException | UnsupportedAudioFileException | IllegalArgumentException e)
+		catch (IOException e)
 		{
 			log.debug("Could not read the sound {}", source, e);
 			// Then ask again: the setting already says custom, so picking it once more wouldn't.
@@ -190,28 +181,5 @@ class CustomSounds
 		final String base = (dot > 0 ? picked.substring(0, dot) : picked).replaceAll("[\\\\/:*?\"<>|~\\p{Cntrl}]", "_");
 		return tier.name().toLowerCase(Locale.ROOT).replace('_', '-') + "-"
 			+ base.substring(0, Math.min(MAX_NAME, base.length())) + ".wav";
-	}
-
-	/** Any sound Java can read, as a 16-bit mono or stereo WAV of at most {@link #MAX_SECONDS}. */
-	static byte[] toWav(InputStream in) throws IOException, UnsupportedAudioFileException
-	{
-		try (AudioInputStream source = AudioSystem.getAudioInputStream(new BufferedInputStream(in)))
-		{
-			final AudioFormat from = source.getFormat();
-			final int channels = Math.min(2, from.getChannels());
-			final AudioFormat to = new AudioFormat(Math.min(MAX_RATE, from.getSampleRate()), 16, channels, true, false);
-			try (AudioInputStream pcm = AudioSystem.getAudioInputStream(to, source))
-			{
-				final byte[] data = pcm.readNBytes(Math.round(to.getFrameRate() * MAX_SECONDS) * to.getFrameSize());
-				if (data.length == 0)
-				{
-					throw new UnsupportedAudioFileException("no sound in the file");
-				}
-				final ByteArrayOutputStream out = new ByteArrayOutputStream(data.length + 64);
-				AudioSystem.write(new AudioInputStream(new ByteArrayInputStream(data), to, data.length / to.getFrameSize()),
-					AudioFileFormat.Type.WAVE, out);
-				return out.toByteArray();
-			}
-		}
 	}
 }
