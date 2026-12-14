@@ -29,19 +29,24 @@ import lombok.Getter;
 import net.runelite.api.Client;
 import net.runelite.api.Point;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.client.input.MouseAdapter;
 import net.runelite.client.input.MouseListener;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
+import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.ui.overlay.OverlayPriority;
 import net.runelite.client.ui.overlay.components.TooltipComponent;
 
 /**
- * Draws the popups, one at a time from a queue. The overlay covers the whole game view but adds no menu entries. The
- * only input it takes is a left click on the popup itself, which closes it (see {@link #getMouse()}); every other click
- * goes through to the game. It also reads the mouse position to pause previews and show hover details.
+ * Draws the popups, one at a time from a queue. The only input it takes is a left click on the popup itself, which
+ * closes it (see {@link #getMouse()}); every other click goes through to the game. It also reads the mouse position to
+ * pause previews and show hover details.
+ * <p>
+ * RuneLite's overlay hotkey (Alt by default) moves and resizes the popup like any other overlay: the bounds given back
+ * to RuneLite are the card's. Until it is moved, the Position setting places it. Resizing changes the Scale setting.
  * <p>
  * Nothing is drawn and nothing is computed when no popup is queued.
  */
@@ -57,12 +62,16 @@ public class PopupOverlay extends Overlay
 	private final Client client;
 	private final ClogPopupUltraConfig config;
 	private final SoundPlayer sounds;
+	private final OverlayManager overlayManager;
+	private final ConfigManager configManager;
 	private final boolean developerMode;
 
 	private final Deque<Pending> queue = new ArrayDeque<>();
 	private Scene scene;
 	private int sceneCanvasW;
 	private int sceneCanvasH;
+	/** The largest scale that fits the game view in this design. */
+	private float maxScale;
 	private double elapsed;
 	/** Time on screen that counts towards closing; stops while hovered. */
 	private double shown;
@@ -100,11 +109,34 @@ public class PopupOverlay extends Overlay
 	private volatile boolean closeRequested;
 	/** A press on the popup was taken; its release and click are taken too. AWT thread only. */
 	private boolean swallowing;
+	/** After the last drag of the popup or its edges, it counts as being moved for this long. */
+	private static final long MOVE_MILLIS = 1_000;
+	/** The last position and size RuneLite set while dragging, and when they last changed. */
+	private java.awt.Point lastLocation;
+	private Dimension lastSize;
+	private long movedMillis;
+	/** The card's size and scale when its edge was grabbed; null when it isn't being resized. */
+	private Dimension resizeFrom;
+	private float resizeFromScale;
+	/** Scale in percent while it is being resized. */
+	private int resizePercent;
+	/** The mouse moved with no button held, so a resize is over. Set on the AWT thread. */
+	private volatile boolean resizeOver;
 
-	/** Closes the popup on a left click on it, and keeps that click from the game. Registered by the plugin. */
+	/**
+	 * Closes the popup on a left click on it, and keeps that click from the game. Registered by the plugin. Clicks with
+	 * the overlay hotkey held never get here: RuneLite takes them to move the popup.
+	 */
 	@Getter
 	private final MouseListener mouse = new MouseAdapter()
 	{
+		@Override
+		public MouseEvent mouseMoved(MouseEvent e)
+		{
+			resizeOver = true;
+			return e;
+		}
+
 		@Override
 		public MouseEvent mousePressed(MouseEvent e)
 		{
@@ -151,20 +183,38 @@ public class PopupOverlay extends Overlay
 	}
 
 	@Inject
-	PopupOverlay(Client client, ClogPopupUltraConfig config, SoundPlayer sounds,
-		@Named("developerMode") boolean developerMode)
+	PopupOverlay(Client client, ClogPopupUltraConfig config, SoundPlayer sounds, OverlayManager overlayManager,
+		ConfigManager configManager, @Named("developerMode") boolean developerMode)
 	{
 		this.developerMode = developerMode;
 		this.client = client;
 		this.config = config;
 		this.sounds = sounds;
-		setPosition(OverlayPosition.DYNAMIC);
+		this.overlayManager = overlayManager;
+		this.configManager = configManager;
+		// Movable anywhere, but not into the corners where RuneLite stacks its panels.
+		setPosition(OverlayPosition.DETACHED);
 		// Above every other overlay (infoboxes, boosts, panels). This layer also covers the right-click menu, so the
 		// popup fades right down while a menu is open over it; its own tooltips are drawn here too.
 		setLayer(OverlayLayer.ALWAYS_ON_TOP);
 		setPriority(OverlayPriority.HIGHEST);
-		setMovable(false);
-		setResettable(false);
+		setResizable(true);
+	}
+
+	/** RuneLite saves the popup's position under this name: never change it. */
+	@Override
+	public String getName()
+	{
+		return "UltraCollectionLogPopup";
+	}
+
+	/** Back to where the Position setting puts it. */
+	public void resetPosition()
+	{
+		if (getPreferredLocation() != null)
+		{
+			overlayManager.resetOverlay(this);
+		}
 	}
 
 	public void enqueue(PopupModel m)
@@ -271,6 +321,7 @@ public class PopupOverlay extends Overlay
 			scene = null;
 			hovered = false;
 		}
+		final boolean resized = resize();
 		if (scene == null && queue.isEmpty())
 		{
 			clickArea = null;
@@ -302,18 +353,23 @@ public class PopupOverlay extends Overlay
 			elapsed = 0;
 			shown = 0;
 			closing = 0;
+			lastLocation = getPreferredLocation();
+			lastSize = getPreferredSize();
+			movedMillis = 0;
 			sounds.play(p.model.getTier());
 		}
-		else if (dirty || area.width != sceneCanvasW || area.height != sceneCanvasH)
+		else if (dirty || resized || area.width != sceneCanvasW || area.height != sceneCanvasH)
 		{
 			scene = build(scene.getModel(), area.width, area.height);
 		}
 		dirty = false;
 
 		// Two clocks: the animation always runs (effects, confetti, the floating item never freeze). The time towards
-		// closing pauses on hover only for previews, so they can be inspected; real popups always close on time.
+		// closing pauses on hover only for previews, so they can be inspected; real popups always close on time, unless
+		// they are being moved.
 		elapsed += dt;
-		final boolean pause = hovered && scene.getModel().isPreview() && elapsed > Scene.ENTRY && closing == 0;
+		final boolean moving = beingMoved();
+		final boolean pause = (moving || hovered && scene.getModel().isPreview()) && elapsed > Scene.ENTRY && closing == 0;
 		if (!pause)
 		{
 			if (shown >= config.duration())
@@ -341,19 +397,15 @@ public class PopupOverlay extends Overlay
 		}
 
 		final PopupModel m = scene.getModel();
-		final int x = area.x + (area.width - scene.getWidth()) / 2;
-		final int y;
-		switch (config.anchor())
-		{
-			case TOP:
-				y = area.y + Math.max(scene.margin() / 3, (int) (area.height * 0.05));
-				break;
-			case BOTTOM:
-				y = area.y + area.height - scene.getHeight() - (int) (area.height * 0.08);
-				break;
-			default:
-				y = area.y + (area.height - scene.getHeight()) / 2;
-		}
+		// RuneLite shifted the drawing to the overlay's last position; everything here is in canvas pixels, so shift it back.
+		final Rectangle bounds = getBounds();
+		g.translate(-bounds.x, -bounds.y);
+		final java.awt.Point at = getPreferredLocation() != null
+			? onScreen(bounds.x, bounds.y, scene.getWidth(), scene.getHeight(), cw, ch)
+			: placed(config.anchor(), area, scene.getWidth(), scene.getHeight(), scene.margin());
+		final int x = at.x;
+		final int y = at.y;
+		bounds.setLocation(x, y);
 		cardOnScreen = new Rectangle(x, y, scene.getWidth(), scene.getHeight());
 		// Hit while it shows (or just before): it fades right down and every click goes to the game, for the rest of its time.
 		final boolean aside = config.fadeOnDamage() && fadesWhenHit
@@ -374,8 +426,96 @@ public class PopupOverlay extends Overlay
 		{
 			Confetti.paint(g, cw, ch, m.getTier(), m.isPet(), elapsed, (1f - (float) closing) * (menuOpen ? MENU_FADE : 1f));
 		}
-		hover(g, opacity);
-		return null;
+		hover(g, opacity, moving);
+		return new Dimension(scene.getWidth(), scene.getHeight());
+	}
+
+	/** Where the Position setting puts a card of this size in the game view. */
+	static java.awt.Point placed(ClogPopupUltraConfig.Anchor anchor, Rectangle area, int w, int h, int margin)
+	{
+		final int x = area.x + (area.width - w) / 2;
+		switch (anchor)
+		{
+			case TOP:
+				return new java.awt.Point(x, area.y + Math.max(margin / 3, (int) (area.height * 0.05)));
+			case BOTTOM:
+				return new java.awt.Point(x, area.y + area.height - h - (int) (area.height * 0.08));
+			default:
+				return new java.awt.Point(x, area.y + (area.height - h) / 2);
+		}
+	}
+
+	/** Keeps a moved card inside the window. RuneLite does too, but with the size it had a frame ago. */
+	static java.awt.Point onScreen(int x, int y, int w, int h, int cw, int ch)
+	{
+		return new java.awt.Point(Math.max(0, Math.min(x, cw - w)), Math.max(0, Math.min(y, ch - h)));
+	}
+
+	/**
+	 * Follows a drag on the popup's edge. RuneLite gives the size it was dragged to; the card keeps its proportions, so
+	 * that becomes a scale, saved as the Scale setting once the drag is over.
+	 *
+	 * @return whether the scale changed
+	 */
+	private boolean resize()
+	{
+		final Dimension wanted = getPreferredSize();
+		if (resizeFrom != null && resizeOver)
+		{
+			resizeFrom = null;
+			setPreferredSize(null);
+			overlayManager.saveOverlay(this);
+			if (config.fillScreen())
+			{
+				configManager.setConfiguration(ClogPopupUltraConfig.GROUP, "fillScreen", false);
+			}
+			configManager.setConfiguration(ClogPopupUltraConfig.GROUP, "popupScale", resizePercent);
+			return false;
+		}
+		if (wanted == null || scene == null)
+		{
+			return false;
+		}
+		if (resizeFrom == null)
+		{
+			resizeOver = false;
+			resizeFrom = new Dimension(scene.getWidth(), scene.getHeight());
+			resizeFromScale = scene.getScale();
+			resizePercent = 0;
+		}
+		final int percent = draggedPercent(resizeFrom, resizeFromScale, wanted, maxScale);
+		final boolean changed = percent != resizePercent;
+		resizePercent = percent;
+		return changed;
+	}
+
+	/**
+	 * The scale, in percent, for a card dragged from one size to another. An edge changes one side only, a corner both:
+	 * the side that changed most decides. Stays within the Scale setting's range and the game window.
+	 */
+	static int draggedPercent(Dimension from, float fromScale, Dimension to, float maxScale)
+	{
+		final double w = to.width / (double) from.width;
+		final double h = to.height / (double) from.height;
+		final double ratio = Math.abs(w - 1) >= Math.abs(h - 1) ? w : h;
+		final int max = Math.max(ClogPopupUltraConfig.MIN_SCALE,
+			Math.min(ClogPopupUltraConfig.MAX_SCALE, (int) (maxScale * 100)));
+		return (int) Math.max(ClogPopupUltraConfig.MIN_SCALE, Math.min(max, Math.round(fromScale * ratio * 100)));
+	}
+
+	/** Whether the popup is being moved or resized, or was a moment ago. It stays open and shows no hover details then. */
+	private boolean beingMoved()
+	{
+		// RuneLite sets a new object on every step of a drag.
+		final java.awt.Point location = getPreferredLocation();
+		final Dimension size = getPreferredSize();
+		if ((location != lastLocation && location != null) || (size != lastSize && size != null))
+		{
+			movedMillis = System.currentTimeMillis();
+		}
+		lastLocation = location;
+		lastSize = size;
+		return System.currentTimeMillis() - movedMillis < MOVE_MILLIS;
 	}
 
 	/** Lightly dims the game and fades the top and bottom edges darker, like a cutscene vignette. */
@@ -417,11 +557,11 @@ public class PopupOverlay extends Overlay
 		return cardOnScreen.intersects(menu.getMenuX(), menu.getMenuY(), menu.getMenuWidth(), menu.getMenuHeight());
 	}
 
-	private void hover(Graphics2D g, float opacity)
+	private void hover(Graphics2D g, float opacity, boolean moving)
 	{
 		final Point mouse = client.getMouseCanvasPosition();
 		hovered = mouse != null && cardOnScreen != null && cardOnScreen.contains(mouse.getX(), mouse.getY());
-		if (!hovered || !config.hoverDetails() || opacity < 1f || !detailsReady(elapsed, System.currentTimeMillis(),
+		if (!hovered || moving || !config.hoverDetails() || opacity < 1f || !detailsReady(elapsed, System.currentTimeMillis(),
 			sceneStartMillis, gamePopupMillis, !scene.getModel().isPreview() && gamePopupOn()))
 		{
 			return;
@@ -493,17 +633,15 @@ public class PopupOverlay extends Overlay
 	}
 
 	/**
-	 * Where the popup goes: the whole window in resizable mode, the game view in fixed mode, so it stays off the inventory,
-	 * prayer and tabs there.
+	 * Where the popup goes: the game view. That is the whole window in resizable mode, and the part left of the inventory
+	 * and above the chat in fixed mode. Plugins that give resizable mode a fixed side panel (Fixed Resizable Hybrid) make
+	 * the game view smaller too, so the popup is centred in what is left.
 	 */
 	private Rectangle popupArea(int cw, int ch)
 	{
-		if (client.isResized() || client.getViewportWidth() <= 0 || client.getViewportHeight() <= 0)
-		{
-			return new Rectangle(0, 0, cw, ch);
-		}
-		return new Rectangle(client.getViewportXOffset(), client.getViewportYOffset(), client.getViewportWidth(),
-			client.getViewportHeight());
+		final Rectangle view = new Rectangle(client.getViewportXOffset(), client.getViewportYOffset(),
+			client.getViewportWidth(), client.getViewportHeight());
+		return view.isEmpty() ? new Rectangle(0, 0, cw, ch) : view;
 	}
 
 	private Scene build(PopupModel m, int cw, int ch)
@@ -511,10 +649,11 @@ public class PopupOverlay extends Overlay
 		sceneCanvasW = cw;
 		sceneCanvasH = ch;
 		final PopupDesign design = design(config.design());
-		final float fit = Math.min(cw / (float) design.width(m), ch / (float) design.height(m));
 		// No cap beyond the game window itself (a little margin so the frame and glow stay on screen).
-		float scale = config.fillScreen() ? fit * 0.96f : Math.min(config.scale() / 100f, fit * 0.96f);
-		scale = Math.max(0.2f, scale);
+		final float max = Math.min(cw / (float) design.width(m), ch / (float) design.height(m)) * 0.96f;
+		final float wanted = resizeFrom != null ? resizePercent / 100f : config.fillScreen() ? max : config.scale() / 100f;
+		maxScale = max;
+		final float scale = Math.max(0.2f, Math.min(wanted, max));
 		final Style style = Style.builder()
 			.bold(FontManager.getRunescapeBoldFont())
 			.plain(FontManager.getRunescapeFont())

@@ -7,6 +7,7 @@ import com.clogpopupultra.data.ProfileStore;
 import com.clogpopupultra.model.PopupModel;
 import com.google.gson.Gson;
 import com.google.inject.Provides;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -42,6 +43,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.NpcLootReceived;
+import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.input.MouseManager;
 import net.runelite.client.game.ItemManager;
@@ -55,7 +57,8 @@ import net.runelite.client.util.Text;
 @PluginDescriptor(
 	name = "Ultra Enhanced Collection Log Popups",
 	description = "A huge, detailed, animated popup for new collection log slots: kill count, drop rate, luck, page progress and more",
-	tags = {"collection log", "clog", "popup", "notification", "drop", "pet", "luck", "rare"}
+	tags = {"collection log", "clog", "popup", "notification", "drop", "pet", "luck", "rare"},
+	internalName = "ultra-enhanced-collection-log-popups"
 )
 public class ClogPopupUltraPlugin extends Plugin
 {
@@ -100,6 +103,8 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Inject
 	private SoundPlayer soundPlayer;
 	@Inject
+	private CustomSounds customSounds;
+	@Inject
 	private KillCounts killCounts;
 	@Inject
 	private ProfileStore store;
@@ -119,6 +124,8 @@ public class ClogPopupUltraPlugin extends Plugin
 	private final Set<Integer> logItemsThisTick = new HashSet<>();
 	private boolean gamePopupHidden;
 	private boolean flushQueued;
+	/** The settings profile in use, to tell a setting changed by hand from one that changed with the profile. */
+	private long profileId;
 
 	@Provides
 	ClogPopupUltraConfig provideConfig(ConfigManager configManager)
@@ -130,6 +137,7 @@ public class ClogPopupUltraPlugin extends Plugin
 	protected void startUp()
 	{
 		migrateDefaults();
+		profileId = configManager.getProfile().getId();
 		overlayManager.add(overlay);
 		mouseManager.registerMouseListener(overlay.getMouse());
 		factory.setRates(DropRates.load(gson));
@@ -144,6 +152,18 @@ public class ClogPopupUltraPlugin extends Plugin
 			catch (RuntimeException e)
 			{
 				log.debug("Popup warm-up failed", e);
+			}
+		});
+		executor.execute(() ->
+		{
+			try
+			{
+				customSounds.setFolder(getPluginDirectory());
+				customSounds.updateList();
+			}
+			catch (IOException e)
+			{
+				log.warn("No folder for custom sounds", e);
 			}
 		});
 	}
@@ -450,22 +470,36 @@ public class ClogPopupUltraPlugin extends Plugin
 		{
 			return;
 		}
-		// Picking a sound or changing the volume plays it, so it can be heard before a drop.
-		if ((e.getKey().startsWith("tierSound") || e.getKey().endsWith("Sound")) && e.getNewValue() != null)
+		if (configManager.getProfile().getId() != profileId)
 		{
-			try
+			// Every setting that differs in the new profile comes through here: nothing to hear, ask or move.
+			overlay.markDirty();
+			return;
+		}
+		// Picking a sound or changing the volume plays it, so it can be heard before a drop.
+		final RarityTier soundTier = SoundPlayer.tierOf(e.getKey());
+		if (soundTier != null)
+		{
+			customSounds.updateList();
+			if (Sound.CUSTOM.name().equals(e.getNewValue()))
 			{
-				soundPlayer.play(Sound.valueOf(e.getNewValue()));
+				customSounds.choose(soundTier, () -> soundPlayer.preview(soundTier));
 			}
-			catch (IllegalArgumentException ignored)
+			else if (e.getNewValue() != null)
 			{
-				// an unknown saved value; nothing to play
+				soundPlayer.preview(soundTier);
 			}
+			return;
+		}
+		if (ClogPopupUltraConfig.CUSTOM_SOUND_LIST.equals(e.getKey()))
+		{
+			// Typed over in the settings: put the real list back. Writing the same list again raises no event.
+			customSounds.updateList();
 			return;
 		}
 		if ("soundVolume".equals(e.getKey()))
 		{
-			soundPlayer.play(config.soundRare());
+			soundPlayer.preview(RarityTier.RARE);
 			return;
 		}
 		if ("preview".equals(e.getKey()))
@@ -479,7 +513,18 @@ public class ClogPopupUltraPlugin extends Plugin
 			}
 			return;
 		}
+		if ("placement".equals(e.getKey()))
+		{
+			overlay.resetPosition();
+		}
 		overlay.markDirty();
+	}
+
+	@Subscribe
+	public void onProfileChanged(ProfileChanged e)
+	{
+		profileId = configManager.getProfile().getId();
+		customSounds.updateList();
 	}
 
 	private boolean preview(RarityTier tier)

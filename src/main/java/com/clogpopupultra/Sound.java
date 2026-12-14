@@ -5,11 +5,14 @@ import lombok.Getter;
 /**
  * Bundled sounds: six synthesized for this plugin (see SoundSynth in the tests), orchestral and
  * choir pieces from freesound.org (CC0, credited in the README) and six of Kenney's "Music Jingles" (CC0). All are small mono WAVs.
+ * The constant names are persisted in config, so never rename them without a migration.
  */
 @Getter
 public enum Sound
 {
 	NONE("None", null),
+	/** The player's own file for that tier, see {@link CustomSounds}. */
+	CUSTOM("Custom WAV file...", null),
 	HARP_CHIME("Harp chime", "common.wav"),
 	HARP_AND_BELL("Harp and bell", "uncommon.wav"),
 	HARP_ARPEGGIO("Harp arpeggio", "rare.wav"),

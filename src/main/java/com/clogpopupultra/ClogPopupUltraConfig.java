@@ -11,6 +11,12 @@ import net.runelite.client.config.Units;
 public interface ClogPopupUltraConfig extends Config
 {
 	String GROUP = "ultra-enhanced-collection-log-popups";
+	int MIN_SCALE = 50;
+	int MAX_SCALE = 1000;
+	String CUSTOM_SOUND = ". Pick 'Custom WAV file...' to use your own. It has to be a WAV: MP3s don't work, convert them first. The first "
+		+ CustomSounds.MAX_SECONDS + " seconds play. To change it later, pick another sound and then 'Custom WAV file...' again.";
+	String CUSTOM_SOUND_LIST = "customSoundList";
+	String NO_CUSTOM_SOUNDS = "None";
 
 	@ConfigSection(name = "Look", description = "Design, size and placement", position = 0)
 	String lookSection = "look";
@@ -24,7 +30,7 @@ public interface ClogPopupUltraConfig extends Config
 	@ConfigSection(name = "Rarity tiers", description = "What makes a slot common, rare or legendary", position = 3)
 	String raritySection = "rarity";
 
-	@ConfigSection(name = "Sounds", description = "A sound per tier", position = 4, closedByDefault = true)
+	@ConfigSection(name = "Sounds", description = "A sound per tier, bundled or your own WAV file", position = 4, closedByDefault = true)
 	String soundSection = "sounds";
 
 	// ------------------------------------------------------------------ look
@@ -44,10 +50,11 @@ public interface ClogPopupUltraConfig extends Config
 		return Design.NATIVE;
 	}
 
-	@Range(min = 50, max = 1000)
+	@Range(min = MIN_SCALE, max = MAX_SCALE)
 	@Units(Units.PERCENT)
 	@ConfigItem(keyName = "popupScale", name = "Scale",
-		description = "Popup size. 75% suits most clients; 100%, 200% and 300% use the game's own font sizes exactly (sharpest). Capped only by your game window.",
+		description = "Popup size. 75% suits most clients; 100%, 200% and 300% use the game's own font sizes exactly (sharpest). Capped only by your game window. "
+			+ "Holding Alt and dragging an edge of the popup changes this too; reopen these settings to see the new number.",
 		position = 3, section = lookSection)
 	default int scale()
 	{
@@ -62,8 +69,10 @@ public interface ClogPopupUltraConfig extends Config
 		return false;
 	}
 
-	@ConfigItem(keyName = "placement", name = "Position", description = "Where on screen the popup sits", position = 5,
-		section = lookSection)
+	@ConfigItem(keyName = "placement", name = "Position",
+		description = "Where on screen the popup sits. To put it anywhere else, show a preview, hold Alt and drag it. "
+			+ "Alt + right-click on it, or changing this setting, puts it back.",
+		position = 5, section = lookSection)
 	default Anchor anchor()
 	{
 		return Anchor.TOP;
@@ -277,42 +286,50 @@ public interface ClogPopupUltraConfig extends Config
 		return 70;
 	}
 
-	@ConfigItem(keyName = "tierSoundCommon", name = "Common", description = "Sound for Common", position = 2, section = soundSection)
+	@ConfigItem(keyName = "tierSoundCommon", name = "Common", description = "Sound for Common" + CUSTOM_SOUND, position = 2, section = soundSection)
 	default Sound soundCommon()
 	{
 		return Sound.HARP_CHIME;
 	}
 
-	@ConfigItem(keyName = "tierSoundUncommon", name = "Uncommon", description = "Sound for Uncommon", position = 3, section = soundSection)
+	@ConfigItem(keyName = "tierSoundUncommon", name = "Uncommon", description = "Sound for Uncommon" + CUSTOM_SOUND, position = 3, section = soundSection)
 	default Sound soundUncommon()
 	{
 		return Sound.HARP_AND_BELL;
 	}
 
-	@ConfigItem(keyName = "tierSoundRare", name = "Rare", description = "Sound for Rare", position = 4, section = soundSection)
+	@ConfigItem(keyName = "tierSoundRare", name = "Rare", description = "Sound for Rare" + CUSTOM_SOUND, position = 4, section = soundSection)
 	default Sound soundRare()
 	{
 		return Sound.HARP_ARPEGGIO;
 	}
 
-	@ConfigItem(keyName = "tierSoundVeryRare", name = "Very rare", description = "Sound for Very rare", position = 5,
+	@ConfigItem(keyName = "tierSoundVeryRare", name = "Very rare", description = "Sound for Very rare" + CUSTOM_SOUND, position = 5,
 		section = soundSection)
 	default Sound soundVeryRare()
 	{
 		return Sound.GLISSANDO;
 	}
 
-	@ConfigItem(keyName = "legendaryTierSound", name = "Legendary", description = "Sound for Legendary", position = 6,
+	@ConfigItem(keyName = "legendaryTierSound", name = "Legendary", description = "Sound for Legendary" + CUSTOM_SOUND, position = 6,
 		section = soundSection)
 	default Sound soundLegendary()
 	{
 		return Sound.ORCHESTRAL_CRESCENDO;
 	}
 
-	@ConfigItem(keyName = "petTierSound", name = "Pet", description = "Sound for pets", position = 7, section = soundSection)
+	@ConfigItem(keyName = "petTierSound", name = "Pet", description = "Sound for pets" + CUSTOM_SOUND, position = 7, section = soundSection)
 	default Sound soundPet()
 	{
 		return Sound.GRAND_PIANO;
+	}
+
+	@ConfigItem(keyName = CUSTOM_SOUND_LIST, name = "Your WAV files", description = "Which file each tier set to 'Custom WAV "
+		+ "file...' plays. Just a list: typing here changes nothing, and the plugin puts the real list back. After picking a "
+		+ "file, reopen these settings to see it here.", position = 8, section = soundSection)
+	default String customSoundList()
+	{
+		return NO_CUSTOM_SOUNDS;
 	}
 
 	// ------------------------------------------------------------------ enums
