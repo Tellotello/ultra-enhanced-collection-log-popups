@@ -618,7 +618,7 @@ public class ClogPopupUltraPlugin extends Plugin
 				if (chambersChest.isClosed())
 				{
 					// A console line, so no other plugin takes it for a real drop.
-					final String line = "<col=ef20ff>Test - " + factory.getIndex().name(drop) + "</col>";
+					final String line = "<col=ef20ff>Test -</col> <col=ff0000>" + factory.getIndex().name(drop) + "</col>";
 					chambersChat.onMessage(client.addChatMessage(ChatMessageType.CONSOLE, "", line, null).getId(),
 						ChatMessageType.FRIENDSCHATNOTIFICATION, line);
 				}

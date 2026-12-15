@@ -10,6 +10,7 @@ import lombok.Getter;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.client.config.ConfigManager;
 
 /**
  * Keeps Chambers of Xeric drops a surprise. The raid adds them to the collection log as Olm dies, before the chest is
@@ -19,8 +20,13 @@ import net.runelite.api.gameval.VarbitID;
 @Singleton
 class ChambersChest
 {
+	/** CoX Censor's "Remove collection log pop up?", on by default. */
+	private static final String CENSOR_GROUP = "censorConfig";
+	private static final String CENSOR_POPUP = "colLog";
+
 	private final Client client;
 	private final ClogPopupUltraConfig config;
+	private final ConfigManager configManager;
 	private final ChambersChat chat;
 
 	private final List<PopupModel> held = new ArrayList<>();
@@ -35,17 +41,26 @@ class ChambersChest
 	private boolean simulated;
 
 	@Inject
-	ChambersChest(Client client, ClogPopupUltraConfig config, ChambersChat chat)
+	ChambersChest(Client client, ClogPopupUltraConfig config, ConfigManager configManager, ChambersChat chat)
 	{
 		this.client = client;
 		this.config = config;
+		this.configManager = configManager;
 		this.chat = chat;
 	}
 
 	/** Whether there is a chest whose drop is still a secret. */
 	boolean isClosed()
 	{
-		return !opened && inRaid() && config.hideChambersDrops();
+		return !opened && inRaid() && popupsWait();
+	}
+
+	/** Our setting decides, unless CoX Censor is on: then its settings do, for the popup as well as for chat. */
+	private boolean popupsWait()
+	{
+		return chat.censorIsOn()
+			? !Boolean.FALSE.equals(configManager.getConfiguration(CENSOR_GROUP, CENSOR_POPUP, Boolean.class))
+			: config.hideChambersDrops();
 	}
 
 	/** A new slot was added to the collection log: from now on its popup may have to wait. */
@@ -91,7 +106,7 @@ class ChambersChest
 			opened = false;
 		}
 		final boolean hiding = waiting || chat.isHiding();
-		return hiding && !(inRaid && config.hideChambersDrops()) ? release() : Collections.emptyList();
+		return hiding && !(inRaid && popupsWait()) ? release() : Collections.emptyList();
 	}
 
 	private List<PopupModel> release()

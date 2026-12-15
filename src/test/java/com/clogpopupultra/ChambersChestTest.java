@@ -6,6 +6,7 @@ import java.util.List;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.client.config.ConfigManager;
 import org.junit.Before;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
@@ -20,6 +21,7 @@ import static org.mockito.Mockito.when;
 public class ChambersChestTest
 {
 	private final Client client = mock(Client.class);
+	private final ConfigManager configManager = mock(ConfigManager.class);
 	private final ChambersChat chat = mock(ChambersChat.class);
 	private final PopupModel bow = PopupModel.builder().itemName("Twisted bow").build();
 	private boolean wait = true;
@@ -30,7 +32,7 @@ public class ChambersChestTest
 		{
 			return wait;
 		}
-	}, chat);
+	}, configManager, chat);
 
 	@Before
 	public void setUp()
@@ -131,6 +133,26 @@ public class ChambersChestTest
 		drop();
 		wait = false;
 		shown(chest.onTick());
+	}
+
+	@Test
+	public void coxCensorsSettingsComeFirst()
+	{
+		for (boolean ours : new boolean[]{true, false})
+		{
+			wait = ours;
+			when(chat.censorIsOn()).thenReturn(true);
+			// Never changed, so its default: the popup is removed.
+			when(configManager.getConfiguration("censorConfig", "colLog", Boolean.class)).thenReturn(null);
+			assertTrue(chest.isClosed());
+			when(configManager.getConfiguration("censorConfig", "colLog", Boolean.class)).thenReturn(true);
+			assertTrue(chest.isClosed());
+			when(configManager.getConfiguration("censorConfig", "colLog", Boolean.class)).thenReturn(false);
+			assertFalse(chest.isClosed());
+			// Installed but off: ours decides.
+			when(chat.censorIsOn()).thenReturn(false);
+			assertEquals(ours, chest.isClosed());
+		}
 	}
 
 	@Test

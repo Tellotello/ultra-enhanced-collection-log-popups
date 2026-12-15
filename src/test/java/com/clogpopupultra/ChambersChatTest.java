@@ -1,6 +1,8 @@
 package com.clogpopupultra;
 
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.regex.Pattern;
 import net.runelite.api.ChatMessageType;
 import org.junit.Test;
@@ -22,15 +24,34 @@ public class ChambersChatTest
 	@Test
 	public void raidBroadcastsKeepTheNameOnly()
 	{
+		// As the game sends them: the space after the dash is outside the colour.
+		check("<col=ef20ff>Bob -</col> <col=ff0000>???</col>", FRIENDSCHATNOTIFICATION,
+			"<col=ef20ff>Bob -</col> <col=ff0000>Twisted bow</col>");
+		check("<col=ef20ff>Iron\u00A0Bob -</col> <col=ff0000>???</col>", FRIENDSCHATNOTIFICATION,
+			"<col=ef20ff>Iron\u00A0Bob -</col> <col=ff0000>Dinh's bulwark</col>");
+		// Should it ever move.
 		check("<col=ef20ff>Karambtwo - ???</col>", FRIENDSCHATNOTIFICATION, "<col=ef20ff>Karambtwo - Twisted bow</col>");
-		check("<col=ef20ff>Iron Bob - ???</col>", FRIENDSCHATNOTIFICATION, "<col=ef20ff>Iron Bob - Dinh's bulwark</col>");
+		check("<col=ef20ff>Bob - </col><col=ff0000>???</col>", FRIENDSCHATNOTIFICATION,
+			"<col=ef20ff>Bob - </col><col=ff0000>Twisted bow</col>");
 		check("Bob - ???", FRIENDSCHATNOTIFICATION, "Bob - Ancestral robe bottom");
 		check("Special loot:<br>Bob - <col=ff0000>???</col><br>Onyx - ???", FRIENDSCHATNOTIFICATION,
 			"Special loot:<br>Bob - <col=ff0000>Twisted bow</col><br>Onyx - Ancestral robe top");
 		check("??? recipients: Bob, Karambtwo", FRIENDSCHATNOTIFICATION, "Twisted Kit recipients: Bob, Karambtwo");
 		check("<col=ef20ff>??? recipients:</col> Bob", FRIENDSCHATNOTIFICATION, "<col=ef20ff>Dust recipients:</col> Bob");
 		// Nothing to hide.
-		same(FRIENDSCHATNOTIFICATION, "<col=ef20ff>Congratulations - your raid is complete!</col>");
+		same(FRIENDSCHATNOTIFICATION, "<col=ef20ff>Congratulations - your raid is complete!</col><br>Team size: "
+			+ "<col=ff0000>24+ players</col> Duration:</col> <col=ff0000>1:16:04.80</col> (new personal best)</col>");
+		same(FRIENDSCHATNOTIFICATION, "<col=ef20ff>Special loot:</col>");
+	}
+
+	@Test
+	public void winnersAreKnownByName()
+	{
+		assertEquals(Collections.singleton("iron bob"),
+			ChambersChat.winners("<col=ef20ff>Iron\u00A0Bob -</col> <col=ff0000>Twisted bow</col>", ITEMS));
+		assertEquals(new HashSet<>(Arrays.asList("bob", "a-onyx")),
+			ChambersChat.winners("Special loot:<br>Bob - <col=ff0000>Twisted bow</col><br>a-Onyx - Onyx", ITEMS));
+		assertEquals(Collections.emptySet(), ChambersChat.winners("<col=ef20ff>Congratulations - your raid is complete!</col>", ITEMS));
 	}
 
 	@Test
@@ -40,7 +61,9 @@ public class ChambersChatTest
 		check(LEFT_OUT, GAMEMESSAGE, "<col=ef1020>Valuable drop: Twisted bow (1,500,000,000 coins)</col>");
 		check(LEFT_OUT, GAMEMESSAGE, "You have a funny feeling like you're being followed.");
 		check(LEFT_OUT, GAMEMESSAGE, "You feel something weird sneaking into your backpack.");
-		same(GAMEMESSAGE, "<col=ef1020>Valuable drop: Dragon bones (2,000 coins)</col>");
+		// Ordinary loot: it tells there is nothing better.
+		check(LEFT_OUT, GAMEMESSAGE, "<col=ef1020>Valuable drop: 3,092 x Blood rune (933,784 coins)</col>");
+		check(LEFT_OUT, GAMEMESSAGE, "<col=ef1020>Untradeable drop: Dark relic</col>");
 		same(GAMEMESSAGE, "Your completed Chambers of Xeric count is: <col=ff0000>123</col>.");
 	}
 
@@ -50,6 +73,9 @@ public class ChambersChatTest
 		for (ChatMessageType clan : new ChatMessageType[]{CLAN_MESSAGE, CLAN_GIM_MESSAGE})
 		{
 			check("Bob received special loot from a raid: ???", clan, "Bob received special loot from a raid: Twisted bow (1,680,988,483)");
+			// As the game sends it.
+			check("<img=2> Iron\u00A0Bob received special loot from a raid: ???", clan,
+				"<img=2> Iron\u00A0Bob received special loot from a raid: Twisted bow<int_0=2333568> (<int_0:spacer> coins).");
 			check("<img=2>Iron\u00A0Bob received a drop: ???", clan, "<img=2>Iron\u00A0Bob received a drop: Twisted bow (1,680,988,483 coins).");
 			check(LEFT_OUT, clan, "Bob received a new collection log item: Twisted bow (507/1,587)");
 			check(LEFT_OUT, clan, "Bob has a funny feeling like they're being followed: Olmlet at 123 completions.");

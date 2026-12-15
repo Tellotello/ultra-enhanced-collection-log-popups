@@ -4,8 +4,10 @@ import com.clogpopupultra.data.ClogIndex;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -29,13 +31,15 @@ class ChambersChat
 {
 	private static final String PAGE = "Chambers of Xeric";
 	private static final String UNKNOWN = "???";
-	/** Does the same; when it is on, chat is left to it. */
+	/** Does the same; when it is on, chat is left to it, with whatever its settings show. */
 	private static final String CENSOR_PLUGIN = "CoX Censor";
 
 	private static final Pattern OWN_SLOT = Pattern.compile("New item added to your collection log: .+");
 	private static final Pattern OWN_DROP = Pattern.compile("(?:Valuable|Untradeable) drop: .+");
 	private static final Pattern OWN_PET = Pattern.compile("You (?:have a funny feeling like you|feel something weird sneaking).+");
 	private static final Pattern CLAN = Pattern.compile("(?<name>.+?) (?<what>received |has a funny feeling like |feels something weird ).+");
+	/** Between the name and the item in "<col=ef20ff>Name -</col> <col=ff0000>Twisted bow</col>": tags and spaces in any order. */
+	private static final String DASH = "-(?:<[^>]*>|[ \\u00A0])+";
 	/** The whole team's kits and dust: "Twisted Kit recipients: Name, Name". */
 	private static final Pattern RECIPIENTS = Pattern.compile("(?:Twisted Kit|Dust)(?= recipients:)");
 
@@ -46,6 +50,8 @@ class ChambersChat
 	private Pattern items;
 	/** Message id to what is drawn instead; empty leaves the line out. */
 	private final Map<Integer, String> hidden = new HashMap<>();
+	/** Who the raid itself named as getting something: their clan lines follow, also when they stand too far away to be seen. */
+	private final Set<String> winners = new HashSet<>();
 
 	@Inject
 	ChambersChat(Client client, PluginManager pluginManager)
@@ -81,7 +87,27 @@ class ChambersChat
 		if (instead != null && !censorIsOn())
 		{
 			hidden.put(id, instead);
+			if (type == ChatMessageType.FRIENDSCHATNOTIFICATION)
+			{
+				winners.addAll(winners(message, items));
+			}
 		}
+	}
+
+	/** The names in the raid's own loot lines, standardized. */
+	static Set<String> winners(String message, Pattern items)
+	{
+		final Set<String> names = new HashSet<>();
+		final Pattern loot = Pattern.compile("(?<name>.+?) ?" + DASH + "(?:" + items.pattern() + ")");
+		for (String line : message.split("<br>"))
+		{
+			final Matcher m = loot.matcher(line);
+			if (m.lookingAt())
+			{
+				names.add(Text.standardize(m.group("name")));
+			}
+		}
+		return names;
 	}
 
 	/**
@@ -96,10 +122,11 @@ class ChambersChat
 			case GAMEMESSAGE:
 			case SPAM:
 				return OWN_SLOT.matcher(plain).matches() || OWN_PET.matcher(plain).matches()
-					|| OWN_DROP.matcher(plain).matches() && items.matcher(plain).find() ? "" : null;
+					// Runes or ore worth a lot count too: they tell there is nothing better in the chest.
+					|| OWN_DROP.matcher(plain).matches() ? "" : null;
 			case FRIENDSCHATNOTIFICATION:
 				// "Name - Twisted bow", one line or several.
-				final String covered = RECIPIENTS.matcher(Pattern.compile("( - (?:<[^>]*>)*)(?:" + items.pattern() + ")")
+				final String covered = RECIPIENTS.matcher(Pattern.compile("(" + DASH + ")(?:" + items.pattern() + ")")
 					.matcher(message).replaceAll("$1" + UNKNOWN)).replaceAll(UNKNOWN);
 				return covered.equals(message) ? null : covered;
 			case CLAN_MESSAGE:
@@ -125,6 +152,10 @@ class ChambersChat
 	private boolean inParty(String name)
 	{
 		final String wanted = Text.standardize(name);
+		if (winners.contains(wanted))
+		{
+			return true;
+		}
 		for (Player p : client.getTopLevelWorldView().players())
 		{
 			if (p != null && p.getName() != null && Text.standardize(p.getName()).equals(wanted))
@@ -135,7 +166,7 @@ class ChambersChat
 		return false;
 	}
 
-	private boolean censorIsOn()
+	boolean censorIsOn()
 	{
 		for (Plugin p : pluginManager.getPlugins())
 		{
@@ -177,6 +208,7 @@ class ChambersChat
 		if (!hidden.isEmpty())
 		{
 			hidden.clear();
+			winners.clear();
 			client.refreshChat();
 		}
 	}
