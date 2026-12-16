@@ -392,10 +392,13 @@ public class PopupOverlay extends Overlay
 
 		// Two clocks: the animation always runs (effects, confetti, the floating item never freeze). The time towards
 		// closing pauses on hover only for previews, so they can be inspected; real popups always close on time, unless
-		// they are being moved.
+		// they are being moved. A preview that stepped aside closes on time too: no click reaches it.
 		elapsed += dt;
 		final boolean moving = beingMoved();
-		final boolean pause = (moving || hovered && scene.getModel().isPreview()) && elapsed > Scene.ENTRY && closing == 0;
+		// Hit while it shows (or just before): it fades right down and every click goes to the game, for the rest of its time.
+		final boolean aside = config.fadeOnDamage() && fadesWhenHit
+			&& (hitBeforeOpen || lastFightHitMillis >= sceneStartMillis);
+		final boolean pause = (moving || hovered && !aside && scene.getModel().isPreview()) && elapsed > Scene.ENTRY && closing == 0;
 		if (!pause)
 		{
 			if (shown >= config.duration())
@@ -433,9 +436,6 @@ public class PopupOverlay extends Overlay
 		final int y = at.y;
 		bounds.setLocation(x, y);
 		cardOnScreen = new Rectangle(x, y, scene.getWidth(), scene.getHeight());
-		// Hit while it shows (or just before): it fades right down and every click goes to the game, for the rest of its time.
-		final boolean aside = config.fadeOnDamage() && fadesWhenHit
-			&& (hitBeforeOpen || lastFightHitMillis >= sceneStartMillis);
 		// Not while it is still opening or other plugins have yet to take their screenshot of it: until then clicks go to
 		// the game, so picking up the loot behind it doesn't close it by accident. In a fight it can always be closed.
 		clickArea = !aside && closing == 0 && elapsed >= Scene.ENTRY
