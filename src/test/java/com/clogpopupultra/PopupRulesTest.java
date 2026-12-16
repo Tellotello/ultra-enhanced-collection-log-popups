@@ -1,6 +1,10 @@
 package com.clogpopupultra;
 
+import com.clogpopupultra.data.SlotCounter;
 import com.clogpopupultra.model.PopupModel;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import org.junit.Test;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -14,6 +18,30 @@ public class PopupRulesTest
 		assertFalse(PopupModel.builder().dropChance(1).killCount(94).build().hasLuck());
 		assertFalse(PopupModel.builder().dropChance(1 / 512.0).killCount(-1).build().hasLuck());
 		assertFalse(PopupModel.builder().dropChance(Double.NaN).killCount(94).build().hasLuck());
+	}
+
+	@Test
+	public void aTripOfOneKillSaysNothing()
+	{
+		assertFalse(PopupModel.builder().build().hasTrip());
+		assertFalse(PopupModel.builder().sessionKills(1).build().hasTrip());
+		assertTrue(PopupModel.builder().sessionKills(2).build().hasTrip());
+		assertTrue(PopupModel.builder().sessionKills(1).sessionMinutes(76).countUnit("raid").build().hasTrip());
+	}
+
+	@Test
+	public void aTabIsKnownWhenItMatchesTheGame()
+	{
+		final Set<Integer> items = new HashSet<>(Arrays.asList(1, 2, 3, 4));
+		final Set<Integer> seen = new HashSet<>(Arrays.asList(1, 99));
+		final SlotCounter count = new SlotCounter();
+		assertFalse("not loaded", PopupFactory.tabKnown(items, seen, 2, count, 0));
+		count.read(2, 4, 0);
+		assertTrue(PopupFactory.tabKnown(items, seen, 2, count, 0));
+		assertFalse("one was missed", PopupFactory.tabKnown(items, seen, -1, count, 0));
+		// The game counts other items here than the log lists: the numbers can't be compared.
+		count.read(2, 5, 0);
+		assertFalse(PopupFactory.tabKnown(items, seen, 2, count, 0));
 	}
 
 	@Test

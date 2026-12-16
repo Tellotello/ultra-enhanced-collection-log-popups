@@ -243,15 +243,13 @@ final class Parts
 		return had < on ? Gfx.mix(LUCKY, NEUTRAL, (float) (had / on)) : Gfx.mix(NEUTRAL, DRY, (float) ((had - on) / (1 - on)));
 	}
 
-	/** "Luckier than 82% of players" before the drop rate, "Drier than 64% of players" after it. */
+	/**
+	 * "Luckier than 82% of players" before the drop rate, "Drier than 64% of players" after it; "at 190k" where the
+	 * raids before may have had another one.
+	 */
 	static String luckSentence(PopupModel m)
 	{
-		final double had = LuckMath.chanceWithin(m.getDropChance(), m.getKillCount());
-		if (LuckMath.lucky(m.getDropChance(), m.getKillCount()))
-		{
-			return "Luckier than " + Gfx.percent(100 * (1 - had)) + " of players";
-		}
-		return "Drier than " + Gfx.percent(100 * had) + " of players";
+		return luckShort(m) + (m.getRaidOdds() == null ? " of players" : " at " + m.getRaidOdds().getShortAt());
 	}
 
 	/** The same, short enough for a panel line: "Luckier than 81%". */
@@ -295,7 +293,7 @@ final class Parts
 		return img;
 	}
 
-	/** "1/512", "~1/27 per raid", "1/24.4 per run", "Guaranteed" or "1/43 to 1/129"; null without a rate. */
+	/** "1/512", "1/137 at 190k points", "~1/27 per raid", "1/24.4 per run", "Guaranteed" or "1/43 to 1/129"; null without a rate. */
 	static String rateText(PopupModel m)
 	{
 		if (!m.hasDropChance())
@@ -309,7 +307,20 @@ final class Parts
 			return "Guaranteed";
 		}
 		return (m.isRateEstimated() ? "~" : "") + LuckMath.formatRate(m.getDropChance())
-			+ ("kill".equals(m.getRatePer()) ? "" : " per " + m.getRatePer());
+			+ (m.getRaidOdds() != null ? " at " + m.getRaidOdds().getAt() : "kill".equals(m.getRatePer()) ? "" : " per " + m.getRatePer());
+	}
+
+	/** "1 kill", "1,400 kills", or raids on a raid's page. */
+	static String count(PopupModel m, long n)
+	{
+		return Gfx.number(n) + " " + m.getCountUnit() + (n == 1 ? "" : "s");
+	}
+
+	/** "~1/512", and where the rate changes every raid what it holds for: "1/137 at 190k". */
+	static String shortRate(PopupModel m)
+	{
+		return (m.isRateEstimated() ? "~" : "") + LuckMath.formatRate(m.getDropChance())
+			+ (m.getRaidOdds() == null ? "" : " at " + m.getRaidOdds().getShortAt());
 	}
 
 	/** "1,400 kills past rate" or "200 kills early"; null without luck. */
@@ -320,7 +331,7 @@ final class Parts
 			return null;
 		}
 		final int diff = m.getKillCount() - (int) Math.round(1 / m.getDropChance());
-		return diff <= 0 ? Gfx.number(-diff) + " kills early" : Gfx.number(diff) + " kills past rate";
+		return diff <= 0 ? count(m, -diff) + " early" : count(m, diff) + " past rate";
 	}
 
 	/**

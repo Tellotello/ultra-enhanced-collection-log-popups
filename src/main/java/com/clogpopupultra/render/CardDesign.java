@@ -290,9 +290,9 @@ public class CardDesign implements PopupDesign
 		{
 			l.add(past.replace("past rate", "past the rate") + ".");
 		}
-		if (m.hasSession())
+		if (m.hasTrip())
 		{
-			l.add("Trip: " + m.getSessionKills() + (m.getSessionKills() == 1 ? " kill" : " kills") + " in "
+			l.add("Trip: " + Parts.count(m, m.getSessionKills()) + " in "
 				+ m.getSessionMinutes() + " min.");
 		}
 		if (l.isEmpty())

@@ -12,9 +12,11 @@ An independent plugin: it is not affiliated with, and shares no code with, Colle
 - **Kill count** at the moment of the drop, front and centre.
 - **The drop**: its rate, how lucky you were (luck meter, the share of players who'd have it by your kill count, a
   curve to hover over), kills early or past the rate, and kills since your last slot from that page.
-- **The page**: every slot on the item's log page with the new one glowing, and your progress on it.
+- **The page**: every slot on the item's log page with the new one glowing, and your progress on it (a ? until the plugin
+  has seen that page in your log, or knows every slot you have on that tab).
 - **Milestones**: your progress on the whole collection log and on the tab.
-- **This trip**: kills and time since you started on this boss this session.
+- **This trip**: kills and time since you started on this boss this session, from the second kill on. Raids count from
+  the start of your first one.
 - **Personal records**: celebrates a new rarest slot (by drop rate; clue rewards and guaranteed drops don't count).
 - **Rarity tiers** (Common, Uncommon, Rare, Very rare, Legendary, Pet) by GE value (drop rate for untradeables) by default, or
   by drop rate, value or both, with every threshold editable. Each tier has its own colours, glow, light rays, sparkles and sound.
@@ -49,13 +51,16 @@ Use **Show a preview** in the settings to see any tier without waiting for a dro
   release day. Kill counts come from the game's chat messages; log and tab totals from the game's own counters.
 - Which slots you already own is only known to the client while the collection log is open. The plugin remembers what
   it sees each time you open the log (open it and click Search once to see everything), plus every new slot it
-  detects. Without that, page slots are shown without "obtained" shading.
+  detects. A page it hasn't seen shows ? instead of a count, without "obtained" shading, unless the plugin knows as many
+  slots on that tab as the game counts there.
 - Drop rates come from a table bundled with the plugin, generated from the
   [Old School RuneScape Wiki](https://oldschool.runescape.wiki/) drop tables (CC BY-NC-SA 3.0). When several monsters drop an
   item, the rate is that of the monster whose loot just came, or the range over all of them.
-- Raid uniques show an estimated chance per raid (marked "~" and "estimate"): the wiki's share of purples times your
-  chance of a purple. Chambers of Xeric uses your own points; Theatre of Blood assumes a four-player team; Tombs of
-  Amascut uses your raid level and about 20,000 points. Hover the rate to see how it was worked out. Other raid rewards
+- Raid uniques show a chance per raid: the wiki's share of purples times your chance of a purple. Chambers of Xeric uses
+  your team's points for the purple and your share of them for who gets it, and says what it holds for ("at 190k points").
+  Tombs of Amascut uses your raid level and about 20,000 points; Theatre of Blood assumes a four-player team. Estimates are
+  marked "~". Luck takes every raid so far to be like this one: the plugin doesn't know the points or levels of the raids
+  before. Hover the rate to see how it was worked out. Other raid rewards
   (ornament kits, dust, jewels, Lil' Zik) show the wiki's chance per completion.
 - Fortis Colosseum rewards show the chance per full run: the chest rolls after every wave, so all twelve waves'
   rolls are combined. The count is your Sol Heredit kill count.

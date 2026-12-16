@@ -177,7 +177,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 	private static List<TileKind> tileKinds(PopupModel m)
 	{
 		final List<TileKind> k = new ArrayList<>();
-		if (m.hasSession())
+		if (m.hasTrip())
 		{
 			k.add(TileKind.TRIP);
 		}
@@ -453,11 +453,11 @@ public class ClassicShowcaseDesign implements PopupDesign
 			return;
 		}
 		final int lw = Gfx.width(g, "DROP RATE", label) + 10;
-		final String src = m.isRateEstimated() ? "estimate" : "run".equals(m.getRatePer()) ? "per run" : m.getDropSource();
+		final String src = m.getRaidOdds() != null ? "at " + m.getRaidOdds().getAt() : m.isRateEstimated() ? "estimate" : "run".equals(m.getRatePer()) ? "per run" : m.getDropSource();
 		if (src != null)
 		{
 			Gfx.textRight(g, Gfx.fitText(g, src, label, w - lw), x + w, ROW0, label,
-				m.isRateEstimated() ? new Color(0xFFD54A) : Gfx.TEXT_DIM);
+				m.isRateEstimated() || m.getRaidOdds() != null ? new Color(0xFFD54A) : Gfx.TEXT_DIM);
 		}
 		final String rate = (m.isRateEstimated() ? "~" : "") + LuckMath.formatRate(m.getDropChance());
 		Gfx.text(g, rate, x, ROW0 + 34, Gfx.fit(g, rate, s.getBold(), new float[]{32f, 24f, 16f}, w), Color.WHITE);
@@ -481,7 +481,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 		Gfx.textRight(g, verdict, x + w, LUCK_Y, label, lc);
 		final PopupModel slid = m.toBuilder().killCount(Math.max(1, Math.round(m.getKillCount() * c))).build();
 		Parts.luckBar(g, s, slid, x, LUCK_Y + 9, w, 12);
-		Gfx.text(g, Gfx.fitText(g, Parts.luckShort(m) + " of players", label, w).endsWith("...") ? Parts.luckShort(m) : Parts.luckShort(m) + " of players", x, LUCK_Y + 50, label, Gfx.TEXT_LIGHT);
+		Gfx.text(g, Gfx.width(g, Parts.luckSentence(m), label) > w ? Parts.luckShort(m) : Parts.luckSentence(m), x, LUCK_Y + 50, label, Gfx.TEXT_LIGHT);
 		curve(g, m, x, CURVE_Y, w, CURVE_H, c);
 		footer(g, m, s, x, w);
 	}
@@ -495,7 +495,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 		{
 			final int expected = (int) Math.round(1 / m.getDropChance());
 			final int diff = m.getKillCount() - expected;
-			lines.add(new String[]{diff <= 0 ? Gfx.number(-diff) + " kills early" : Gfx.number(diff) + " kills past rate",
+			lines.add(new String[]{Parts.pastRate(m),
 				diff <= 0 ? "lucky" : "dry"});
 		}
 		if (m.isNewRecord())
@@ -504,7 +504,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 		}
 		else if (m.getKillsSinceLastSlot() >= 0)
 		{
-			lines.add(new String[]{Gfx.number(m.getKillsSinceLastSlot()) + " kills since last slot", "dim"});
+			lines.add(new String[]{Parts.count(m, m.getKillsSinceLastSlot()) + " since last slot", "dim"});
 		}
 		else if (m.getRecordName() != null && !Double.isNaN(m.getRecordChance()))
 		{
@@ -732,7 +732,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 			{
 				case TRIP:
 					tileText(g, s, x, w, "TRIP - " + duration(m.getSessionMinutes()), "TRIP",
-						kills(Math.round(m.getSessionKills() * c)), Gfx.TEXT_LIGHT);
+						Parts.count(m, Math.round(m.getSessionKills() * c)), Gfx.TEXT_LIGHT);
 					break;
 				case VALUE:
 					if (m.isPet())
@@ -761,11 +761,6 @@ public class ClassicShowcaseDesign implements PopupDesign
 						m.getTabObtained() / (double) m.getTabTotal() * c, new Color(0xC9A227));
 			}
 		}
-	}
-
-	private static String kills(long n)
-	{
-		return Gfx.number(n) + (n == 1 ? " kill" : " kills");
 	}
 
 	private static String duration(int minutes)
@@ -832,13 +827,17 @@ public class ClassicShowcaseDesign implements PopupDesign
 			out.add(new Hotspot(new Rectangle(LEFT_X + PAD, CURVE_Y, PANEL_W - 2 * PAD, CURVE_H), fx ->
 			{
 				final int k = Math.max(1, (int) Math.round(fx * maxK));
-				return Arrays.asList("By kill " + Gfx.number(k) + ":",
+				return Arrays.asList("By " + m.getCountUnit() + " " + Gfx.number(k) + ":",
 					Gfx.percent(100 * LuckMath.chanceWithin(m.getDropChance(), k)) + " of players have it");
 			}));
-			out.add(new Hotspot(new Rectangle(LEFT_X + PAD, LUCK_Y - 14, PANEL_W - 2 * PAD, 70), fx -> Arrays.asList(
-				Parts.luckSentence(m), Parts.ratesSentence(m),
-				"Expected around kill " + Gfx.number(Math.round(1 / m.getDropChance())),
-				"Half of players have it by kill " + Gfx.number(Math.round(Math.log(0.5) / Math.log1p(-m.getDropChance()))))));
+			final List<String> luck = new ArrayList<>(Arrays.asList(Parts.luckSentence(m), Parts.ratesSentence(m),
+				"Expected around " + m.getCountUnit() + " " + Gfx.number(Math.round(1 / m.getDropChance())),
+				"Half of players have it by " + m.getCountUnit() + " " + Gfx.number(Math.round(Math.log(0.5) / Math.log1p(-m.getDropChance())))));
+			if (m.getRaidOdds() != null)
+			{
+				luck.add(m.getRaidOdds().getAssumption());
+			}
+			out.add(new Hotspot(new Rectangle(LEFT_X + PAD, LUCK_Y - 14, PANEL_W - 2 * PAD, 70), fx -> luck));
 		}
 		final List<TileKind> kinds = tileKinds(m);
 		final int n = kinds.size();
@@ -849,8 +848,8 @@ public class ClassicShowcaseDesign implements PopupDesign
 			{
 				case TRIP:
 					out.add(new Hotspot(r, fx -> Arrays.asList(
-						"Trip started at kill " + Gfx.number(m.getKillCount() - m.getSessionKills() + 1),
-						m.getSessionKills() + " kills in " + duration(m.getSessionMinutes()).toLowerCase())));
+						"Trip started at " + m.getCountUnit() + " " + Gfx.number(m.getKillCount() - m.getSessionKills() + 1),
+						Parts.count(m, m.getSessionKills()) + " in " + duration(m.getSessionMinutes()).toLowerCase())));
 					break;
 				case VALUE:
 					if (!m.isPet())

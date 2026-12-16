@@ -37,7 +37,11 @@ public final class HoverText
 			l.add((m.isRateEstimated() ? "About " : "") + LuckMath.formatRate(m.getDropChance())
 				+ " per " + m.getRatePer() + (m.isRateEstimated() ? " (estimate)" : ""));
 		}
-		if (m.getRateNote() != null)
+		if (m.getRaidOdds() != null)
+		{
+			l.addAll(m.getRaidOdds().getDetails());
+		}
+		else if (m.getRateNote() != null)
 		{
 			l.add(m.getRateNote());
 		}

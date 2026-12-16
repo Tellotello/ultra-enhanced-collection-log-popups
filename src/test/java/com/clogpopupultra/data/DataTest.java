@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -129,16 +130,145 @@ public class DataTest
 	public void raidEstimates()
 	{
 		// CoX: 2/60 of purples at 30,000 points (3.46% purple).
-		final RaidRates.Estimate cox = RaidRates.estimate("Ancient chest#Normal Mode", 2 / 60.0, 0, 0);
+		final RaidRates.Estimate cox = RaidRates.estimate("Ancient chest#Normal Mode", 2 / 60.0, 0, 0, 0);
 		assertEquals(2 / 60.0 * 30_000 / 867_600, cox.getChance(), 1e-12);
 		assertTrue(cox.getNote().contains("typical"));
-		assertEquals(2 / 60.0 * 60_000 / 867_600, RaidRates.estimate("Ancient chest", 2 / 60.0, 60_000, 0).getChance(), 1e-12);
+		assertEquals(2 / 60.0 * 60_000 / 867_600, RaidRates.estimate("Ancient chest", 2 / 60.0, 60_000, 0, 0).getChance(), 1e-12);
 		// ToB: team purple 1/9.1 over four players.
-		assertEquals(1 / 19.0 / 9.1 / 4, RaidRates.estimate("Monumental chest#Normal Mode", 1 / 19.0, 0, 0).getChance(), 1e-12);
+		assertEquals(1 / 19.0 / 9.1 / 4, RaidRates.estimate("Monumental chest#Normal Mode", 1 / 19.0, 0, 0, 0).getChance(), 1e-12);
 		// ToA: 20,000 points at level 300 is 20,000 / 4,500 = 4.44% purple; capped at 55%.
 		assertEquals(20_000 / 4_500.0 / 100, RaidRates.toaPurple(300, 20_000), 1e-12);
 		assertEquals(0.55, RaidRates.toaPurple(600, 2_000_000), 1e-12);
-		assertNull(RaidRates.estimate("Zulrah", 0.01, 0, 0));
+		assertNull(RaidRates.estimate("Zulrah", 0.01, 0, 0, 0));
+	}
+
+	@Test
+	public void chambersRollsTheTeamsPointsAndSharesByYours()
+	{
+		// A player's Twisted bow: 190,000 of the team's 900,000 points. The first 570,000 roll at 65.7%, the rest at 38%.
+		final RaidRates.Estimate bow = RaidRates.estimate("Ancient chest#Normal Mode", 2 / 60.0, 190_000, 900_000, 0);
+		assertEquals("1/137", LuckMath.formatRate(bow.getChance()));
+		assertEquals("190k points", bow.getOdds().getAt());
+		assertTrue(bow.getOdds().isExact());
+		assertEquals(Arrays.asList("Team purple: 78.7% at 900,000 points", "Your share: 21.1% (190,000 points)", "This item: 1/30 of purples"),
+			bow.getOdds().getDetails());
+		assertEquals("Luck assumes 190,000 points every raid", bow.getOdds().getAssumption());
+		// Alone, or the team's points not known: all of it is yours.
+		final RaidRates.Estimate solo = RaidRates.estimate("Ancient chest#Normal Mode", 2 / 60.0, 30_000, 30_000, 0);
+		assertEquals(2 / 60.0 * 30_000 / 867_600, solo.getChance(), 1e-12);
+		assertEquals("Purple: 3.5% at 30,000 points", solo.getOdds().getDetails().get(0));
+		assertEquals("Your purple: 3.5% at 30,000 points",
+			RaidRates.estimate("Ancient chest#Normal Mode", 2 / 60.0, 30_000, 0, 0).getOdds().getDetails().get(0));
+		// Points never read: a typical raid, and only an estimate.
+		assertFalse(RaidRates.estimate("Ancient chest", 2 / 60.0, 0, 0, 0).getOdds().isExact());
+		// Six purples at most.
+		assertEquals(RaidRates.coxChance(3_420_000, 3_420_000, 1), RaidRates.coxChance(9_000_000, 9_000_000, 1), 1e-12);
+
+		final RaidRates.Estimate toa = RaidRates.estimate("Chest (Tombs of Amascut)", 1 / 24.0, 0, 0, 450);
+		assertEquals("level 450", toa.getOdds().getAt());
+		assertFalse(toa.getOdds().isExact());
+		// Theatre of Blood uses the same estimate for every raid.
+		assertNull(RaidRates.estimate("Monumental chest#Normal Mode", 1 / 19.0, 0, 0, 0).getOdds());
+
+		assertEquals("950", RaidRates.shortNumber(950));
+		assertEquals("31k", RaidRates.shortNumber(31_200));
+		assertEquals("1.0m", RaidRates.shortNumber(999_900));
+	}
+
+	@Test
+	public void challengeModeHasItsOwnShares()
+	{
+		final Map<String, List<DropRates.Rate>> m = new HashMap<>();
+		m.put("twisted bow", Arrays.asList(new DropRates.Rate("Ancient chest#Challenge Mode", 2 / 56.0),
+			new DropRates.Rate("Ancient chest#Normal Mode", 2 / 60.0)));
+		final DropRates r = new DropRates(m);
+		assertEquals(2 / 56.0, r.find("Twisted bow", "Chambers of Xeric", "Chambers of Xeric Challenge Mode").getChance(), 0);
+		assertEquals(2 / 60.0, r.find("Twisted bow", "Chambers of Xeric", "Chambers of Xeric").getChance(), 0);
+		assertEquals(2 / 60.0, r.find("Twisted bow", "Chambers of Xeric", null).getChance(), 0);
+	}
+
+	@Test
+	public void aRaidTripStartsWhenTheRaidDid()
+	{
+		final long end = 100_000_000;
+		final KillCounts cox = new KillCounts();
+		cox.onChat("<col=ef20ff>Congratulations - your raid is complete!</col><br>Team size: <col=ff0000>24+ players</col> "
+			+ "Duration:</col> <col=ff0000>1:16:04.80</col> (new personal best)</col>", end);
+		cox.onChat("Your completed Chambers of Xeric count is: <col=ff0000>8</col>.", end);
+		assertTrue(cox.session("Chambers of Xeric").isStartKnown());
+		assertEquals(end - 4_564_000, cox.session("Chambers of Xeric").getFirstMillis());
+		// The next raid doesn't move it.
+		cox.onChat("Congratulations - your raid is complete!<br>Team size: 3 players Duration: 30:00 Personal best: 29:00", end + 3_000_000);
+		cox.onChat("Your completed Chambers of Xeric count is: 9.", end + 3_000_000);
+		assertEquals(end - 4_564_000, cox.session("Chambers of Xeric").getFirstMillis());
+
+		// Two times, the total being the longer one, and the count in between.
+		final KillCounts toa = new KillCounts();
+		toa.onChat("Tombs of Amascut: Expert Mode challenge completion time: <col=ff0000>21:40</col>. Personal best: 20:00", end);
+		toa.onChat("Your completed Tombs of Amascut: Expert Mode count is: <col=ff0000>12</col>.", end);
+		toa.onChat("Tombs of Amascut: Expert Mode total completion time: <col=ff0000>25:30</col>. Personal best: 24:00", end + 600);
+		assertEquals(end - 1_530_000, toa.getLast() == null ? 0 : toa.session("Tombs of Amascut: Expert Mode").getFirstMillis());
+
+		// No time seen, an old one, or not a raid: the first one only tells when it ended.
+		final KillCounts other = new KillCounts();
+		other.onChat("Your completed Theatre of Blood count is: 3.", end);
+		assertFalse(other.session("Theatre of Blood").isStartKnown());
+		other.onChat("Theatre of Blood total completion time: 20:19", end + 60_000);
+		assertFalse(other.session("Theatre of Blood").isStartKnown());
+		other.onChat("Your Zulrah kill count is: 50.", end + 61_000);
+		assertFalse(other.session("Zulrah").isStartKnown());
+	}
+
+	@Test
+	public void slotCountersIncludeTheNewSlot()
+	{
+		final SlotCounter c = new SlotCounter();
+		c.added(1000);
+		assertEquals("not loaded yet", -1, c.count(1000));
+		c.read(0, 0, 1000);
+		assertEquals(-1, c.count(1000));
+		c.read(299, 1738, 2000);
+		// Announced first, counted later.
+		c.added(3000);
+		assertEquals(300, c.count(3000));
+		c.read(300, 1738, 4000);
+		assertEquals(300, c.count(4000));
+		// Counted first, announced later.
+		c.read(301, 1738, 5000);
+		c.added(5000);
+		assertEquals(301, c.count(5000));
+		// Two of one kill, both counted before the second is announced.
+		c.added(6000);
+		assertEquals(302, c.count(6000));
+		c.read(303, 1738, 7000);
+		assertEquals(302, c.count(7000));
+		c.added(14_000);
+		assertEquals(303, c.count(14_000));
+		// Counted without ever being announced: it isn't taken for the next slot later on.
+		c.read(304, 1738, 20_000);
+		final long later = 20_000 + SlotCounter.ANNOUNCED_WITHIN + 1;
+		c.added(later);
+		assertEquals(305, c.count(later));
+		// The very first slot.
+		final SlotCounter fresh = new SlotCounter();
+		fresh.read(0, 84, 1000);
+		fresh.added(1000);
+		assertEquals(1, fresh.count(1000));
+		assertEquals(84, fresh.getTotal());
+	}
+
+	@Test
+	public void whichPageTheLogShows()
+	{
+		final ClogIndex i = new ClogIndex(Arrays.asList(
+			new ClogIndex.Page(1, "Raids", "Chambers of Xeric", Arrays.asList(10, 11, 12)),
+			new ClogIndex.Page(2, "Other", "All Pets", Arrays.asList(10, 20)),
+			new ClogIndex.Page(3, "Raids", "Theatre of Blood", Arrays.asList(30, 12))), id -> "Item " + id);
+		assertEquals(1, i.onlyPageWith(Arrays.asList(10, 11)).getStructId());
+		assertNull("on two pages", i.onlyPageWith(Collections.singletonList(10)));
+		assertNull("the search lists every page", i.onlyPageWith(Arrays.asList(10, 11, 20, 30)));
+		assertNull(i.onlyPageWith(Collections.emptyList()));
+		assertEquals(new java.util.HashSet<>(Arrays.asList(10, 11, 12, 30)), i.tabItems("raids"));
 	}
 
 	@Test

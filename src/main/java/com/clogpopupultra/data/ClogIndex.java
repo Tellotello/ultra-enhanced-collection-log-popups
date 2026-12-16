@@ -4,10 +4,12 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.IntFunction;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +45,7 @@ public class ClogIndex
 
 	private final List<Page> pages;
 	private final Map<Integer, List<Page>> pagesByItem = new HashMap<>();
+	private final Map<String, Set<Integer>> itemsByTab = new HashMap<>();
 	private final Map<String, List<Integer>> idsByName = new HashMap<>();
 	// The log keeps one form of an item ("Pharaoh's sceptre (uncharged)") while the chat names the one received ("Pharaoh's
 	// sceptre"): log items by the names of their other forms, and by their own name without a trailing "(...)".
@@ -63,6 +66,7 @@ public class ClogIndex
 		this.pages = Collections.unmodifiableList(pages);
 		for (Page p : pages)
 		{
+			itemsByTab.computeIfAbsent(norm(p.getTab()), k -> new HashSet<>()).addAll(p.getItems());
 			for (int id : p.getItems())
 			{
 				pagesByItem.computeIfAbsent(id, k -> new ArrayList<>()).add(p);
@@ -139,6 +143,30 @@ public class ClogIndex
 	public List<Page> pagesFor(int itemId)
 	{
 		return pagesByItem.getOrDefault(itemId, Collections.emptyList());
+	}
+
+	/** Every item on a tab, each once (pages of a tab can share items). */
+	public Set<Integer> tabItems(String tab)
+	{
+		return itemsByTab.getOrDefault(norm(tab), Collections.emptySet());
+	}
+
+	/** The one page that lists all of these items; null if no page does, or several do. */
+	public Page onlyPageWith(Collection<Integer> items)
+	{
+		Page found = null;
+		for (Page p : items.isEmpty() ? Collections.<Page>emptyList() : pagesFor(items.iterator().next()))
+		{
+			if (p.getItems().containsAll(items))
+			{
+				if (found != null)
+				{
+					return null;
+				}
+				found = p;
+			}
+		}
+		return found;
 	}
 
 	public String name(int itemId)

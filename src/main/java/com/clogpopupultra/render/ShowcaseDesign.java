@@ -545,7 +545,11 @@ public class ShowcaseDesign implements PopupDesign
 			if (m.hasLuck())
 			{
 				lines.add(Parts.ratesSentence(m));
-				lines.add("Half of players have it by kill "
+				if (m.getRaidOdds() != null)
+				{
+					lines.add(m.getRaidOdds().getAssumption());
+				}
+				lines.add("Half of players have it by " + m.getCountUnit() + " "
 					+ Gfx.number(Math.round(Math.log(0.5) / Math.log1p(-m.getDropChance()))));
 			}
 			out.add(new Hotspot(new Rectangle(PAD, LINE_Y - 18, W - 2 * PAD, 26), fx -> lines));

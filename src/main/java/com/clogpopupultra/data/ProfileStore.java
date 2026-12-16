@@ -17,6 +17,7 @@ import net.runelite.client.config.ConfigManager;
 public class ProfileStore
 {
 	private static final String OBTAINED = "obtained";
+	private static final String PAGES_SEEN = "pagesSeen";
 	private static final String RAREST = "rarest";
 	private static final String LAST_SLOT_KC = "lastSlotKc.";
 	private static final String CLOSE_HINTS = "closeHintsShown";
@@ -31,6 +32,7 @@ public class ProfileStore
 
 	private final ConfigManager configManager;
 	private Set<Integer> obtained;
+	private Set<Integer> pagesSeen;
 
 	@Inject
 	public ProfileStore(ConfigManager configManager)
@@ -42,30 +44,51 @@ public class ProfileStore
 	public void invalidate()
 	{
 		obtained = null;
+		pagesSeen = null;
 	}
 
 	public Set<Integer> obtained()
 	{
 		if (obtained == null)
 		{
-			obtained = new HashSet<>();
-			final String s = configManager.getRSProfileConfiguration(ClogPopupUltraConfig.GROUP, OBTAINED);
-			if (s != null && !s.isEmpty())
+			obtained = load(OBTAINED);
+		}
+		return obtained;
+	}
+
+	private Set<Integer> load(String key)
+	{
+		final Set<Integer> out = new HashSet<>();
+		final String s = configManager.getRSProfileConfiguration(ClogPopupUltraConfig.GROUP, key);
+		if (s != null && !s.isEmpty())
+		{
+			for (String part : s.split(","))
 			{
-				for (String part : s.split(","))
+				try
 				{
-					try
-					{
-						obtained.add(Integer.parseInt(part.trim()));
-					}
-					catch (NumberFormatException ignored)
-					{
-						// skip a damaged entry
-					}
+					out.add(Integer.parseInt(part.trim()));
+				}
+				catch (NumberFormatException ignored)
+				{
+					// skip a damaged entry
 				}
 			}
 		}
-		return obtained;
+		return out;
+	}
+
+	private void save(String key, Set<Integer> ids)
+	{
+		final StringBuilder sb = new StringBuilder();
+		for (int id : ids)
+		{
+			if (sb.length() > 0)
+			{
+				sb.append(',');
+			}
+			sb.append(id);
+		}
+		configManager.setRSProfileConfiguration(ClogPopupUltraConfig.GROUP, key, sb.toString());
 	}
 
 	/** Records items as obtained; saves only when something new was learned. */
@@ -78,18 +101,27 @@ public class ProfileStore
 		}
 		if (changed)
 		{
-			final StringBuilder sb = new StringBuilder();
-			for (int id : obtained)
-			{
-				if (sb.length() > 0)
-				{
-					sb.append(',');
-				}
-				sb.append(id);
-			}
-			configManager.setRSProfileConfiguration(ClogPopupUltraConfig.GROUP, OBTAINED, sb.toString());
+			save(OBTAINED, obtained);
 		}
 		return changed;
+	}
+
+	/** Pages (by struct id) the player has opened in their log, so everything they have on them is known. */
+	public Set<Integer> pagesSeen()
+	{
+		if (pagesSeen == null)
+		{
+			pagesSeen = load(PAGES_SEEN);
+		}
+		return pagesSeen;
+	}
+
+	public void addPageSeen(int structId)
+	{
+		if (pagesSeen().add(structId))
+		{
+			save(PAGES_SEEN, pagesSeen);
+		}
 	}
 
 	/** Whether the whole log has been seen once (the log's search view lists every obtained item). */

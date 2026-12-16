@@ -144,7 +144,7 @@ public class BannerDesign implements PopupDesign
 				final String verdict = LuckMath.verdict(m.getDropChance(), m.getKillCount());
 				final int vw = Gfx.text(g, verdict, TEXT_R - Gfx.width(g, verdict, f16), 92, f16,
 					Parts.luckColor(m));
-				Gfx.textRight(g, rate(m) + "  ", TEXT_R - vw, 92, f16, Color.WHITE);
+				Gfx.textRight(g, Parts.shortRate(m) + "  ", TEXT_R - vw, 92, f16, Color.WHITE);
 			}
 			else
 			{
@@ -168,11 +168,6 @@ public class BannerDesign implements PopupDesign
 		row(g, m, s);
 	}
 
-	private static String rate(PopupModel m)
-	{
-		return (m.isRateEstimated() ? "~" : "") + LuckMath.formatRate(m.getDropChance());
-	}
-
 	private static String rateText(PopupModel m)
 	{
 		if (!m.hasDropChance())
@@ -181,9 +176,9 @@ public class BannerDesign implements PopupDesign
 		}
 		if (m.hasLuck())
 		{
-			return rate(m) + "  " + LuckMath.verdict(m.getDropChance(), m.getKillCount());
+			return Parts.shortRate(m) + "  " + LuckMath.verdict(m.getDropChance(), m.getKillCount());
 		}
-		return rate(m);
+		return Parts.shortRate(m);
 	}
 
 	/** Where the page's slot icons go, or null for a plain bar when they don't fit. */
@@ -295,21 +290,25 @@ public class BannerDesign implements PopupDesign
 		if (m.hasDropChance())
 		{
 			l.addAll(HoverText.rateLines(m));
-			if (m.hasKillCount())
+			if (m.hasLuck())
 			{
 				l.add(Parts.luckSentence(m));
 				l.add(Parts.ratesSentence(m));
+				if (m.getRaidOdds() != null)
+				{
+					l.add(m.getRaidOdds().getAssumption());
+				}
 			}
 		}
 		l.add(m.isPet() ? "Value: priceless" : m.getValue() > 0
 			? (m.isValueIsAlch() ? "High alchemy: " : "Grand Exchange: ") + Gfx.number(m.getValue()) + " gp" : "No value");
-		if (m.hasSession())
+		if (m.hasTrip())
 		{
-			l.add("This trip: " + m.getSessionKills() + " kills in " + m.getSessionMinutes() + " min");
+			l.add("This trip: " + Parts.count(m, m.getSessionKills()) + " in " + m.getSessionMinutes() + " min");
 		}
 		if (m.getKillsSinceLastSlot() >= 0)
 		{
-			l.add(Gfx.number(m.getKillsSinceLastSlot()) + " kills since your last slot here");
+			l.add(Parts.count(m, m.getKillsSinceLastSlot()) + " since your last slot here");
 		}
 		if (m.hasLogProgress())
 		{

@@ -21,6 +21,7 @@ public class KillCounts
 		"You have completed (?<n>[0-9,]+) (?<tier>beginner|easy|medium|hard|elite|master) Treasure Trails?",
 		Pattern.CASE_INSENSITIVE);
 	private static final Pattern BARROWS = Pattern.compile("Your Barrows chest count is: ?(?<n>[0-9,]+)", Pattern.CASE_INSENSITIVE);
+	private static final String RAID_LABEL = " completions";
 	private static final Pattern TAGS = Pattern.compile("<[^>]*>");
 	// "Delve level: 5 duration: 1:23", or "Delve level: 8+ (12) duration: ..." past delve 8.
 	private static final Pattern DELVE = Pattern.compile("Delve level: (?:(?<n>\\d+)|8\\+ \\((?<deep>\\d+)\\)) duration");
@@ -29,6 +30,13 @@ public class KillCounts
 	 * claimed a while after the kill that counted.
 	 */
 	public static final long PAGE_MAX_AGE = 15 * 60_000;
+
+	// "Congratulations - your raid is complete!Team size: 24+ players Duration: 1:16:04.80", "Theatre of Blood total
+	// completion time: 20:19.20", "Tombs of Amascut: Expert Mode total completion time: 31:05".
+	private static final Pattern RAID_TIME = Pattern.compile(
+		"(?:your raid is complete!.*?Duration|completion time): ?(?:(?<h>\\d+):)?(?<m>\\d+):(?<s>\\d+)", Pattern.CASE_INSENSITIVE);
+	/** A raid's time and its count arrive together, in either order. */
+	private static final long RAID_TIME_GAP = 30_000;
 
 	/** Chat names that differ from the log page name. */
 	private static final Map<String, String> ALIASES = new HashMap<>();
@@ -71,7 +79,10 @@ public class KillCounts
 	public static class Session
 	{
 		int firstCount;
+		/** When the first of them ended, or began if {@link #startKnown}. */
 		long firstMillis;
+		/** The first one is a raid that told how long it took. */
+		boolean startKnown;
 	}
 
 	private Count last;
@@ -82,6 +93,8 @@ public class KillCounts
 	private Loot lastLoot;
 	private int delveLevel = -1;
 	private long delveMillis;
+	private long raidTime;
+	private long raidTimeMillis;
 
 	/** Kills of one monster this session, counted from its loot. */
 	@Value
@@ -114,6 +127,11 @@ public class KillCounts
 	/** Feeds one chat line; returns the count it carried, or null. */
 	public Count onChat(String message, long now)
 	{
+		if (message.contains("raid is complete") || message.contains("completion time"))
+		{
+			onRaidTime(TAGS.matcher(message).replaceAll(""), now);
+			return null;
+		}
 		if (message.contains("Delve level"))
 		{
 			final Matcher d = DELVE.matcher(TAGS.matcher(message).replaceAll(""));
@@ -152,7 +170,7 @@ public class KillCounts
 			final String lower = name.toLowerCase(Locale.ROOT);
 			final String page = ALIASES.getOrDefault(lower, lower);
 			final boolean raid = m.toLowerCase(Locale.ROOT).contains("completed");
-			c = new Count(name, page, num(x.group("n")), now, name + (raid ? " completions" : " kills"));
+			c = new Count(name, page, num(x.group("n")), now, name + (raid ? RAID_LABEL : " kills"));
 		}
 		if (c == null)
 		{
@@ -160,11 +178,37 @@ public class KillCounts
 		}
 		last = c;
 		latestByPage.put(c.getPage(), c);
-		sessions.putIfAbsent(c.getPage(), new Session(c.getCount(), now));
+		final boolean timed = isRaid(c) && raidTime > 0 && now - raidTimeMillis <= RAID_TIME_GAP;
+		sessions.putIfAbsent(c.getPage(), new Session(c.getCount(), timed ? now - raidTime : now, timed));
 		return c;
 	}
 
-	/** Forget everything (logout or account switch). */
+	/** A raid's own time line: the trip began when the first raid did, not when it ended. */
+	private void onRaidTime(String message, long now)
+	{
+		final Matcher t = RAID_TIME.matcher(message);
+		if (!t.find())
+		{
+			return;
+		}
+		final long hours = t.group("h") == null ? 0 : Long.parseLong(t.group("h"));
+		final long took = 1000 * (Long.parseLong(t.group("s")) + 60 * (Long.parseLong(t.group("m")) + 60 * hours));
+		// Theatre of Blood and Tombs of Amascut give the time in the fights as well as the total.
+		raidTime = now - raidTimeMillis <= RAID_TIME_GAP ? Math.max(raidTime, took) : took;
+		raidTimeMillis = now;
+		final Session s = last == null || !isRaid(last) || now - last.getMillis() > RAID_TIME_GAP ? null : sessions.get(last.getPage());
+		if (s != null && s.getFirstCount() == last.getCount())
+		{
+			sessions.put(last.getPage(), new Session(s.getFirstCount(), last.getMillis() - raidTime, true));
+		}
+	}
+
+	/** The game says "Your completed X count" for raids only. */
+	private static boolean isRaid(Count c)
+	{
+		return c.getLabel().endsWith(RAID_LABEL);
+	}
+
 	/**
 	 * The deepest Doom of Mokhaiotl delve level the current run cleared, or -1 if none was seen in the last
 	 * {@code maxAgeMillis}. Each level's line replaces the last; a new run starts again from delve 1.
@@ -174,8 +218,11 @@ public class KillCounts
 		return delveLevel > 0 && now - delveMillis <= maxAgeMillis ? delveLevel : -1;
 	}
 
+	/** Forget everything (logout or account switch). */
 	public void reset()
 	{
+		raidTime = 0;
+		raidTimeMillis = 0;
 		last = null;
 		latestByPage.clear();
 		sessions.clear();

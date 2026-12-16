@@ -157,10 +157,15 @@ public class DropRates
 		}
 		if (rates.isEmpty())
 		{
-			// Only raid chest shares: prefer normal mode (the variant without a mode, or "#Normal").
+			// Only raid chest shares: the Challenge Mode ones for that count, else normal mode (without a mode, or "#Normal").
+			final boolean challenge = norm(killedNpc).contains("challenge mode");
 			Rate pick = null;
 			for (Rate r : all)
 			{
+				if (challenge && norm(r.getSource()).endsWith("#challenge mode"))
+				{
+					return r;
+				}
 				if (pick == null || !r.getSource().contains("#") || r.getSource().toLowerCase(Locale.ROOT).contains("#normal"))
 				{
 					pick = r;

@@ -6,12 +6,15 @@ import com.clogpopupultra.data.DropRates;
 import com.clogpopupultra.data.KillCounts;
 import com.clogpopupultra.data.ProfileStore;
 import com.clogpopupultra.data.RaidRates;
+import com.clogpopupultra.data.SlotCounter;
 import com.clogpopupultra.data.TierRules;
 import com.clogpopupultra.model.PopupModel;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import javax.inject.Inject;
@@ -40,6 +43,10 @@ public class PopupFactory
 	// From the last delve level cleared to the claim of its rewards.
 	private static final long DELVE_MAX_AGE = 10 * 60_000;
 
+	private static final String WHOLE_LOG = "log";
+	private static final String RAIDS_TAB = "raids";
+	private static final String[] COUNTERS = {WHOLE_LOG, "bosses", RAIDS_TAB, "clues", "minigames", "other"};
+
 	private final Client client;
 	private final ItemManager itemManager;
 	private final ClogPopupUltraConfig config;
@@ -59,6 +66,26 @@ public class PopupFactory
 		this.config = config;
 		this.killCounts = killCounts;
 		this.store = store;
+	}
+
+	/** The game's counters: the whole log's, and each tab's by lower-case name. */
+	private final Map<String, SlotCounter> counters = new HashMap<>();
+
+	/** Every tick, to tell a slot the game just counted from one it is about to count. */
+	void readCounters()
+	{
+		final long now = System.currentTimeMillis();
+		for (String name : COUNTERS)
+		{
+			final int[] v = gameCount(name);
+			counters.computeIfAbsent(name, k -> new SlotCounter()).read(v[0], v[1], now);
+		}
+	}
+
+	/** Another account, or logged out. */
+	void resetCounters()
+	{
+		counters.clear();
 	}
 
 	public ClogIndex getIndex()
@@ -205,11 +232,23 @@ public class PopupFactory
 		final long[] price = price(itemId);
 		final RarityTier tier = tierFor(pet, chance, price[0], price[1] == 0);
 
-		// Page slots and progress, from what the plugin has learned so far.
+		// The game's counters, with this slot in them.
 		final Set<Integer> obtained = store.obtained();
+		readCounters();
+		final SlotCounter logCount = counters.get(WHOLE_LOG);
+		final SlotCounter tabCount = page == null ? null : counters.get(page.getTab().toLowerCase(Locale.ROOT));
+		if (!preview && itemId >= 0 && !obtained.contains(itemId))
+		{
+			logCount.added(now);
+			if (tabCount != null)
+			{
+				tabCount.added(now);
+			}
+		}
+
+		// Page slots and progress, from what the plugin has learned so far.
 		final List<PopupModel.PageSlot> slots = new ArrayList<>();
 		int have = 0;
-		boolean pageKnown = false;
 		if (page != null)
 		{
 			for (int id : page.getItems())
@@ -220,18 +259,16 @@ public class PopupFactory
 				{
 					have++;
 				}
-				if (!isNew && obtained.contains(id))
-				{
-					pageKnown = true;
-				}
 				final String slotName = index.name(id);
 				final RaidRates.Estimate r = rates == null ? null : effective(rates.find(slotName, pageName, source));
 				slots.add(new PopupModel.PageSlot(id, slotName, got, itemManager.getImage(id), r == null ? Double.NaN : r.getChance()));
 			}
 		}
 		final int pageTotal = page == null ? 0 : page.getItems().size();
-		final boolean haveSync = store.isSynced();
-		final int pageObtained = pageKnown || haveSync ? have : -1;
+		// Slots seen dropping are not all the player has: the number is only shown when nothing can be missing.
+		final boolean pageKnown = page != null && (have == pageTotal || store.isSynced() || store.pagesSeen().contains(page.getStructId())
+			|| tabKnown(index.tabItems(page.getTab()), obtained, preview ? -1 : itemId, tabCount, now));
+		final int pageObtained = pageKnown ? have : -1;
 
 		// Personal record: lowest drop chance yet.
 		boolean newRecord = false;
@@ -250,13 +287,15 @@ public class PopupFactory
 		}
 
 		// Trip and dry streak.
+		final boolean raid = page != null && RAIDS_TAB.equalsIgnoreCase(page.getTab());
 		int sessionKills = -1;
 		int sessionMinutes = 0;
 		int sinceLast = -1;
 		if (config.showSession() && !preview && pageName != null && killCount >= 0)
 		{
 			final KillCounts.Session s = killCounts.session(kc != null ? kc.getPage() : pageName);
-			if (s != null)
+			// The first kill of a trip has no length yet, but a raid does: it tells how long it took.
+			if (s != null && (killCount > s.getFirstCount() || raid && s.isStartKnown()))
 			{
 				sessionKills = killCount - s.getFirstCount() + 1;
 				sessionMinutes = (int) ((now - s.getFirstMillis()) / 60_000);
@@ -273,9 +312,6 @@ public class PopupFactory
 			sessionMinutes = (int) ((now - loot.getFirstMillis()) / 60_000);
 		}
 
-		final int[] tab = tabCounts(page == null ? null : page.getTab());
-		final int logGot = varp(VarPlayerID.COLLECTION_COUNT);
-		final int logMax = varp(VarPlayerID.COLLECTION_COUNT_MAX);
 		final Player me = client.getLocalPlayer();
 		return PopupModel.builder()
 			.itemId(itemId)
@@ -287,12 +323,13 @@ public class PopupFactory
 			.pageSlots(slots)
 			.pageObtained(pageObtained)
 			.pageTotal(pageTotal)
-			.logObtained(logGot)
-			.logTotal(logMax)
-			.tabObtained(tab[0])
-			.tabTotal(tab[1])
+			.logObtained(logCount.count(now))
+			.logTotal(logCount.getTotal())
+			.tabObtained(tabCount == null ? -1 : tabCount.count(now))
+			.tabTotal(tabCount == null ? -1 : tabCount.getTotal())
 			.killCount(killCount)
 			.killCountLabel(kcLabel)
+			.countUnit(raid ? "raid" : "kill")
 			.sessionKills(sessionKills)
 			.sessionMinutes(sessionMinutes)
 			.killsSinceLastSlot(sinceLast)
@@ -301,7 +338,8 @@ public class PopupFactory
 			.rateHigh(range == null ? Double.NaN : range[1])
 			.dropSource(delve != null ? "Doom of Mokhaiotl" : rate == null ? loot == null ? null : loot.getName()
 				: rate.isRaid() ? pageName : DropRates.displaySource(rate.getSource()))
-			.rateEstimated(rate != null && rate.isConditional())
+			.rateEstimated(rate != null && rate.isConditional() && !(eff != null && eff.getOdds() != null && eff.getOdds().isExact()))
+			.raidOdds(eff == null ? null : eff.getOdds())
 			.rateNote(delve != null ? delve.getNote() : eff == null ? null : eff.getNote() != null ? eff.getNote() : rate.rollUnit() != null
 				? "Per reward " + rate.rollUnit() + "; a game gives several, so luck is not worked out" : RaidRates.modeNote(name))
 			.ratePer(delve != null && delve.hasChance() ? "run to delve " + delve.getLevel() : rate == null ? "kill" : rate.isRaid() ? "raid" : rate.rollUnit() != null ? rate.rollUnit()
@@ -338,7 +376,7 @@ public class PopupFactory
 			return new RaidRates.Estimate(r.getChance(), null);
 		}
 		return RaidRates.estimate(r.getSource(), r.getChance(), client.getVarpValue(VarPlayerID.RAIDS_PLAYERSCORE),
-			client.getVarbitValue(VarbitID.TOA_CLIENT_RAID_LEVEL));
+			client.getVarbitValue(VarbitID.RAIDS_CLIENT_PARTYSCORE), client.getVarbitValue(VarbitID.TOA_CLIENT_RAID_LEVEL));
 	}
 
 	/**
@@ -392,32 +430,49 @@ public class PopupFactory
 		return new long[]{Math.max(0, c.getHaPrice()), 1};
 	}
 
-	private int varp(int id)
+	/**
+	 * Whether every slot the player has on a tab is known: as many as the game counts there. Only for a tab where the game
+	 * counts the same items as the log lists, which a few items are an exception to.
+	 */
+	static boolean tabKnown(Set<Integer> items, Set<Integer> obtained, int newItem, SlotCounter count, long now)
 	{
-		final int v = client.getVarpValue(id);
-		return v > 0 ? v : -1;
+		if (count == null || items.isEmpty() || count.getTotal() != items.size())
+		{
+			return false;
+		}
+		int known = 0;
+		for (int id : items)
+		{
+			if (id == newItem || obtained.contains(id))
+			{
+				known++;
+			}
+		}
+		return known == count.count(now);
 	}
 
-	private int[] tabCounts(String tab)
+	/** {slots obtained, slots there are}, from the game; zeroes until it has loaded them. */
+	private int[] gameCount(String name)
 	{
-		if (tab == null)
+		switch (name)
 		{
-			return new int[]{-1, -1};
-		}
-		switch (tab.toLowerCase(Locale.ROOT))
-		{
+			case WHOLE_LOG:
+				return new int[]{varp(VarPlayerID.COLLECTION_COUNT), varp(VarPlayerID.COLLECTION_COUNT_MAX)};
 			case "bosses":
 				return new int[]{varp(VarPlayerID.COLLECTION_COUNT_BOSSES), varp(VarPlayerID.COLLECTION_COUNT_BOSSES_MAX)};
-			case "raids":
+			case RAIDS_TAB:
 				return new int[]{varp(VarPlayerID.COLLECTION_COUNT_RAIDS), varp(VarPlayerID.COLLECTION_COUNT_RAIDS_MAX)};
 			case "clues":
 				return new int[]{varp(VarPlayerID.COLLECTION_COUNT_CLUES), varp(VarPlayerID.COLLECTION_COUNT_CLUES_MAX)};
 			case "minigames":
 				return new int[]{varp(VarPlayerID.COLLECTION_COUNT_MINIGAMES), varp(VarPlayerID.COLLECTION_COUNT_MINIGAMES_MAX)};
-			case "other":
-				return new int[]{varp(VarPlayerID.COLLECTION_COUNT_OTHER), varp(VarPlayerID.COLLECTION_COUNT_OTHER_MAX)};
 			default:
-				return new int[]{-1, -1};
+				return new int[]{varp(VarPlayerID.COLLECTION_COUNT_OTHER), varp(VarPlayerID.COLLECTION_COUNT_OTHER_MAX)};
 		}
+	}
+
+	private int varp(int id)
+	{
+		return client.getVarpValue(id);
 	}
 }

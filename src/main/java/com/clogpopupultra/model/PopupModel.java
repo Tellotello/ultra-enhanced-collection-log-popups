@@ -1,6 +1,7 @@
 package com.clogpopupultra.model;
 
 import com.clogpopupultra.RarityTier;
+import com.clogpopupultra.data.RaidRates;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import lombok.Builder;
@@ -42,10 +43,13 @@ public class PopupModel
 	int killCount;
 	/** What the count counts, e.g. "Zulrah kills" or "Hard clues". */
 	String killCountLabel;
+	/** What one count is: "kill", or "raid" on a raid's page. */
+	@Builder.Default
+	String countUnit = "kill";
 	/** Kills of this source since the plugin started watching this session, -1 if unknown. */
 	@Builder.Default
 	int sessionKills = -1;
-	/** Minutes since the first of those kills. */
+	/** Minutes since the first of those kills, or since the first raid began. */
 	int sessionMinutes;
 	/** Kills since the last new slot from this page, -1 if unknown. */
 	@Builder.Default
@@ -64,6 +68,8 @@ public class PopupModel
 	boolean rateEstimated;
 	/** How the rate was worked out, for the tooltip, e.g. "2/60 of purples at 31,200 points". */
 	String rateNote;
+	/** The points or raid level the rate holds for, where that differs from raid to raid (Chambers, Tombs); else null. */
+	RaidRates.Odds raidOdds;
 	/** What one roll of the rate is: "kill", "raid" or "run" (a Colosseum run, every wave combined). */
 	@Builder.Default
 	String ratePer = "kill";
@@ -142,5 +148,11 @@ public class PopupModel
 	public boolean hasSession()
 	{
 		return sessionKills > 0;
+	}
+
+	/** A trip worth a line of its own: not "1 kill in 0 min". */
+	public boolean hasTrip()
+	{
+		return sessionKills > 1 || sessionKills == 1 && "raid".equals(countUnit);
 	}
 }

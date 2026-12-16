@@ -73,6 +73,8 @@ public class ClogPopupUltraPlugin extends Plugin
 	/** A search view lists every obtained item at once; this many in one tick means the whole log was seen. */
 	private static final int FULL_SYNC_MIN = 100;
 	private static final int DEDUPE_TICKS = 10;
+	/** The game shows the popups of one kill one by one, long after their chat lines: up to this long (3 minutes). */
+	private static final int DEDUPE_POPUP_TICKS = 300;
 	private static final String DEV_COMMAND = "clogpopup";
 	private static final String DEV_CHAMBERS = "chambers";
 	/** Which set of defaults this profile has been moved to; see migrateDefaults. */
@@ -249,6 +251,12 @@ public class ClogPopupUltraPlugin extends Plugin
 		{
 			chambersChat.onMessage(e.getMessageNode().getId(), e.getType(), e.getMessage());
 		}
+		if (e.getType() == ChatMessageType.FRIENDSCHATNOTIFICATION)
+		{
+			// Chambers tells how long the raid took here.
+			killCounts.onChat(e.getMessage(), System.currentTimeMillis());
+			return;
+		}
 		if (e.getType() != ChatMessageType.GAMEMESSAGE && e.getType() != ChatMessageType.SPAM)
 		{
 			return;
@@ -257,7 +265,7 @@ public class ClogPopupUltraPlugin extends Plugin
 		final Matcher m = CHAT_UNLOCK.matcher(msg);
 		if (m.matches())
 		{
-			unlocked(m.group(1));
+			unlocked(m.group(1), DEDUPE_TICKS);
 			return;
 		}
 		killCounts.onChat(e.getMessage(), System.currentTimeMillis());
@@ -319,16 +327,17 @@ public class ClogPopupUltraPlugin extends Plugin
 		final Matcher m = NOTIFICATION_ITEM.matcher(Text.removeTags(main.replace("<br>", " ")).trim());
 		if (m.find())
 		{
-			unlocked(m.group(1).trim());
+			unlocked(m.group(1).trim(), DEDUPE_POPUP_TICKS);
 		}
 	}
 
-	private void unlocked(String rawName)
+	/** @param dedupe the same name within this many ticks is the same slot, announced again */
+	private void unlocked(String rawName, int dedupe)
 	{
 		final String name = rawName.trim().replaceAll("\\.$", "");
 		final String key = name.toLowerCase(Locale.ROOT);
 		final Integer seen = recent.get(key);
-		if (seen != null && client.getTickCount() - seen < DEDUPE_TICKS)
+		if (seen != null && client.getTickCount() - seen < dedupe)
 		{
 			return;
 		}
@@ -379,6 +388,11 @@ public class ClogPopupUltraPlugin extends Plugin
 		if (!logItemsThisTick.isEmpty())
 		{
 			store.addObtained(logItemsThisTick);
+			final ClogIndex.Page page = loadIndex() ? factory.getIndex().onlyPageWith(logItemsThisTick) : null;
+			if (page != null)
+			{
+				store.addPageSeen(page.getStructId());
+			}
 			if (logItemsThisTick.size() >= FULL_SYNC_MIN && !store.isSynced())
 			{
 				store.setSynced();
@@ -386,11 +400,12 @@ public class ClogPopupUltraPlugin extends Plugin
 			}
 			logItemsThisTick.clear();
 		}
+		factory.readCounters();
 
 		final Iterator<Map.Entry<String, Integer>> it = recent.entrySet().iterator();
 		while (it.hasNext())
 		{
-			if (client.getTickCount() - it.next().getValue() > DEDUPE_TICKS * 3)
+			if (client.getTickCount() - it.next().getValue() > DEDUPE_POPUP_TICKS)
 			{
 				it.remove();
 			}
@@ -465,6 +480,7 @@ public class ClogPopupUltraPlugin extends Plugin
 			if (e.getGameState() == GameState.LOGIN_SCREEN)
 			{
 				killCounts.reset();
+				factory.resetCounters();
 			}
 			overlay.clear();
 			chambersChat.forgetIds();
@@ -480,6 +496,8 @@ public class ClogPopupUltraPlugin extends Plugin
 	{
 		store.invalidate();
 		killCounts.reset();
+		factory.resetCounters();
+		recent.clear();
 	}
 
 	// ------------------------------------------------------------------ the game's own popup
