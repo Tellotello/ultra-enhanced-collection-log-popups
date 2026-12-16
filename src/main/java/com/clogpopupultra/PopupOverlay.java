@@ -90,8 +90,18 @@ public class PopupOverlay extends Overlay
 	static final long GAME_POPUP_QUIET_MILLIS = 1_000;
 	// With the game's popup turned on, hover details wait for it this long at most.
 	static final double GAME_POPUP_WAIT = 6.0;
+	// The screenshot is taken on the frame after the game's popup has opened, usually 2 seconds after the drop (its
+	// opening alone takes 1.4). From this long after it, a click may close ours; it never waits longer than the limit.
+	static final long CLICK_QUIET_MILLIS = 250;
+	static final double CLICK_WAIT = 3.0;
 	/** Last time the game's own popup was opening; its opening animation runs a script every client cycle. */
 	private long gamePopupMillis;
+	/** When this popup was queued, and whether the game's own popup for the same slot may still have to open. */
+	private long queuedMillis;
+	private boolean gamePopupToCome;
+	/** Whether something was attacking the player, and the game tick it was looked up in. */
+	private boolean inFight;
+	private int inFightTick = -1;
 	// Damage taken this long before a popup opens, or any time while it shows, puts it aside, if something is still
 	// attacking the player then. Raid slots never step aside: the raid is over when they come.
 	private static final long DAMAGE_LOOKBACK_MILLIS = 5_000;
@@ -174,11 +184,14 @@ public class PopupOverlay extends Overlay
 	{
 		final PopupModel model;
 		final long at;
+		/** It waited for the Chambers chest, so the game's own popup has been and gone. */
+		final boolean held;
 
-		Pending(PopupModel model, long at)
+		Pending(PopupModel model, long at, boolean held)
 		{
 			this.model = model;
 			this.at = at;
+			this.held = held;
 		}
 	}
 
@@ -219,6 +232,17 @@ public class PopupOverlay extends Overlay
 
 	public void enqueue(PopupModel m)
 	{
+		enqueue(m, false);
+	}
+
+	/** Queues a popup that waited for the Chambers chest. */
+	public void enqueueHeld(PopupModel m)
+	{
+		enqueue(m, true);
+	}
+
+	private void enqueue(PopupModel m, boolean held)
+	{
 		if (clearRequested)
 		{
 			// A clear asked for before this enqueue (preview replacing a popup): apply it first.
@@ -228,7 +252,7 @@ public class PopupOverlay extends Overlay
 		}
 		if (queue.size() < MAX_QUEUE)
 		{
-			queue.addLast(new Pending(m, System.currentTimeMillis()));
+			queue.addLast(new Pending(m, System.currentTimeMillis(), held));
 		}
 	}
 
@@ -346,6 +370,8 @@ public class PopupOverlay extends Overlay
 			queue.removeFirst();
 			scene = build(p.model, area.width, area.height);
 			sceneStartMillis = System.currentTimeMillis();
+			queuedMillis = p.at;
+			gamePopupToCome = !p.held && !p.model.isPreview();
 			fadesWhenHit = fadesWhenHit(p.model);
 			hitBeforeOpen = fadesWhenHit && lastDamageMillis > 0
 				&& sceneStartMillis - lastDamageMillis <= DAMAGE_LOOKBACK_MILLIS && Combat.underAttack(client);
@@ -410,8 +436,11 @@ public class PopupOverlay extends Overlay
 		// Hit while it shows (or just before): it fades right down and every click goes to the game, for the rest of its time.
 		final boolean aside = config.fadeOnDamage() && fadesWhenHit
 			&& (hitBeforeOpen || lastFightHitMillis >= sceneStartMillis);
-		// Not while it is still opening, so a click already on its way to the game doesn't close it by accident.
-		clickArea = !aside && elapsed >= Scene.ENTRY && closing == 0 ? cardOnScreen : null;
+		// Not while it is still opening or other plugins have yet to take their screenshot of it: until then clicks go to
+		// the game, so picking up the loot behind it doesn't close it by accident. In a fight it can always be closed.
+		clickArea = !aside && closing == 0 && elapsed >= Scene.ENTRY
+			&& (clickCloses(elapsed, System.currentTimeMillis(), queuedMillis, gamePopupMillis, gamePopupToCome && gamePopupOn())
+			|| inFight()) ? cardOnScreen : null;
 
 		// Any open right-click menu stays readable: the whole show (dim, card, confetti) fades right down.
 		final boolean menuOpen = client.isMenuOpen() || aside;
@@ -562,7 +591,7 @@ public class PopupOverlay extends Overlay
 		final Point mouse = client.getMouseCanvasPosition();
 		hovered = mouse != null && cardOnScreen != null && cardOnScreen.contains(mouse.getX(), mouse.getY());
 		if (!hovered || moving || !config.hoverDetails() || opacity < 1f || !detailsReady(elapsed, System.currentTimeMillis(),
-			sceneStartMillis, gamePopupMillis, !scene.getModel().isPreview() && gamePopupOn()))
+			sceneStartMillis, gamePopupMillis, gamePopupToCome && gamePopupOn()))
 		{
 			return;
 		}
@@ -601,13 +630,34 @@ public class PopupOverlay extends Overlay
 		return !waitForGamePopup || gamePopup >= sceneStart || elapsed >= GAME_POPUP_WAIT;
 	}
 
+	/**
+	 * Whether a click on the popup may close it yet. With the game's popup turned on, not before that has opened: that is
+	 * when screenshots are taken, and a popup clicked just before would be fading out in them.
+	 */
+	static boolean clickCloses(double elapsed, long now, long queued, long gamePopup, boolean waitForGamePopup)
+	{
+		return !waitForGamePopup || elapsed >= CLICK_WAIT || gamePopup >= queued && now - gamePopup >= CLICK_QUIET_MILLIS;
+	}
+
+	/** Whether something is attacking the player. Looked up once per game tick, and only while clicks wait. */
+	private boolean inFight()
+	{
+		final int tick = client.getTickCount();
+		if (tick != inFightTick)
+		{
+			inFightTick = tick;
+			inFight = Combat.underAttack(client);
+		}
+		return inFight;
+	}
+
 	/** Whether the game setting shows its own popup for new slots (bit 1 is the chat line, bit 2 the popup). */
 	private boolean gamePopupOn()
 	{
 		return (client.getVarbitValue(VarbitID.OPTION_COLLECTION_NEW_ITEM) & 2) != 0;
 	}
 
-	/** The game's own popup (any, not just the collection log's) is opening: hover details wait until it has opened. */
+	/** The game's own popup (any, not just the collection log's) is opening: hover details and clicks wait for it. */
 	public void onGamePopupOpening()
 	{
 		gamePopupMillis = System.currentTimeMillis();

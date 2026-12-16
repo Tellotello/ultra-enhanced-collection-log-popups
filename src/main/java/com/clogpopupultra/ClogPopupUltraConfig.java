@@ -156,7 +156,9 @@ public interface ClogPopupUltraConfig extends Config
 
 	@ConfigItem(keyName = "clickToClose", name = "Click to close",
 		description = "Left-click the popup to close it early. That click stays with the popup, so it never walks or attacks "
-			+ "something hidden behind it. Clicks anywhere else go to the game as usual.",
+			+ "something hidden behind it. For about the first 2 seconds it goes to the game instead and the popup stays, so "
+			+ "screenshots have it; if something is attacking you, it closes right away. Clicks anywhere else go to the game "
+			+ "as usual.",
 		position = 4, section = detailSection)
 	default boolean clickToClose()
 	{

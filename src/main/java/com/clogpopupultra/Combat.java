@@ -18,7 +18,7 @@ final class Combat
 	/**
 	 * Whether something alive is attacking the local player: a monster that can be attacked, or another player. A hit
 	 * with nothing behind it (a dead boss's last attack still in the air, falling rocks, poison, venom) is not a fight.
-	 * Called when the player is hit or a popup opens, never every frame.
+	 * Called when the player is hit, a popup opens, or once per tick while clicks on one wait, never every frame.
 	 */
 	static boolean underAttack(Client client)
 	{

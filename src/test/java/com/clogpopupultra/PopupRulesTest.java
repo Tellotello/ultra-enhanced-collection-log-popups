@@ -36,6 +36,31 @@ public class PopupRulesTest
 		assertTrue(ready(start, 6.0, start - 500, true));
 	}
 
+	@Test
+	public void clicksWaitForTheScreenshot()
+	{
+		final long queued = 1_000_000;
+		// The game's popup has opened after 2 s; the picture is taken on the next frame.
+		assertFalse(closes(queued, 0.6, 0, true));
+		assertFalse(closes(queued, 1.5, queued + 1_480, true));
+		assertFalse(closes(queued, 2.1, queued + 2_000, true));
+		assertTrue(closes(queued, 2.25, queued + 2_000, true));
+		// An older popup of the game's (a combat task) doesn't count; never longer than 3 s, whatever the game does.
+		assertFalse(closes(queued, 2.9, queued - 4_000, true));
+		assertTrue(closes(queued, 3.0, queued - 4_000, true));
+		assertTrue(closes(queued, 3.0, queued + 2_990, true));
+		// Second of two slots: the game showed its popups while ours was still in the queue.
+		assertTrue(PopupOverlay.clickCloses(0.5, queued + 8_500, queued, queued + 5_000, true));
+		// Chat line only, a preview, or held for the Chambers chest: no wait.
+		assertTrue(closes(queued, 0.5, queued - 4_000, false));
+		assertTrue(closes(queued, 0.5, queued + 490, false));
+	}
+
+	private static boolean closes(long queued, double seconds, long gamePopup, boolean gamePopupOn)
+	{
+		return PopupOverlay.clickCloses(seconds, queued + Math.round(seconds * 1000), queued, gamePopup, gamePopupOn);
+	}
+
 	private static boolean ready(long start, double seconds, long gamePopup, boolean gamePopupOn)
 	{
 		return PopupOverlay.detailsReady(seconds, start + Math.round(seconds * 1000), start, gamePopup, gamePopupOn);

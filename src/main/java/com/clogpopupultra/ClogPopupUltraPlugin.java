@@ -385,7 +385,7 @@ public class ClogPopupUltraPlugin extends Plugin
 			}
 		}
 
-		chambersChest.onTick().forEach(overlay::enqueue);
+		chambersChest.onTick().forEach(overlay::enqueueHeld);
 		flushPending();
 	}
 
@@ -434,7 +434,7 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded e)
 	{
-		chambersChest.onInterfaceOpened(e.getGroupId()).forEach(overlay::enqueue);
+		chambersChest.onInterfaceOpened(e.getGroupId()).forEach(overlay::enqueueHeld);
 	}
 
 	@Subscribe

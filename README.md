@@ -21,7 +21,9 @@ An independent plugin: it is not affiliated with, and shares no code with, Colle
 - **Flair**: a soft cinematic vignette for the biggest drops, confetti for completed pages and pets. Effects at
   0 stops all motion, for anyone sensitive to it: the popup just appears, still, and fades out.
 - **Hover** the popup to read details about slots, the rate and the luck curve (previews also pause).
-- **Click** the popup to close it early. Clicks anywhere else go to the game as usual. If you're hit in a fight
+- **Click** the popup to close it early. Clicks anywhere else go to the game as usual. So do clicks on the popup in its
+  first 2 seconds or so, until RuneLite and Dink have taken their screenshots of it, unless something is attacking you:
+  then it closes right away. If you're hit in a fight
   while it shows (something is still attacking you), it fades right down and every click goes to the game. A dead
   boss's last hits, poison and venom don't count, and raid slots never fade (turn off **Fade when hit** to keep it
   as it is).
