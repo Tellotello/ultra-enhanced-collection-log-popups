@@ -104,6 +104,7 @@ class ChambersChest
 		if (!inRaid)
 		{
 			opened = false;
+			chat.forgetTeam();
 		}
 		final boolean hiding = waiting || chat.isHiding();
 		return hiding && !(inRaid && popupsWait()) ? release() : Collections.emptyList();

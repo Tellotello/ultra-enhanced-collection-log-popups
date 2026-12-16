@@ -32,6 +32,7 @@ import net.runelite.api.events.CommandExecuted;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
+import net.runelite.api.events.PlayerSpawned;
 import net.runelite.api.events.ScriptCallbackEvent;
 import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.events.ScriptPreFired;
@@ -278,6 +279,16 @@ public class ClogPopupUltraPlugin extends Plugin
 		}
 	}
 
+	/** Everyone near in the Chambers is on the team. */
+	@Subscribe
+	public void onPlayerSpawned(PlayerSpawned e)
+	{
+		if (chambersChest.isClosed())
+		{
+			chambersChat.onTeammate(e.getPlayer().getName());
+		}
+	}
+
 	/** Loot from a kill: names the source and counts kills of monsters without a kill count line (Slayer). */
 	@Subscribe
 	public void onNpcLootReceived(NpcLootReceived e)
@@ -422,12 +433,21 @@ public class ClogPopupUltraPlugin extends Plugin
 		overlay.enqueue(m);
 	}
 
-	@Subscribe
+	// Runs after RuneLite and other plugins have changed the line, so a hidden drop stays hidden.
+	@Subscribe(priority = -10)
 	public void onScriptCallbackEvent(ScriptCallbackEvent e)
 	{
-		if (chambersChat.isHiding() && "chatFilterCheck".equals(e.getEventName()))
+		if (!chambersChat.isHiding())
+		{
+			return;
+		}
+		if ("chatFilterCheck".equals(e.getEventName()))
 		{
 			chambersChat.onDraw();
+		}
+		else if ("chatMessageBuilding".equals(e.getEventName()))
+		{
+			chambersChat.onColoured();
 		}
 	}
 
@@ -447,6 +467,7 @@ public class ClogPopupUltraPlugin extends Plugin
 				killCounts.reset();
 			}
 			overlay.clear();
+			chambersChat.forgetIds();
 		}
 		if (e.getGameState() == GameState.LOGGED_IN)
 		{
@@ -617,8 +638,9 @@ public class ClogPopupUltraPlugin extends Plugin
 				chambersChest.simulate();
 				if (chambersChest.isClosed())
 				{
-					// A console line, so no other plugin takes it for a real drop.
-					final String line = "<col=ef20ff>Test -</col> <col=ff0000>" + factory.getIndex().name(drop) + "</col>";
+					// A console line, so no other plugin takes it for a real drop. With the player's own name, which
+					// Chat Notifications may highlight.
+					final String line = "<col=ef20ff>" + client.getLocalPlayer().getName() + " -</col> <col=ff0000>" + factory.getIndex().name(drop) + "</col>";
 					chambersChat.onMessage(client.addChatMessage(ChatMessageType.CONSOLE, "", line, null).getId(),
 						ChatMessageType.FRIENDSCHATNOTIFICATION, line);
 				}

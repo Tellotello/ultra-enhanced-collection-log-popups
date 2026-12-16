@@ -22,7 +22,8 @@ import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.util.Text;
 
 /**
- * Keeps chat from naming a Chambers of Xeric drop before the chest is opened. Lines change only while the chatbox draws
+ * Keeps chat from naming a Chambers of Xeric drop before the chest is opened. Whatever names raid loot is covered, also
+ * lines from RuneLite and other plugins; only what players type is left alone. Lines change only while the chatbox draws
  * them: the messages themselves stay as they are for other plugins, and showing them again is just a redraw.
  * Client thread only.
  */
@@ -34,14 +35,25 @@ class ChambersChat
 	/** Does the same; when it is on, chat is left to it, with whatever its settings show. */
 	private static final String CENSOR_PLUGIN = "CoX Censor";
 
-	private static final Pattern OWN_SLOT = Pattern.compile("New item added to your collection log: .+");
-	private static final Pattern OWN_DROP = Pattern.compile("(?:Valuable|Untradeable) drop: .+");
-	private static final Pattern OWN_PET = Pattern.compile("You (?:have a funny feeling like you|feel something weird sneaking).+");
-	private static final Pattern CLAN = Pattern.compile("(?<name>.+?) (?<what>received |has a funny feeling like |feels something weird ).+");
+	/**
+	 * Lines about the player's own loot: a new slot, "You have achieved the iron rank for collection logging", a drop, a
+	 * pet. Runes or ore worth a lot count too: they tell there is nothing better in the chest. RuneLite's "A screenshot was
+	 * saved to ...Collection log (Twisted bow)" (or in its Pets folder) says the same.
+	 */
+	private static final Pattern OWN = Pattern.compile("collection log|(?:valuable|untradeable) drop|screenshot was saved to .*\\bpets?\\b"
+		+ "|you (?:have a funny feeling like you|feel something weird sneaking)", Pattern.CASE_INSENSITIVE);
+	private static final Pattern CLAN = Pattern.compile(
+		"(?<name>.+?) (?<what>received |has a funny feeling like |has [^:]*collection log|feels something weird ).+");
+	private static final String SPECIAL_LOOT = " received special loot from a raid: ";
 	/** Between the name and the item in "<col=ef20ff>Name -</col> <col=ff0000>Twisted bow</col>": tags and spaces in any order. */
 	private static final String DASH = "-(?:<[^>]*>|[ \\u00A0])+";
+	/** That line with an item the log doesn't know by this name. */
+	private static final Pattern LOOT = Pattern.compile("((?:<[^>]*>)*(?<name>[^<>]{1,12}?) ?-</col>[ \\u00A0]*<col=[0-9a-f]+>)[^<]+");
 	/** The whole team's kits and dust: "Twisted Kit recipients: Name, Name". */
-	private static final Pattern RECIPIENTS = Pattern.compile("(?:Twisted Kit|Dust)(?= recipients:)");
+	private static final Pattern RECIPIENTS = Pattern.compile("[^<>:]+(?= recipients:)");
+	private static final Pattern RECIPIENT_NAMES = Pattern.compile(".* recipients: *(?<names>.+)");
+	/** RuneLite's own colours, filled in only for lines it formats. */
+	private static final Pattern NAMED_COLOURS = Pattern.compile("<col[A-Z]+>");
 
 	private final Client client;
 	private final PluginManager pluginManager;
@@ -50,8 +62,10 @@ class ChambersChat
 	private Pattern items;
 	/** Message id to what is drawn instead; empty leaves the line out. */
 	private final Map<Integer, String> hidden = new HashMap<>();
-	/** Who the raid itself named as getting something: their clan lines follow, also when they stand too far away to be seen. */
-	private final Set<String> winners = new HashSet<>();
+	/** The same by what the line says: after a relog, Chat History puts old lines back under new ids without an event. */
+	private final Map<String, String> hiddenText = new HashMap<>();
+	/** Everyone seen in this raid or named by it, standardized: their clan lines count, also when they are far away now. */
+	private final Set<String> team = new HashSet<>();
 
 	@Inject
 	ChambersChat(Client client, PluginManager pluginManager)
@@ -86,12 +100,42 @@ class ChambersChat
 		final String instead = items == null ? null : cover(type, message, items, this::inParty);
 		if (instead != null && !censorIsOn())
 		{
-			hidden.put(id, instead);
+			final String drawn = NAMED_COLOURS.matcher(instead).replaceAll("");
+			hidden.put(id, drawn);
+			hiddenText.put(plain(message), drawn);
 			if (type == ChatMessageType.FRIENDSCHATNOTIFICATION)
 			{
-				winners.addAll(winners(message, items));
+				team.addAll(winners(message, items));
 			}
 		}
+	}
+
+	/** A player is in this raid. */
+	void onTeammate(String name)
+	{
+		if (name != null)
+		{
+			team.add(Text.standardize(name));
+		}
+	}
+
+	/** The raid is over for this player: the next one has another team. */
+	void forgetTeam()
+	{
+		team.clear();
+	}
+
+	/** Logged out or hopped: the chatbox starts over, so ids may mean other lines. What is hidden stays hidden by its text. */
+	void forgetIds()
+	{
+		hidden.clear();
+	}
+
+	private static String plain(String message)
+	{
+		final String plain = Text.removeTags(message).replace('\u00A0', ' ').trim();
+		// Group ironman lines have this in front while they are drawn.
+		return plain.startsWith("|") ? plain.substring(1).trim() : plain;
 	}
 
 	/** The names in the raid's own loot lines, standardized. */
@@ -101,10 +145,23 @@ class ChambersChat
 		final Pattern loot = Pattern.compile("(?<name>.+?) ?" + DASH + "(?:" + items.pattern() + ")");
 		for (String line : message.split("<br>"))
 		{
-			final Matcher m = loot.matcher(line);
-			if (m.lookingAt())
+			final Matcher known = loot.matcher(line);
+			final Matcher unknown = LOOT.matcher(line);
+			final Matcher several = RECIPIENT_NAMES.matcher(plain(line));
+			if (known.lookingAt())
 			{
-				names.add(Text.standardize(m.group("name")));
+				names.add(Text.standardize(known.group("name")));
+			}
+			else if (unknown.lookingAt())
+			{
+				names.add(Text.standardize(unknown.group("name")));
+			}
+			else if (several.matches())
+			{
+				for (String name : several.group("names").split(","))
+				{
+					names.add(Text.standardize(name.trim()));
+				}
 			}
 		}
 		return names;
@@ -116,19 +173,33 @@ class ChambersChat
 	 */
 	static String cover(ChatMessageType type, String message, Pattern items, Predicate<String> inParty)
 	{
-		final String plain = Text.removeTags(message).replace('\u00A0', ' ').trim();
+		final String plain = plain(message);
 		switch (type)
 		{
-			case GAMEMESSAGE:
-			case SPAM:
-				return OWN_SLOT.matcher(plain).matches() || OWN_PET.matcher(plain).matches()
-					// Runes or ore worth a lot count too: they tell there is nothing better in the chest.
-					|| OWN_DROP.matcher(plain).matches() ? "" : null;
+			case PUBLICCHAT:
+			case MODCHAT:
+			case PRIVATECHAT:
+			case PRIVATECHATOUT:
+			case MODPRIVATECHAT:
+			case FRIENDSCHAT:
+			case CLAN_CHAT:
+			case CLAN_GUEST_CHAT:
+			case CLAN_GIM_CHAT:
+			case AUTOTYPER:
+			case MODAUTOTYPER:
+				// What players type.
+				return null;
+			case ITEM_EXAMINE:
+			case NPC_EXAMINE:
+			case OBJECT_EXAMINE:
+				// Something the player asked for.
+				return null;
 			case FRIENDSCHATNOTIFICATION:
 				// "Name - Twisted bow", one line or several.
-				final String covered = RECIPIENTS.matcher(Pattern.compile("(" + DASH + ")(?:" + items.pattern() + ")")
+				final String known = RECIPIENTS.matcher(Pattern.compile("(" + DASH + ")(?:" + items.pattern() + ")")
 					.matcher(message).replaceAll("$1" + UNKNOWN)).replaceAll(UNKNOWN);
-				return covered.equals(message) ? null : covered;
+				final String covered = known.equals(message) ? LOOT.matcher(message).replaceFirst("$1" + UNKNOWN) : known;
+				return covered.equals(message) ? cutAtItem(message, items) : covered;
 			case CLAN_MESSAGE:
 			case CLAN_GIM_MESSAGE:
 			case CLAN_GUEST_MESSAGE:
@@ -137,22 +208,30 @@ class ChambersChat
 				{
 					return null;
 				}
-				if (!clan.group("what").startsWith("received") || plain.contains(" received a new collection log item: "))
+				final String cut = cutAtItem(message, items);
+				if (clan.group("what").startsWith("received") && !plain.contains(" received a new collection log item: ")
+					&& (cut != null || plain.contains(SPECIAL_LOOT)))
 				{
-					return "";
+					return cut != null ? cut : message.substring(0, message.indexOf(": ") + 2) + UNKNOWN;
 				}
-				// "Name received special loot from a raid: Twisted bow (1,680,988,483)": the value gives it away too.
-				final Matcher item = items.matcher(message);
-				return item.find() ? message.substring(0, item.start()) + UNKNOWN : null;
+				// A new slot, a pet, or ordinary loot: that one got nothing better.
+				return "";
 			default:
-				return null;
+				return OWN.matcher(plain).find() ? "" : cutAtItem(message, items);
 		}
+	}
+
+	/** The line up to the item it names; what follows, like its value, gives it away too. Null if it names none. */
+	private static String cutAtItem(String message, Pattern items)
+	{
+		final Matcher item = items.matcher(message);
+		return item.find() ? message.substring(0, item.start()) + UNKNOWN : null;
 	}
 
 	private boolean inParty(String name)
 	{
 		final String wanted = Text.standardize(name);
-		if (winners.contains(wanted))
+		if (team.contains(wanted))
 		{
 			return true;
 		}
@@ -180,7 +259,7 @@ class ChambersChat
 
 	boolean isHiding()
 	{
-		return !hidden.isEmpty();
+		return !hiddenText.isEmpty();
 	}
 
 	/** The chatbox is about to draw a line (RuneLite's "chatFilterCheck" callback). */
@@ -188,10 +267,16 @@ class ChambersChat
 	{
 		final int[] ints = client.getIntStack();
 		final int size = client.getIntStackSize();
-		final String instead = hidden.get(ints[size - 1]);
+		final int line = client.getObjectStackSize() - 1;
+		String instead = hidden.get(ints[size - 1]);
 		if (instead == null)
 		{
-			return;
+			instead = hiddenText.get(plain((String) client.getObjectStack()[line]));
+			if (instead == null)
+			{
+				return;
+			}
+			hidden.put(ints[size - 1], instead);
 		}
 		if (instead.isEmpty())
 		{
@@ -199,16 +284,42 @@ class ChambersChat
 		}
 		else
 		{
-			client.getObjectStack()[client.getObjectStackSize() - 1] = instead;
+			putBack(line, instead);
+		}
+	}
+
+	/**
+	 * RuneLite has coloured the line (its "chatMessageBuilding" callback). If a plugin highlighted something in it, like
+	 * Chat Notifications does with the player's own name, that text was taken instead of ours: cover it again.
+	 */
+	void onColoured()
+	{
+		final String instead = hidden.get(client.getIntStack()[client.getIntStackSize() - 1]);
+		if (instead != null && !instead.isEmpty())
+		{
+			putBack(client.getObjectStackSize() - 2, instead);
+		}
+	}
+
+	/** Puts the covered text where the chatbox takes the line from, unless it is there already, in whatever colours. */
+	private void putBack(int at, String instead)
+	{
+		final Object[] objects = client.getObjectStack();
+		final String drawn = (String) objects[at];
+		// Group ironman lines have this in front while they are drawn; RuneLite cuts off the first character of them.
+		final String covered = drawn.startsWith("|") && !instead.startsWith("|") ? "|" + instead : instead;
+		if (!Text.removeTags(drawn).equals(Text.removeTags(covered)))
+		{
+			objects[at] = covered;
 		}
 	}
 
 	void reveal()
 	{
-		if (!hidden.isEmpty())
+		if (isHiding())
 		{
 			hidden.clear();
-			winners.clear();
+			hiddenText.clear();
 			client.refreshChat();
 		}
 	}
