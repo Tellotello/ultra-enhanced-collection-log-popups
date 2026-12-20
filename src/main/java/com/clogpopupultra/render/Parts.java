@@ -293,6 +293,12 @@ final class Parts
 		return img;
 	}
 
+	/** A drop chance on this popup, e.g. "1/12.5"; whole on a raid's page. */
+	static String rate(PopupModel m, double chance)
+	{
+		return "raid".equals(m.getCountUnit()) ? LuckMath.formatRaidRate(chance) : LuckMath.formatRate(chance);
+	}
+
 	/** "1/512", "1/137 at 190k points", "~1/27 per raid", "1/24.4 per run", "Guaranteed" or "1/43 to 1/129"; null without a rate. */
 	static String rateText(PopupModel m)
 	{
@@ -306,7 +312,7 @@ final class Parts
 		{
 			return "Guaranteed";
 		}
-		return (m.isRateEstimated() ? "~" : "") + LuckMath.formatRate(m.getDropChance())
+		return (m.isRateEstimated() ? "~" : "") + rate(m, m.getDropChance())
 			+ (m.getRaidOdds() != null ? " at " + m.getRaidOdds().getAt() : "kill".equals(m.getRatePer()) ? "" : " per " + m.getRatePer());
 	}
 
@@ -319,7 +325,7 @@ final class Parts
 	/** "~1/512", and where the rate changes every raid what it holds for: "1/137 at 190k". */
 	static String shortRate(PopupModel m)
 	{
-		return (m.isRateEstimated() ? "~" : "") + LuckMath.formatRate(m.getDropChance())
+		return (m.isRateEstimated() ? "~" : "") + rate(m, m.getDropChance())
 			+ (m.getRaidOdds() == null ? "" : " at " + m.getRaidOdds().getShortAt());
 	}
 

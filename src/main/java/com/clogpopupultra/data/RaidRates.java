@@ -75,7 +75,7 @@ public final class RaidRates
 	public static Estimate estimate(String source, double share, int coxPoints, int coxTeam, int toaLevel)
 	{
 		final String s = source.toLowerCase(Locale.ROOT);
-		final String shareText = LuckMath.formatRate(share) + " of purples";
+		final String shareText = LuckMath.formatRaidRate(share) + " of purples";
 		if (s.startsWith("ancient chest") || s.startsWith("chambers of xeric"))
 		{
 			final int points = coxPoints > 0 ? coxPoints : COX_TYPICAL_POINTS;

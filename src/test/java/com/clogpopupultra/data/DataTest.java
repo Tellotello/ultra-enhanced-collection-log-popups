@@ -31,6 +31,10 @@ public class DataTest
 		assertEquals("1/512", LuckMath.formatRate(1 / 512.0));
 		assertEquals("1/5,000", LuckMath.formatRate(1 / 5000.0));
 		assertEquals("1/12.5", LuckMath.formatRate(0.08));
+		// An Ancestral robe top at 170,000 points: whole, but a small fixed rate like Vial of blood's keeps its decimal.
+		assertEquals("1/77", LuckMath.formatRaidRate(RaidRates.estimate("Ancient chest#Normal Mode", 4 / 60.0, 169_200, 900_000, 0).getChance()));
+		assertEquals("1/5.3", LuckMath.formatRaidRate(1 / 5.349));
+		assertEquals("1/5,000", LuckMath.formatRaidRate(1 / 5000.0));
 		assertEquals("Spooned!", LuckMath.verdict(1 / 512.0, 60));
 		assertEquals("On rate", LuckMath.verdict(1 / 512.0, 512));
 		// Lucky before the rate, dry after it: 207 kills at 1/250 is lucky though 56% of players would have it.

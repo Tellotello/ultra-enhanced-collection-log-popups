@@ -75,6 +75,12 @@ public final class LuckMath
 		return "1/" + String.format("%.1f", inv);
 	}
 
+	/** {@link #formatRate} for a raid, whole from 1/10 up: "1/77", not the "1/76.9" that the points happen to give. */
+	public static String formatRaidRate(double p)
+	{
+		return p > 0 && p < 0.1 ? "1/" + String.format("%,d", Math.round(1 / p)) : formatRate(p);
+	}
+
 	/** Short verdict for a drop: "Spooned!", "Lucky" (before the rate), "On rate" (at it), "Dry" (after it), "Very dry". */
 	public static String verdict(double p, int kills)
 	{

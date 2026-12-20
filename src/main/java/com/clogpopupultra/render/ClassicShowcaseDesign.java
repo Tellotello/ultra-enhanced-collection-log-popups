@@ -459,7 +459,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 			Gfx.textRight(g, Gfx.fitText(g, src, label, w - lw), x + w, ROW0, label,
 				m.isRateEstimated() || m.getRaidOdds() != null ? new Color(0xFFD54A) : Gfx.TEXT_DIM);
 		}
-		final String rate = (m.isRateEstimated() ? "~" : "") + LuckMath.formatRate(m.getDropChance());
+		final String rate = (m.isRateEstimated() ? "~" : "") + Parts.rate(m, m.getDropChance());
 		Gfx.text(g, rate, x, ROW0 + 34, Gfx.fit(g, rate, s.getBold(), new float[]{32f, 24f, 16f}, w), Color.WHITE);
 		if (!m.hasLuck())
 		{

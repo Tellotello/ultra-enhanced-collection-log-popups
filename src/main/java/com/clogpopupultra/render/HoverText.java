@@ -1,6 +1,5 @@
 package com.clogpopupultra.render;
 
-import com.clogpopupultra.data.LuckMath;
 import com.clogpopupultra.model.PopupModel;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -34,7 +33,7 @@ public final class HoverText
 		}
 		else
 		{
-			l.add((m.isRateEstimated() ? "About " : "") + LuckMath.formatRate(m.getDropChance())
+			l.add((m.isRateEstimated() ? "About " : "") + Parts.rate(m, m.getDropChance())
 				+ " per " + m.getRatePer() + (m.isRateEstimated() ? " (estimate)" : ""));
 		}
 		if (m.getRaidOdds() != null)
@@ -58,7 +57,7 @@ public final class HoverText
 		lines.add(slot.getName() == null ? "Unknown item" : slot.getName());
 		if (!Double.isNaN(slot.getChance()) && slot.getChance() > 0)
 		{
-			lines.add("Drop rate " + LuckMath.formatRate(slot.getChance()));
+			lines.add("Drop rate " + Parts.rate(m, slot.getChance()));
 		}
 		if (slot.getItemId() == m.getItemId())
 		{
@@ -80,7 +79,7 @@ public final class HoverText
 		final List<String> lines = new ArrayList<>();
 		lines.add(m.getItemName());
 		lines.add(m.getTier().getLabel() + (m.hasDropChance() ? ", " + (m.isRateEstimated() ? "~" : "")
-			+ LuckMath.formatRate(m.getDropChance()) : ""));
+			+ Parts.rate(m, m.getDropChance()) : ""));
 		if (m.getPageName() != null)
 		{
 			lines.add(Parts.sourceLine(m));
