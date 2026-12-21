@@ -385,6 +385,19 @@ public class DataTest
 		// Sailing relics: per salvage sorted, with no kill count around.
 		assertEquals(1 / 3000.0, r.find("Rusty coin", "Sea Treasures", null).getChance(), 1e-7);
 		assertEquals("Plundered salvage", r.find("Rusty coin", "Sea Treasures", null).getSource());
+		// Sea monsters, by the names their bodies have in game.
+		assertEquals(1 / 350.0, r.find("Bottled storm", "Sailing Miscellaneous", "Vampyre kraken").getChance(), 1e-6);
+		assertEquals(1 / 500.0, r.find("Bottled storm", "Sailing Miscellaneous", "Armoured kraken").getChance(), 1e-6);
+		assertEquals(1 / 200.0, r.find("Dragon metal sheet", "Sailing Miscellaneous", "Orca").getChance(), 1e-6);
+		assertEquals(1 / 20.0, r.find("Ray barbs", "Sailing Miscellaneous", "Manta ray").getChance(), 1e-6);
+		assertNull(r.find("Bottled storm", "Sailing Miscellaneous", null));
+		// What one roll is at sea.
+		assertEquals("salvage", r.find("Sailors' amulet (inert)", "Sea Treasures", "Small salvage").seaUnit());
+		assertEquals(1 / 2000.0, r.find("Sailors' amulet (inert)", "Sea Treasures", "Small salvage").getChance(), 1e-6);
+		assertEquals("port task", r.find("Shark paint", "Boat Paints", null).seaUnit());
+		assertEquals("trial", r.find("Barracuda paint", "Boat Paints", "Gwenith Glide").seaUnit());
+		assertEquals("chest", r.find("Fremennik sail fabric", "Prison of R\u00e6un", null).seaUnit());
+		assertNull(r.find("Bottled storm", "Sailing Miscellaneous", "Vampyre kraken").seaUnit());
 		// Rolled several times per game: no luck against the game count.
 		assertEquals("permit", r.find("Tiny tempor", "Tempoross", "Tempoross").rollUnit());
 		assertEquals("roll", r.find("Phoenix", "Wintertodt", "Wintertodt").rollUnit());
@@ -396,6 +409,9 @@ public class DataTest
 		assertEquals(2, k.lastLoot(62_000, 10_000).getKills());
 		assertEquals(1_000, k.lastLoot(62_000, 10_000).getFirstMillis());
 		assertNull(k.lastLoot(90_000, 10_000));
+		k.onChat("You sort through the <col=ff0000>martial</col> salvage and find something.", 100_000);
+		assertEquals("Martial salvage", k.lastLoot(101_000, 10_000).getName());
+		assertEquals("no kill", 0, k.lastLoot(101_000, 10_000).getKills());
 	}
 
 	@Test

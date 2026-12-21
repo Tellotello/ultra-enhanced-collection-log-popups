@@ -73,6 +73,34 @@ public class DropRates
 			}
 		}
 
+		/** What one roll is at sea and in the Prison of Raeun, where nothing is killed for it; null for the rest. */
+		public String seaUnit()
+		{
+			final String s = norm(source.replaceAll("#.*", ""));
+			if (s.endsWith(" salvage"))
+			{
+				return "salvage";
+			}
+			if (s.endsWith(" shoal"))
+			{
+				return "catch";
+			}
+			switch (s)
+			{
+				case "port tasks":
+					return "port task";
+				case "the tempor tantrum":
+				case "the jubbly jive":
+				case "the gwenith glide":
+					return "trial";
+				case "chest (prison of r\u00e6un)":
+				case "chest (ghostly sail fabric)":
+					return "chest";
+				default:
+					return null;
+			}
+		}
+
 		/** From a raid's reward chest. */
 		public boolean isRaid()
 		{

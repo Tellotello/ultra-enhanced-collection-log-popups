@@ -9,6 +9,7 @@ import com.google.gson.Gson;
 import com.google.inject.Provides;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -25,6 +26,7 @@ import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.HitsplatID;
+import net.runelite.api.NPCComposition;
 import net.runelite.api.ScriptID;
 import net.runelite.api.events.BeforeRender;
 import net.runelite.api.events.ChatMessage;
@@ -131,6 +133,8 @@ public class ClogPopupUltraPlugin extends Plugin
 	/** Unlocks seen this tick, built into popups on the next tick so counters and sprites have settled. */
 	private final List<String> pending = new ArrayList<>();
 	private final Map<String, Integer> recent = new HashMap<>();
+	/** The game's number for the last sea monster's loot: each of its items comes with it. */
+	private Integer lastBody;
 	private final Set<Integer> logItemsThisTick = new HashSet<>();
 	private boolean gamePopupHidden;
 	private boolean flushQueued;
@@ -354,10 +358,34 @@ public class ClogPopupUltraPlugin extends Plugin
 		}
 	}
 
+	/**
+	 * A sea monster's loot goes from its body straight to the player, so there is none on the ground and no
+	 * NpcLootReceived: only the game's own loot tracker, which runs this script once per item, names it.
+	 */
+	private void onTrackedLoot(Object[] args)
+	{
+		if (args == null || args.length < 3 || !(args[1] instanceof Integer) || !(args[2] instanceof Integer) || args[2].equals(lastBody))
+		{
+			return;
+		}
+		final NPCComposition npc = client.getNpcDefinition((Integer) args[1]);
+		if (npc == null || npc.getName() == null || npc.getActions() == null || !Arrays.asList(npc.getActions()).contains("Harvest"))
+		{
+			return;
+		}
+		lastBody = (Integer) args[2];
+		killCounts.onLoot(Text.removeTags(npc.getName()), System.currentTimeMillis());
+	}
+
 	/** Learns obtained items whenever the log draws them; never opens anything itself. */
 	@Subscribe
 	public void onScriptPreFired(ScriptPreFired e)
 	{
+		if (e.getScriptId() == ScriptID.LOOTTRACKER_ADD_LOOT && e.getScriptEvent() != null)
+		{
+			onTrackedLoot(e.getScriptEvent().getArguments());
+			return;
+		}
 		if (e.getScriptId() != SCRIPT_LOG_ITEM || e.getScriptEvent() == null)
 		{
 			return;

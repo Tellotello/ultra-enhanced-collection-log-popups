@@ -224,10 +224,16 @@ public class PopupFactory
 		// What was killed picks the rates: Phosani's Nightmare drops The Nightmare's page at its own rates.
 		final String source = kc != null ? kc.getName() : loot != null ? loot.getName() : lastSource;
 		final DropRates.Rate rate = rates == null || delve != null ? null : rates.find(name, pageName, source);
-		final double[] range = delve != null ? delve.hasChance() ? null : new double[]{delve.getPerLevelLow(), delve.getPerLevelHigh()}
+		double[] range = delve != null ? delve.hasChance() ? null : new double[]{delve.getPerLevelLow(), delve.getPerLevelHigh()}
 			: rate != null || rates == null ? null : rates.range(name);
-		final RaidRates.Estimate eff = delve != null ? delve.hasChance() ? new RaidRates.Estimate(delve.getChance(), delve.getNote()) : null
+		RaidRates.Estimate eff = delve != null ? delve.hasChance() ? new RaidRates.Estimate(delve.getChance(), delve.getNote()) : null
 			: effective(rate);
+		if (delve == null && range != null && range[0] == range[1])
+		{
+			// Several sources, but one rate: which of them it was doesn't matter.
+			eff = new RaidRates.Estimate(range[0], null);
+			range = null;
+		}
 		final double chance = eff == null ? Double.NaN : eff.getChance();
 		final long[] price = price(itemId);
 		final RarityTier tier = tierFor(pet, chance, price[0], price[1] == 0);
@@ -306,7 +312,7 @@ public class PopupFactory
 				sinceLast = killCount - lastSlot;
 			}
 		}
-		else if (config.showSession() && loot != null)
+		else if (config.showSession() && loot != null && loot.getKills() > 0)
 		{
 			sessionKills = loot.getKills();
 			sessionMinutes = (int) ((now - loot.getFirstMillis()) / 60_000);
@@ -340,10 +346,10 @@ public class PopupFactory
 				: rate.isRaid() ? pageName : DropRates.displaySource(rate.getSource()))
 			.rateEstimated(rate != null && rate.isConditional() && !(eff != null && eff.getOdds() != null && eff.getOdds().isExact()))
 			.raidOdds(eff == null ? null : eff.getOdds())
-			.rateNote(delve != null ? delve.getNote() : eff == null ? null : eff.getNote() != null ? eff.getNote() : rate.rollUnit() != null
+			.rateNote(delve != null ? delve.getNote() : eff == null ? null : eff.getNote() != null ? eff.getNote() : rate != null && rate.rollUnit() != null
 				? "Per reward " + rate.rollUnit() + "; a game gives several, so luck is not worked out" : RaidRates.modeNote(name))
 			.ratePer(delve != null && delve.hasChance() ? "run to delve " + delve.getLevel() : rate == null ? "kill" : rate.isRaid() ? "raid" : rate.rollUnit() != null ? rate.rollUnit()
-				: rate.getWaves() > 0 ? "run" : "kill")
+				: rate.getWaves() > 0 ? "run" : rate.seaUnit() != null ? rate.seaUnit() : "kill")
 			.value(price[0])
 			.valueIsAlch(price[1] == 1)
 			.pet(pet)

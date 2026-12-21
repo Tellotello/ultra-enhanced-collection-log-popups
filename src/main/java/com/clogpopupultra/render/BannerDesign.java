@@ -172,7 +172,7 @@ public class BannerDesign implements PopupDesign
 	{
 		if (!m.hasDropChance())
 		{
-			return m.isPet() ? "" : m.getValue() > 0 ? Parts.valueText(m) : "";
+			return m.hasRateRange() ? Parts.rateText(m) : m.isPet() ? "" : m.getValue() > 0 ? Parts.valueText(m) : "";
 		}
 		if (m.hasLuck())
 		{
@@ -299,6 +299,10 @@ public class BannerDesign implements PopupDesign
 					l.add(m.getRaidOdds().getAssumption());
 				}
 			}
+		}
+		else if (m.hasRateRange())
+		{
+			l.add("Drop rate: " + Parts.rateText(m) + ", depending on what it came from");
 		}
 		l.add(m.isPet() ? "Value: priceless" : m.getValue() > 0
 			? (m.isValueIsAlch() ? "High alchemy: " : "Grand Exchange: ") + Gfx.number(m.getValue()) + " gp" : "No value");

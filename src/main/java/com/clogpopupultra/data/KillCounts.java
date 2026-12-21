@@ -20,6 +20,7 @@ public class KillCounts
 	private static final Pattern CLUE = Pattern.compile(
 		"You have completed (?<n>[0-9,]+) (?<tier>beginner|easy|medium|hard|elite|master) Treasure Trails?",
 		Pattern.CASE_INSENSITIVE);
+	private static final Pattern SALVAGE = Pattern.compile("You sort through the\\s+(?<tier>\\S+)\\s+salvage", Pattern.CASE_INSENSITIVE);
 	private static final Pattern BARROWS = Pattern.compile("Your Barrows chest count is: ?(?<n>[0-9,]+)", Pattern.CASE_INSENSITIVE);
 	private static final String RAID_LABEL = " completions";
 	private static final Pattern TAGS = Pattern.compile("<[^>]*>");
@@ -96,7 +97,7 @@ public class KillCounts
 	private long raidTime;
 	private long raidTimeMillis;
 
-	/** Kills of one monster this session, counted from its loot. */
+	/** Kills of one monster this session, counted from its loot; or salvage just sorted, which is no kill (0). */
 	@Value
 	public static class Loot
 	{
@@ -139,6 +140,16 @@ public class KillCounts
 			{
 				delveLevel = Integer.parseInt(d.group("n") != null ? d.group("n") : d.group("deep"));
 				delveMillis = now;
+			}
+			return null;
+		}
+		if (message.contains("sort through the"))
+		{
+			final Matcher s = SALVAGE.matcher(TAGS.matcher(message).replaceAll(""));
+			if (s.find())
+			{
+				final String tier = s.group("tier").toLowerCase(Locale.ROOT);
+				lastLoot = new Loot(tier.substring(0, 1).toUpperCase(Locale.ROOT) + tier.substring(1) + " salvage", 0, now, now);
 			}
 			return null;
 		}

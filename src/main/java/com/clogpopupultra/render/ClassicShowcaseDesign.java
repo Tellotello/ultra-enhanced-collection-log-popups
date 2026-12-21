@@ -441,10 +441,13 @@ public class ClassicShowcaseDesign implements PopupDesign
 		Gfx.text(g, "DROP RATE", x, ROW0, label, Gfx.TEXT_DIM);
 		if (!m.hasDropChance())
 		{
-			Gfx.text(g, "No fixed rate", x, ROW0 + 34, Gfx.fit(g, "No fixed rate", s.getBold(), new float[]{32f, 24f}, w),
-				Gfx.TEXT_LIGHT);
+			final String range = Parts.rateText(m);
+			final String big = range == null ? "No fixed rate" : range;
+			final String why = range == null ? "Rewards, shops and minigames have no per-kill rate."
+				: m.getRateNote() != null ? m.getRateNote() : "Depends on what it came from.";
+			Gfx.text(g, big, x, ROW0 + 34, Gfx.fit(g, big, s.getBold(), new float[]{32f, 24f, 16f}, w), Gfx.TEXT_LIGHT);
 			int ly = ROW0 + 60;
-			for (String l : Gfx.wrap(g, "Rewards, shops and minigames have no per-kill rate.", label, w, 3))
+			for (String l : Gfx.wrap(g, why, label, w, 3))
 			{
 				Gfx.text(g, l, x, ly, label, Gfx.TEXT_DIM);
 				ly += 18;

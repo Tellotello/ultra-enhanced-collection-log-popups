@@ -115,6 +115,12 @@ public class PopupModel
 		return killCount >= 0;
 	}
 
+	/** Several sources drop it at different rates, and which one it was is not known. */
+	public boolean hasRateRange()
+	{
+		return !hasDropChance() && rateLow > 0 && rateHigh > 0;
+	}
+
 	public boolean hasDropChance()
 	{
 		return !Double.isNaN(dropChance) && dropChance > 0;

@@ -305,7 +305,7 @@ final class Parts
 		if (!m.hasDropChance())
 		{
 			// Several monsters drop it at different rates and the one killed is not known.
-			return m.getRateHigh() > 0 && m.getRateLow() > 0
+			return m.hasRateRange()
 				? LuckMath.formatRate(m.getRateHigh()) + " to " + LuckMath.formatRate(m.getRateLow()) : null;
 		}
 		if (m.getDropChance() >= 1)

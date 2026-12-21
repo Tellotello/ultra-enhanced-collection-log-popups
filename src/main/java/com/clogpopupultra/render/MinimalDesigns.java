@@ -41,6 +41,10 @@ public final class MinimalDesigns
 				parts.add(LuckMath.verdict(m.getDropChance(), m.getKillCount()));
 			}
 		}
+		else if (m.hasRateRange())
+		{
+			parts.add(Parts.rateText(m));
+		}
 		if (parts.isEmpty())
 		{
 			parts.add(Parts.sourceLine(m));
