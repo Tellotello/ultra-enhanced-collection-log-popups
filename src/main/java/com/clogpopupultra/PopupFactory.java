@@ -23,6 +23,7 @@ import lombok.Setter;
 import net.runelite.api.Client;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.Player;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.game.ItemManager;
@@ -51,6 +52,7 @@ public class PopupFactory
 	private final ItemManager itemManager;
 	private final ClogPopupUltraConfig config;
 	private final KillCounts killCounts;
+	private final YamaTeam yamaTeam;
 	private final ProfileStore store;
 
 	@Setter
@@ -59,12 +61,13 @@ public class PopupFactory
 	private DropRates rates;
 
 	@Inject
-	PopupFactory(Client client, ItemManager itemManager, ClogPopupUltraConfig config, KillCounts killCounts, ProfileStore store)
+	PopupFactory(Client client, ItemManager itemManager, ClogPopupUltraConfig config, KillCounts killCounts, YamaTeam yamaTeam, ProfileStore store)
 	{
 		this.client = client;
 		this.itemManager = itemManager;
 		this.config = config;
 		this.killCounts = killCounts;
+		this.yamaTeam = yamaTeam;
 		this.store = store;
 	}
 
@@ -226,8 +229,10 @@ public class PopupFactory
 		final DropRates.Rate rate = rates == null || delve != null ? null : rates.find(name, pageName, source);
 		double[] range = delve != null ? delve.hasChance() ? null : new double[]{delve.getPerLevelLow(), delve.getPerLevelHigh()}
 			: rate != null || rates == null ? null : rates.range(name);
+		final boolean yamaDuo = yamaTeam.isDuo(kc);
+		final boolean oathplateDuo = yamaDuo && isOathplate(itemId);
 		RaidRates.Estimate eff = delve != null ? delve.hasChance() ? new RaidRates.Estimate(delve.getChance(), delve.getNote()) : null
-			: effective(rate);
+			: effective(rate, oathplateDuo);
 		if (delve == null && range != null && range[0] == range[1])
 		{
 			// Several sources, but one rate: which of them it was doesn't matter.
@@ -266,7 +271,8 @@ public class PopupFactory
 					have++;
 				}
 				final String slotName = index.name(id);
-				final RaidRates.Estimate r = rates == null ? null : effective(rates.find(slotName, pageName, source));
+				final RaidRates.Estimate r = rates == null ? null
+					: effective(rates.find(slotName, pageName, source), yamaDuo && isOathplate(id));
 				slots.add(new PopupModel.PageSlot(id, slotName, got, itemManager.getImage(id), r == null ? Double.NaN : r.getChance()));
 			}
 		}
@@ -344,7 +350,7 @@ public class PopupFactory
 			.rateHigh(range == null ? Double.NaN : range[1])
 			.dropSource(delve != null ? "Doom of Mokhaiotl" : rate == null ? loot == null ? null : loot.getName()
 				: rate.isRaid() ? pageName : DropRates.displaySource(rate.getSource()))
-			.rateEstimated(rate != null && rate.isConditional() && !(eff != null && eff.getOdds() != null && eff.getOdds().isExact()))
+			.rateEstimated(rate != null && (oathplateDuo || rate.isConditional() && !(eff != null && eff.getOdds() != null && eff.getOdds().isExact())))
 			.raidOdds(eff == null ? null : eff.getOdds())
 			.rateNote(delve != null ? delve.getNote() : eff == null ? null : eff.getNote() != null ? eff.getNote() : rate != null && rate.rollUnit() != null
 				? "Per reward " + rate.rollUnit() + "; a game gives several, so luck is not worked out" : RaidRates.modeNote(name))
@@ -366,8 +372,18 @@ public class PopupFactory
 			.build();
 	}
 
-	/** A table rate as a per-kill chance; raid chest shares become a per-raid estimate. Null if none. */
+	private static boolean isOathplate(int id)
+	{
+		return id == ItemID.OATHPLATE_HELM || id == ItemID.OATHPLATE_CHEST || id == ItemID.OATHPLATE_LEGS;
+	}
+
 	private RaidRates.Estimate effective(DropRates.Rate r)
+	{
+		return effective(r, false);
+	}
+
+	/** A table rate as a per-kill chance; raid chest shares become a per-raid estimate. Null if none. */
+	private RaidRates.Estimate effective(DropRates.Rate r, boolean oathplateDuo)
 	{
 		if (r == null)
 		{
@@ -379,7 +395,13 @@ public class PopupFactory
 			{
 				return new RaidRates.Estimate(r.getChance(), "Every wave's roll combined, for a full " + r.getWaves() + "-wave run");
 			}
-			return new RaidRates.Estimate(r.getChance(), null);
+			if (oathplateDuo)
+			{
+				return new RaidRates.Estimate(r.getChance() / 2, "Duo estimate at 50% damage contribution.");
+			}
+			final String note = "Yama".equals(r.getSource())
+				? "Standard solo rate. Contract rewards and duo contribution can differ." : null;
+			return new RaidRates.Estimate(r.getChance(), note);
 		}
 		return RaidRates.estimate(r.getSource(), r.getChance(), client.getVarpValue(VarPlayerID.RAIDS_PLAYERSCORE),
 			client.getVarbitValue(VarbitID.RAIDS_CLIENT_PARTYSCORE), client.getVarbitValue(VarbitID.TOA_CLIENT_RAID_LEVEL));

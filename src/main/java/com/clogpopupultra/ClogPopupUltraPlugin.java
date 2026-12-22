@@ -34,6 +34,8 @@ import net.runelite.api.events.CommandExecuted;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
+import net.runelite.api.events.NpcDespawned;
+import net.runelite.api.events.NpcSpawned;
 import net.runelite.api.events.PlayerSpawned;
 import net.runelite.api.events.ScriptCallbackEvent;
 import net.runelite.api.events.ScriptPostFired;
@@ -119,6 +121,8 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Inject
 	private KillCounts killCounts;
 	@Inject
+	private YamaTeam yamaTeam;
+	@Inject
 	private ProfileStore store;
 	@Inject
 	private ItemManager itemManager;
@@ -155,6 +159,7 @@ public class ClogPopupUltraPlugin extends Plugin
 		overlayManager.add(overlay);
 		mouseManager.registerMouseListener(overlay.getMouse());
 		factory.setRates(DropRates.load(gson));
+		clientThread.invokeLater(yamaTeam::start);
 		clientThread.invokeLater(this::loadIndex);
 		// Compile the drawing code off the game thread now, so the first real popup doesn't stutter.
 		executor.execute(() ->
@@ -223,6 +228,7 @@ public class ClogPopupUltraPlugin extends Plugin
 		killCounts.reset();
 		clientThread.invoke(() ->
 		{
+			yamaTeam.reset();
 			chambersChest.reset();
 			setGamePopupHidden(false);
 		});
@@ -272,7 +278,19 @@ public class ClogPopupUltraPlugin extends Plugin
 			unlocked(m.group(1), DEDUPE_TICKS);
 			return;
 		}
-		killCounts.onChat(e.getMessage(), System.currentTimeMillis());
+		yamaTeam.onCount(killCounts.onChat(e.getMessage(), System.currentTimeMillis()));
+	}
+
+	@Subscribe
+	public void onNpcSpawned(NpcSpawned e)
+	{
+		yamaTeam.onSpawn(e.getNpc());
+	}
+
+	@Subscribe
+	public void onNpcDespawned(NpcDespawned e)
+	{
+		yamaTeam.onDespawn(e.getNpc());
 	}
 
 	/**
@@ -413,6 +431,7 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick e)
 	{
+		yamaTeam.onTick();
 		if (!logItemsThisTick.isEmpty())
 		{
 			store.addObtained(logItemsThisTick);
@@ -505,6 +524,7 @@ public class ClogPopupUltraPlugin extends Plugin
 	{
 		if (e.getGameState() == GameState.LOGIN_SCREEN || e.getGameState() == GameState.HOPPING)
 		{
+			yamaTeam.reset();
 			if (e.getGameState() == GameState.LOGIN_SCREEN)
 			{
 				killCounts.reset();
@@ -523,6 +543,7 @@ public class ClogPopupUltraPlugin extends Plugin
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged e)
 	{
 		store.invalidate();
+		yamaTeam.reset();
 		killCounts.reset();
 		factory.resetCounters();
 		recent.clear();

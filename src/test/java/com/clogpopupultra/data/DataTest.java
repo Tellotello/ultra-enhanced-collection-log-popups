@@ -306,6 +306,25 @@ public class DataTest
 	}
 
 	@Test
+	public void genericYamaContractDoesNotOverrideTheBaseRate()
+	{
+		final DropRates rates = DropRates.load(new Gson());
+		final KillCounts counts = new KillCounts();
+		counts.onChat("Your Yama kill count is: <col=ff0000>218</col>.", 1000);
+		final String source = counts.forPage("Yama", 2000, 60_000).getName();
+
+		for (String item : Arrays.asList("Oathplate helm", "Oathplate chest", "Oathplate legs"))
+		{
+			assertEquals("1/600", LuckMath.formatRate(rates.find(item, "Yama", source).getChance()));
+			assertEquals("1/600", LuckMath.formatRate(rates.find(item, "Yama", "Yama Contract").getChance()));
+			assertEquals("1/600", LuckMath.formatRate(rates.find(item, "Yama", null).getChance()));
+			assertNull(rates.range(item));
+		}
+		assertEquals("1/300", LuckMath.formatRate(rates.find("Soulflame horn", "Yama", source).getChance()));
+		assertEquals("1/2,500", LuckMath.formatRate(rates.find("Yami", "Yama", source).getChance()));
+	}
+
+	@Test
 	public void variantRates()
 	{
 		final DropRates r = DropRates.load(new Gson());

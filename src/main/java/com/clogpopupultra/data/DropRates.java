@@ -141,6 +141,12 @@ public class DropRates
 				{
 					final JsonArray a = pair.getAsJsonArray();
 					final String source = a.get(0).getAsString();
+					// The wiki groups different Yama contracts under one label. The kill count cannot tell which reward
+					// was selected, so use the normal Yama rates instead of treating the contract rewards as per-kill.
+					if ("Yama#Contract".equalsIgnoreCase(source))
+					{
+						continue;
+					}
 					final boolean share = UNMODED_SHARES.contains(e.getKey()) && source.indexOf('#') < 0;
 					rates.add(new Rate(share ? source + "#Unique" : source, a.get(1).getAsDouble()));
 				}
