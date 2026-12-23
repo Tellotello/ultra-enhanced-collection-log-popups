@@ -17,12 +17,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.Setter;
 import net.runelite.api.Client;
 import net.runelite.api.ItemComposition;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
@@ -104,6 +107,22 @@ public class PopupFactory
 			return -1;
 		}
 		final List<Integer> ids = index.idsForName(name);
+		// All 18 Chompy bird hats have the same name. A player may have earned the earlier ones before installing.
+		if (ids.size() > 1 && ids.contains(ItemID.CBHAT18))
+		{
+			final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+			if (inventory != null)
+			{
+				final List<Integer> hats = ids.stream()
+					.filter(inventory::contains)
+					.filter(id -> !store.obtained().contains(id))
+					.collect(Collectors.toList());
+				if (hats.size() == 1)
+				{
+					return hats.get(0);
+				}
+			}
+		}
 		// Several log items can share a name: the new slot is one not obtained yet.
 		for (int id : ids)
 		{
@@ -180,7 +199,7 @@ public class PopupFactory
 			final ClogIndex.Page page = index.bestPage(id, null);
 			final RaidRates.Estimate rate = effective(rates.find(index.name(id), page == null ? null : page.getName(), null));
 			final long[] p = price(id);
-			final RarityTier tier = tierFor(pet, rate == null ? Double.NaN : rate.getChance(), p[0], p[1] == 0);
+			final RarityTier tier = TierRules.forItem(id, config, pet, rate == null ? Double.NaN : rate.getChance(), p[0], p[1] == 0);
 			if (want == null || tier == want)
 			{
 				// A plausible kill count around the drop rate, so the luck parts have something to show.
@@ -241,7 +260,7 @@ public class PopupFactory
 		}
 		final double chance = eff == null ? Double.NaN : eff.getChance();
 		final long[] price = price(itemId);
-		final RarityTier tier = tierFor(pet, chance, price[0], price[1] == 0);
+		final RarityTier tier = TierRules.forItem(itemId, config, pet, chance, price[0], price[1] == 0);
 
 		// The game's counters, with this slot in them.
 		final Set<Integer> obtained = store.obtained();
@@ -433,13 +452,6 @@ public class PopupFactory
 			return page + " count";
 		}
 		return page + " kills";
-	}
-
-	RarityTier tierFor(boolean pet, double chance, long value, boolean geValue)
-	{
-		return TierRules.tier(config.rarityBasis(), pet, chance, value, geValue,
-			new int[]{config.rateUncommon(), config.rateRare(), config.rateVeryRare(), config.rateLegendary()},
-			new long[]{config.valueUncommon(), config.valueRare(), config.valueVeryRare(), config.valueLegendary()});
 	}
 
 	/** {value, 1 if it is the high alchemy value}. */

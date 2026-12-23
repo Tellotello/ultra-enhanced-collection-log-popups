@@ -218,6 +218,7 @@ public interface ClogPopupUltraConfig extends Config
 
 	@ConfigItem(keyName = "rarityBasis", name = "Based on",
 		description = "GE value, else drop rate: its Grand Exchange price, or its drop rate when it has none (untradeables). "
+			+ "In this default mode, select untradeable milestones such as the Infernal cape and raid dusts get a higher tier. "
 			+ "Drop rate: how rare the drop is per kill. Value: its price, high alchemy when untradeable. "
 			+ "Rarer of both: whichever ranks higher. Pets are always the Pet tier.",
 		position = 0, section = raritySection)
