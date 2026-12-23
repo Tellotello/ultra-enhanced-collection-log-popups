@@ -27,11 +27,18 @@ import javax.inject.Singleton;
 import javax.swing.SwingUtilities;
 import lombok.Getter;
 import net.runelite.api.Client;
+import net.runelite.api.GameState;
 import net.runelite.api.Point;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.input.MouseAdapter;
 import net.runelite.client.input.MouseListener;
+import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginManager;
+import net.runelite.client.plugins.screenshot.ScreenshotConfig;
+import net.runelite.client.plugins.screenshot.ScreenshotPlugin;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
@@ -39,6 +46,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.ui.overlay.OverlayPriority;
 import net.runelite.client.ui.overlay.components.TooltipComponent;
+import net.runelite.client.util.ImageCapture;
 
 /**
  * Draws the popups, one at a time from a queue. The only input it takes is a left click on the popup itself, which
@@ -64,6 +72,8 @@ public class PopupOverlay extends Overlay
 	private final SoundPlayer sounds;
 	private final OverlayManager overlayManager;
 	private final ConfigManager configManager;
+	private final PluginManager pluginManager;
+	private final ImageCapture imageCapture;
 	private final boolean developerMode;
 
 	private final Deque<Pending> queue = new ArrayDeque<>();
@@ -99,6 +109,8 @@ public class PopupOverlay extends Overlay
 	/** When this popup was queued, and whether the game's own popup for the same slot may still have to open. */
 	private long queuedMillis;
 	private boolean gamePopupToCome;
+	/** Belongs to the queued unlock, so rebuilding the scene on a resize never takes a second shot. */
+	private boolean screenshotPending;
 	/** Whether something was attacking the player, and the game tick it was looked up in. */
 	private boolean inFight;
 	private int inFightTick = -1;
@@ -197,7 +209,8 @@ public class PopupOverlay extends Overlay
 
 	@Inject
 	PopupOverlay(Client client, ClogPopupUltraConfig config, SoundPlayer sounds, OverlayManager overlayManager,
-		ConfigManager configManager, @Named("developerMode") boolean developerMode)
+		ConfigManager configManager, PluginManager pluginManager, ImageCapture imageCapture,
+		@Named("developerMode") boolean developerMode)
 	{
 		this.developerMode = developerMode;
 		this.client = client;
@@ -205,6 +218,8 @@ public class PopupOverlay extends Overlay
 		this.sounds = sounds;
 		this.overlayManager = overlayManager;
 		this.configManager = configManager;
+		this.pluginManager = pluginManager;
+		this.imageCapture = imageCapture;
 		// Movable anywhere, but not into the corners where RuneLite stacks its panels.
 		setPosition(OverlayPosition.DETACHED);
 		// Above every other overlay (infoboxes, boosts, panels). This layer also covers the right-click menu, so the
@@ -323,11 +338,11 @@ public class PopupOverlay extends Overlay
 	{
 		if (!developerMode)
 		{
-			return renderPopup(g);
+			return renderPopup(g, System.nanoTime());
 		}
 		// Developer mode: report any popup frame slow enough to show as a stutter.
 		final long start = System.nanoTime();
-		final Dimension d = renderPopup(g);
+		final Dimension d = renderPopup(g, start);
 		final long ms = (System.nanoTime() - start) / 1_000_000;
 		if (ms >= 30 && scene != null)
 		{
@@ -336,7 +351,7 @@ public class PopupOverlay extends Overlay
 		return d;
 	}
 
-	private Dimension renderPopup(Graphics2D g)
+	Dimension renderPopup(Graphics2D g, long now)
 	{
 		if (clearRequested)
 		{
@@ -353,7 +368,6 @@ public class PopupOverlay extends Overlay
 			lastNanos = 0;
 			return null;
 		}
-		final long now = System.nanoTime();
 		final double dt = lastNanos == 0 ? 0 : Math.min(0.1, (now - lastNanos) / 1e9);
 		lastNanos = now;
 
@@ -372,6 +386,7 @@ public class PopupOverlay extends Overlay
 			sceneStartMillis = System.currentTimeMillis();
 			queuedMillis = p.at;
 			gamePopupToCome = !p.held && !p.model.isPreview();
+			screenshotPending = p.held && !p.model.isPreview();
 			fadesWhenHit = fadesWhenHit(p.model);
 			hitBeforeOpen = fadesWhenHit && lastDamageMillis > 0
 				&& sceneStartMillis - lastDamageMillis <= DAMAGE_LOOKBACK_MILLIS && Combat.underAttack(client);
@@ -455,8 +470,41 @@ public class PopupOverlay extends Overlay
 		{
 			Confetti.paint(g, cw, ch, m.getTier(), m.isPet(), elapsed, (1f - (float) closing) * (menuOpen ? MENU_FADE : 1f));
 		}
-		hover(g, opacity, moving);
+		// Request this frame after painting the reveal, without a tooltip even if a menu delayed it.
+		if (screenshotPending && closing == 0 && !menuOpen && scene.revealed(elapsed))
+		{
+			screenshotPending = false;
+			captureChambersReveal(m);
+		}
+		else
+		{
+			hover(g, opacity, moving);
+		}
 		return new Dimension(scene.getWidth(), scene.getHeight());
+	}
+
+	/** RuneLite already captured Olm's death. Follow the player's current screenshot preferences for the reveal. */
+	private void captureChambersReveal(PopupModel m)
+	{
+		// Opening a bank can also release a held popup. Don't photograph the bank.
+		final Widget bank = client.getWidget(InterfaceID.Bankmain.ITEMS);
+		if (client.getGameState() != GameState.LOGGED_IN || bank != null && !bank.isHidden())
+		{
+			return;
+		}
+		for (Plugin plugin : pluginManager.getPlugins())
+		{
+			if (plugin instanceof ScreenshotPlugin && pluginManager.isPluginActive(plugin))
+			{
+				final ScreenshotConfig settings = configManager.getConfig(ScreenshotConfig.class);
+				if (settings.screenshotCollectionLogEntries())
+				{
+					imageCapture.takeScreenshot("Collection Log", "Collection log (" + m.getItemName() + ") - Chambers",
+						settings.includeFrame(), settings.notifyWhenTaken(), settings.copyToClipboard());
+				}
+				return;
+			}
+		}
 	}
 
 	/** Where the Position setting puts a card of this size in the game view. */

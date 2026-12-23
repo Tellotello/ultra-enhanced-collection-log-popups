@@ -59,6 +59,12 @@ public class Scene
 		}
 	}
 
+	/** The card has landed and the optional item entrance and counters are finished. */
+	public boolean revealed(double t)
+	{
+		return t >= ENTRY && card.revealed(t);
+	}
+
 	public int getWidth()
 	{
 		return card.getWidth();

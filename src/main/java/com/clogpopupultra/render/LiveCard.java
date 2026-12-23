@@ -152,6 +152,16 @@ public class LiveCard
 		return frame;
 	}
 
+	boolean revealed(double t)
+	{
+		return settled && (hero == null || heroEntrance(t) >= 1);
+	}
+
+	private double heroEntrance(double t)
+	{
+		return instant ? 1 : Math.min(1, Math.max(0, (t - 0.1) / 0.7));
+	}
+
 	/**
 	 * Draws the floating item and its reflection. {@code x, y} is the card's top-left on screen.
 	 */
@@ -167,7 +177,7 @@ public class LiveCard
 			return;
 		}
 		// Drops in from above with a little overshoot, then bobs.
-		final double in = instant ? 1 : Math.min(1, Math.max(0, (t - 0.1) / 0.7));
+		final double in = heroEntrance(t);
 		final double back = 1 + 2.2 * Math.pow(in - 1, 3) + 1.2 * Math.pow(in - 1, 2);
 		final double bob = still ? 0 : Math.sin(t * 1.8) * 5 * scale;
 		final double drop = (1 - back) * -60 * scale;

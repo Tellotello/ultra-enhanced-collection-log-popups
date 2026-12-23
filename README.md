@@ -30,7 +30,9 @@ An independent plugin: it is not affiliated with, and shares no code with, Colle
   boss's last hits, poison and venom don't count, and raid slots never fade (turn off **Fade when hit** to keep it
   as it is).
 - **No spoilers in Chambers of Xeric**: the raid announces drops before you open the chest, so the popup waits until you
-  do, and chat shows ??? instead of the item. Turn off **Hide Chambers drops** to see everything right away.
+  do, and chat shows ??? instead of the item. If RuneLite's Screenshot plugin and **Screenshot collection log entries**
+  are both on, you also get a second image in **Collection Log** with the revealed popup. The original stays in place.
+  Turn off **Hide Chambers drops** to see everything right away.
 - **Move it** like any RuneLite overlay: show a preview, hold Alt and drag it where you want it, or drag an edge to
   resize it. Alt + right-click puts it back where the **Position** setting has it: inside the game view, so off the
   inventory and tabs in fixed mode and in layouts like Fixed Resizable Hybrid's.
