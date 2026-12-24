@@ -1,6 +1,5 @@
 package com.clogpopupultra.render;
 
-import com.clogpopupultra.RarityTier;
 import com.clogpopupultra.data.LuckMath;
 import com.clogpopupultra.model.PopupModel;
 import java.awt.BasicStroke;
@@ -104,7 +103,7 @@ public final class MinimalDesigns
 		@Override
 		public void paint(Graphics2D g, PopupModel m, Style s)
 		{
-			final RarityTier t = m.getTier();
+			final TierColors t = s.colors(m.getTier());
 			final float bg = s.getBackgroundOpacity() / 100f;
 			g.setPaint(new GradientPaint(0, 0, Gfx.alpha(new Color(0x1E1B17), 0.95f * bg), W, 0, Gfx.alpha(new Color(0x12100D), 0.95f * bg)));
 			g.fill(outline(m));
@@ -121,7 +120,7 @@ public final class MinimalDesigns
 			final int x = 104;
 			final int maxW = W - x - 16;
 			final Font f16 = s.bold(16f);
-			final int tw = Gfx.spaced(g, t.getLabel().toUpperCase(), x, 26, f16, t.getPrimary(), 1);
+			final int tw = Gfx.spaced(g, t.getLabel().toUpperCase(), x, 26, f16, t.getText(), 1);
 			final String cap = m.isPreview() ? "Preview" : "New collection log slot";
 			Gfx.text(g, cap, x + tw + 12, 26, f16, Gfx.TEXT_DIM);
 			if (m.isCloseHint() && x + tw + 12 + Gfx.width(g, cap, f16) + 12 + Gfx.width(g, Parts.CLOSE_HINT, s.small(16f)) <= W - 16)

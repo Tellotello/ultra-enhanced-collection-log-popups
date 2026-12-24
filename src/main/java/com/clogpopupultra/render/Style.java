@@ -1,5 +1,6 @@
 package com.clogpopupultra.render;
 
+import com.clogpopupultra.RarityTier;
 import java.awt.Font;
 import lombok.Builder;
 import lombok.Value;
@@ -19,6 +20,14 @@ public class Style
 	boolean smoothIcons;
 	/** 0-100, how opaque the card background is. */
 	int backgroundOpacity;
+	@lombok.With
+	TierColors palette;
+
+	/** Offline previews and warm-up can use the same style for several different tiers. */
+	public TierColors colors(RarityTier tier)
+	{
+		return palette != null && palette.getTier() == tier ? palette : TierColors.of(tier, null);
+	}
 
 	public Font bold(float size)
 	{

@@ -22,6 +22,7 @@ public class Scene
 	private final boolean instant;
 	private final boolean still;
 	private java.util.List<Hotspot> hotspots;
+	private TierColors colors;
 	private final Effects effects;
 	private final GrandEffects grand;
 
@@ -46,9 +47,10 @@ public class Scene
 				whenLoaded(s.getIcon());
 			}
 		}
-		this.effects = new Effects(model.getTier(), effectIntensity, card.getIconRadius());
+		this.colors = style.colors(model.getTier());
+		this.effects = new Effects(colors, effectIntensity, card.getIconRadius());
 		this.grand = design.grandEffects() && effectIntensity > 0
-			? new GrandEffects(model.getTier(), effectIntensity, card.getIconRadius()) : null;
+			? new GrandEffects(colors, effectIntensity, card.getIconRadius()) : null;
 	}
 
 	private void whenLoaded(java.awt.image.BufferedImage img)
@@ -63,6 +65,18 @@ public class Scene
 	public boolean revealed(double t)
 	{
 		return t >= ENTRY && card.revealed(t);
+	}
+
+	/** Repaint just the card during live editing. The overlay refreshes the effect images after the drag. */
+	public void previewColor(java.awt.Color color)
+	{
+		colors = TierColors.of(getModel().getTier(), color);
+		card.recolor(colors);
+	}
+
+	public TierColors getColors()
+	{
+		return colors;
 	}
 
 	public int getWidth()

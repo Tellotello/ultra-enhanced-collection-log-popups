@@ -59,7 +59,7 @@ public final class Effects
 		}
 	}
 
-	private final RarityTier tier;
+	private final TierColors colors;
 	private final Profile profile;
 	private final float intensity;
 	private final int radius;
@@ -70,14 +70,14 @@ public final class Effects
 	 * @param intensity 0 turns effects off, 1 is full
 	 * @param radius    icon radius in screen pixels; effects size from it
 	 */
-	public Effects(RarityTier tier, float intensity, int radius)
+	public Effects(TierColors colors, float intensity, int radius)
 	{
-		this.tier = tier;
-		this.profile = profile(tier);
+		this.colors = colors;
+		this.profile = profile(colors.getTier());
 		this.intensity = intensity;
 		this.radius = Math.max(16, radius);
-		this.glowImage = profile.glow > 0 && intensity > 0 ? glow(tier.getPrimary(), this.radius * 2) : null;
-		this.raysImage = profile.rays > 0 && intensity > 0 ? rays(tier.getPrimary(), profile.rays, this.radius * 3) : null;
+		this.glowImage = profile.glow > 0 && intensity > 0 ? glow(colors.getGlow(), this.radius * 2) : null;
+		this.raysImage = profile.rays > 0 && intensity > 0 ? rays(colors.getGlow(), profile.rays, this.radius * 3) : null;
 	}
 
 	/** How far effects reach past the icon centre, so the overlay can reserve room. */
@@ -106,7 +106,7 @@ public final class Effects
 				at.rotate(t * 0.35);
 				at.translate(-raysImage.getWidth() / 2.0, -raysImage.getHeight() / 2.0);
 				gg.drawImage(raysImage, at, null);
-				if (tier.getLevel() >= RarityTier.LEGENDARY.getLevel())
+				if (colors.getTier().getLevel() >= RarityTier.LEGENDARY.getLevel())
 				{
 					final AffineTransform at2 = new AffineTransform();
 					at2.translate(cx, cy);
@@ -159,11 +159,11 @@ public final class Effects
 
 	private Color colorAt(int i, double t)
 	{
-		if (profile.rainbow)
+		if (profile.rainbow && !colors.isCustom())
 		{
 			return Color.getHSBColor((float) ((i * 0.13 + t * 0.25) % 1.0), 0.55f, 1f);
 		}
-		return i % 3 == 0 ? Color.WHITE : Gfx.lighter(tier.getPrimary(), 0.3f);
+		return i % 3 == 0 ? Color.WHITE : Gfx.lighter(colors.getGlow(), 0.3f);
 	}
 
 	private void sparkles(Graphics2D g, int cx, int cy, double t, float alpha)
@@ -215,7 +215,7 @@ public final class Effects
 		// Expanding ring.
 		final double rr = radius * (0.9 + ease * 1.8);
 		Gfx.composite(g, (float) (alpha * (1 - p) * 0.6));
-		g.setColor(Gfx.lighter(tier.getPrimary(), 0.4f));
+		g.setColor(Gfx.lighter(colors.getGlow(), 0.4f));
 		g.setStroke(new java.awt.BasicStroke((float) Math.max(1, 4 * (1 - p))));
 		g.draw(new java.awt.geom.Ellipse2D.Double(cx - rr, cy - rr, rr * 2, rr * 2));
 	}

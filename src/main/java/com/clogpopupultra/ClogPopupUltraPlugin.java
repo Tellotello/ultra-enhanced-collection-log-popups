@@ -1,12 +1,15 @@
 package com.clogpopupultra;
 
+import com.clogpopupultra.ClogPopupUltraConfig.ColorChoice;
 import com.clogpopupultra.data.ClogIndex;
 import com.clogpopupultra.data.DropRates;
 import com.clogpopupultra.data.KillCounts;
 import com.clogpopupultra.data.ProfileStore;
 import com.clogpopupultra.model.PopupModel;
+import com.clogpopupultra.render.TierColors;
 import com.google.gson.Gson;
 import com.google.inject.Provides;
+import java.awt.Color;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -17,10 +20,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
@@ -57,6 +62,8 @@ import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.ItemVariationMapping;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.components.colorpicker.ColorPickerManager;
+import net.runelite.client.ui.components.colorpicker.RuneliteColorPicker;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.Text;
 
@@ -104,6 +111,10 @@ public class ClogPopupUltraPlugin extends Plugin
 	private ConfigManager configManager;
 	@Inject
 	private OverlayManager overlayManager;
+	@Inject
+	private ColorPickerManager colorPickers;
+	private volatile RuneliteColorPicker editor;
+	private volatile int editorGeneration;
 	@Inject
 	private MouseManager mouseManager;
 	@Inject
@@ -219,6 +230,7 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Override
 	protected void shutDown()
 	{
+		cancelEditor();
 		overlayManager.remove(overlay);
 		mouseManager.unregisterMouseListener(overlay.getMouse());
 		overlay.clear();
@@ -608,6 +620,35 @@ public class ClogPopupUltraPlugin extends Plugin
 			overlay.markDirty();
 			return;
 		}
+		if ("editColor".equals(e.getKey()))
+		{
+			final ColorChoice choice = config.editColor();
+			if (choice != ColorChoice.NONE)
+			{
+				configManager.setConfiguration(ClogPopupUltraConfig.GROUP, "editColor", ColorChoice.NONE);
+				final int generation = editorGeneration;
+				SwingUtilities.invokeLater(() ->
+				{
+					if (generation == editorGeneration)
+					{
+						openEditor(choice);
+					}
+				});
+			}
+			return;
+		}
+		for (ColorChoice choice : ColorChoice.values())
+		{
+			if (choice.key.equals(e.getKey()))
+			{
+				overlay.markDirty();
+				if (editor == null && e.getNewValue() != null)
+				{
+					previewColor(choice.tier, null);
+				}
+				return;
+			}
+		}
 		// Picking a sound or changing the volume plays it, so it can be heard before a drop.
 		final RarityTier soundTier = SoundPlayer.tierOf(e.getKey());
 		if (soundTier != null)
@@ -655,8 +696,71 @@ public class ClogPopupUltraPlugin extends Plugin
 	@Subscribe
 	public void onProfileChanged(ProfileChanged e)
 	{
+		cancelEditor();
 		profileId = configManager.getProfile().getId();
 		customSounds.updateList();
+	}
+
+	// The normal settings swatches publish a change only when closed. A picker we open ourselves also gives
+	// us the intermediate colours. Keep those local to a preview, and save just once when the picker closes.
+	private void openEditor(ColorChoice choice)
+	{
+		final Color start = TierColors.from(choice.tier, config).getPrimary();
+		final AtomicReference<Color> live = new AtomicReference<>(start);
+		final RuneliteColorPicker picker = colorPickers.create(client, start, choice.toString(), true);
+		// Leave the centre of the game clear for the sample.
+		final java.awt.Canvas canvas = client.getCanvas();
+		if (canvas.isShowing())
+		{
+			picker.setLocationRelativeTo(canvas);
+			final int right = canvas.getLocationOnScreen().x + canvas.getWidth();
+			picker.setLocation(Math.max(picker.getX(), right - picker.getWidth()), picker.getY());
+		}
+		editor = picker;
+		picker.setOnColorChange(live::set);
+		picker.setOnClose(color ->
+		{
+			// Losing focus can re-apply the hex field after windowClosing. Don't let it reopen the sample.
+			picker.setOnColorChange(null);
+			live.set(null);
+			if (editor == picker)
+			{
+				configManager.setConfiguration(ClogPopupUltraConfig.GROUP, choice.key, color.getRGB());
+				editor = null;
+				overlay.markDirty();
+			}
+		});
+		previewColor(choice.tier, live);
+		picker.setVisible(true);
+	}
+
+	private void cancelEditor()
+	{
+		editorGeneration++;
+		final RuneliteColorPicker picker = editor;
+		if (picker != null)
+		{
+			editor = null;
+			SwingUtilities.invokeLater(() -> picker.dispatchEvent(
+				new java.awt.event.WindowEvent(picker, java.awt.event.WindowEvent.WINDOW_CLOSING)));
+		}
+	}
+
+	private void previewColor(RarityTier tier, AtomicReference<Color> live)
+	{
+		final int generation = editorGeneration;
+		clientThread.invokeLater(() ->
+		{
+			if (generation == editorGeneration && client.getGameState() == GameState.LOGGED_IN && !chambersChest.isWaiting()
+				&& !Combat.underAttack(client) && loadIndex())
+			{
+				final PopupModel sample = factory.forPreview(tier);
+				if (sample != null)
+				{
+					overlay.previewColor(sample, live);
+				}
+			}
+		});
 	}
 
 	private boolean preview(RarityTier tier)

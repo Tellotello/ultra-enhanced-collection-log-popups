@@ -1,6 +1,5 @@
 package com.clogpopupultra.render;
 
-import com.clogpopupultra.RarityTier;
 import com.clogpopupultra.data.LuckMath;
 import com.clogpopupultra.model.PopupModel;
 import java.awt.BasicStroke;
@@ -77,7 +76,7 @@ public class BannerDesign implements PopupDesign
 	@Override
 	public void paint(Graphics2D g, PopupModel m, Style s)
 	{
-		final RarityTier t = m.getTier();
+		final TierColors t = s.colors(m.getTier());
 		final Shape body = outline(m);
 		final float bg = s.getBackgroundOpacity() / 100f;
 
@@ -110,7 +109,7 @@ public class BannerDesign implements PopupDesign
 		final String cap = m.isPreview() ? "PREVIEW" : "NEW COLLECTION LOG SLOT";
 		Gfx.spaced(g, cap, TEXT_X, 32, f16, Gfx.OSRS_ORANGE, 1);
 		int x = TEXT_X + Gfx.spacedWidth(g, cap, f16, 1) + 10;
-		x += Parts.chip(g, s, x, 16, t.getLabel().toUpperCase(), t.getPrimary()) + 6;
+		x += Parts.chip(g, s, x, 16, t.getLabel().toUpperCase(), t.getGlow()) + 6;
 		for (String[] b : Parts.badges(m))
 		{
 			if ("preview".equals(b[1]))
@@ -122,7 +121,7 @@ public class BannerDesign implements PopupDesign
 			{
 				break;
 			}
-			x += Parts.chip(g, s, x, 16, b[0], Parts.badgeColor(b[1])) + 6;
+			x += Parts.chip(g, s, x, 16, b[0], Parts.badgeColor(s, b[1])) + 6;
 		}
 		if (m.isCloseHint() && x + Gfx.width(g, Parts.CLOSE_HINT, s.small(16f)) + 8 <= TEXT_R)
 		{
@@ -132,7 +131,7 @@ public class BannerDesign implements PopupDesign
 		// Line 2: the name.
 		final Font nf = Gfx.fit(g, m.getItemName(), s.getBold(), new float[]{32f, 24f, 16f}, maxW);
 		Gfx.gradientText(g, Gfx.fitText(g, m.getItemName(), nf, maxW), TEXT_X, 66, nf, Color.WHITE,
-			Gfx.lighter(t.getPrimary(), 0.45f));
+			Gfx.lighter(t.getText(), 0.45f));
 
 		// Line 3: kill count on the left, rate and luck on the right.
 		final String right = rateText(m);
@@ -209,7 +208,7 @@ public class BannerDesign implements PopupDesign
 		{
 			return;
 		}
-		final RarityTier t = m.getTier();
+		final TierColors t = s.colors(m.getTier());
 		final String count = (m.hasPageProgress() ? m.getPageObtained() : "?") + "/" + m.getPageTotal();
 		final Color cc = !m.hasPageProgress() ? Color.WHITE
 			: m.getPageObtained() >= m.getPageTotal() ? Gfx.OSRS_GREEN : Gfx.OSRS_YELLOW;

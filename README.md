@@ -22,6 +22,10 @@ An independent plugin: it is not affiliated with, and shares no code with, Colle
   by drop rate, value or both, with every threshold editable. Each tier has its own colours, glow, light rays, sparkles and sound.
   In the default mode, milestones such as the Infernal cape, Dizana's quiver and both raid dusts get a Legendary
   celebration. The Fire cape and Menaphite ornament kit get at least Very rare. Drop rates and luck stay the same.
+- **Colours** lets you customise each tier across all six designs. Choose a tier in **Live editor** to watch a silent
+  preview as you drag. Close the picker to save. The preview fades a second later.
+  Reopen settings to refresh its swatch. Clicking a swatch directly previews the colour when you close the picker.
+  Right-click a setting to reset it.
 - **Flair**: a soft cinematic vignette for the biggest drops, confetti for completed pages and pets. Effects at
   0 stops all motion, for anyone sensitive to it: the popup just appears, still, and fades out.
 - **Hover** the popup to read details about slots, the rate and the luck curve (previews also pause).

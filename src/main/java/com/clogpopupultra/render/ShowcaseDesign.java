@@ -1,6 +1,5 @@
 package com.clogpopupultra.render;
 
-import com.clogpopupultra.RarityTier;
 import com.clogpopupultra.model.PopupModel;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -119,7 +118,7 @@ public class ShowcaseDesign implements PopupDesign
 	@Override
 	public void paintBackground(Graphics2D g, PopupModel m, Style s)
 	{
-		final RarityTier t = m.getTier();
+		final TierColors t = s.colors(m.getTier());
 		final Shape body = outline(m);
 		final float bg = s.getBackgroundOpacity() / 100f;
 
@@ -165,7 +164,7 @@ public class ShowcaseDesign implements PopupDesign
 			Gfx.text(g, Parts.CLOSE_HINT, 24, 34, s.small(16f), Gfx.TEXT_DIM);
 		}
 		title(g, m, s, clamp(r / 0.55f));
-		fade(g, alpha(r, 0.25f, 0.5f), fg -> pill(fg, s, m.getTier()));
+		fade(g, alpha(r, 0.25f, 0.5f), fg -> pill(fg, s, s.colors(m.getTier())));
 		fade(g, alpha(r, 0.3f, 0.6f), fg -> headline(fg, m, s, count));
 		fade(g, alpha(r, 0.45f, 0.75f), fg -> line(fg, m, s));
 		fade(g, alpha(r, 0.6f, 0.9f), fg -> Parts.chipsCentered(fg, s, chips(m), CX, BADGE_Y));
@@ -214,7 +213,7 @@ public class ShowcaseDesign implements PopupDesign
 	}
 
 	/** The tier on a filled pill. */
-	private static void pill(Graphics2D g, Style s, RarityTier t)
+	private static void pill(Graphics2D g, Style s, TierColors t)
 	{
 		final String label = t.getLabel().toUpperCase();
 		final Font f = s.bold(16f);
@@ -222,12 +221,12 @@ public class ShowcaseDesign implements PopupDesign
 		final int y = 96;
 		g.setColor(t.getPrimary());
 		g.fill(Gfx.round(CX - w / 2.0, y, w, 22, 11));
-		// Dark text on the pill, without the usual drop shadow.
+		final Color ink = t.ink(INK);
 		int x = CX - Gfx.spacedWidth(g, label, f, 3) / 2;
 		for (int i = 0; i < label.length(); i++)
 		{
 			final String ch = label.substring(i, i + 1);
-			Gfx.crisp(g, ch, x, y + 17, f, INK, false, false);
+			Gfx.crisp(g, ch, x, y + 17, f, ink, false, false);
 			x += Gfx.width(g, ch, f) + 3;
 		}
 	}
@@ -471,7 +470,7 @@ public class ShowcaseDesign implements PopupDesign
 			g.fill(Gfx.round(r.x, r.y, r.width, r.height, 3));
 			if (isNew)
 			{
-				g.setColor(Gfx.alpha(m.getTier().getPrimary(), c));
+				g.setColor(Gfx.alpha(s.colors(m.getTier()).getGlow(), c));
 				g.draw(Gfx.round(r.x - 0.5, r.y - 0.5, r.width + 1, r.height + 1, 3.5));
 			}
 			Parts.slotIcon(g, m, slot, (int) r.getCenterX(), (int) r.getCenterY(), 24, 21);

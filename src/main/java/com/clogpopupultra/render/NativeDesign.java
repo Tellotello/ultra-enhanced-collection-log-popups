@@ -1,6 +1,5 @@
 package com.clogpopupultra.render;
 
-import com.clogpopupultra.RarityTier;
 import com.clogpopupultra.model.PopupModel;
 import java.awt.Color;
 import java.awt.Font;
@@ -15,7 +14,7 @@ import java.util.List;
 /**
  * "Game style": a window in the game's own interface style, like the collection log itself. A title bar, the item in
  * a slot with its tier under it, the facts as orange labels and white values, and the page's slots in the log's own
- * slot boxes. Game fonts at their own sizes and the interface's colours throughout.
+ * slot boxes. Custom tier colours accent the frame and headings, keeping the game's stat labels and values.
  */
 public class NativeDesign implements PopupDesign
 {
@@ -131,19 +130,26 @@ public class NativeDesign implements PopupDesign
 	@Override
 	public void paint(Graphics2D g, PopupModel m, Style s)
 	{
-		final RarityTier t = m.getTier();
+		final TierColors t = s.colors(m.getTier());
 		final float bg = s.getBackgroundOpacity() / 100f;
 		final int h = height(m);
 		final Font title = s.bold(16f);
 		final Font text = s.plain(16f);
 
+		// Keep the original stone palette until the player picks a custom colour for this tier.
+		final boolean custom = t.isCustom();
+		final Color frame = custom ? Gfx.mix(FILL, t.getSecondary(), 0.60f) : FILL;
+		final Color trim = custom ? Gfx.mix(BEVEL, t.getGlow(), 0.75f) : BEVEL;
+		final Color header = custom ? Gfx.mix(BOX, t.getSecondary(), 0.38f) : BOX;
+		final Color selected = custom ? Gfx.mix(SLOT, t.getSecondary(), 0.30f) : SLOT;
+
 		// The window: stone fill, black edge, bevel.
-		g.setColor(Gfx.alpha(FILL, bg));
+		g.setColor(Gfx.alpha(frame, bg));
 		g.fillRect(0, 0, W, h);
 		g.setColor(EDGE);
 		g.drawRect(0, 0, W - 1, h - 1);
 		g.drawRect(1, 1, W - 3, h - 3);
-		g.setColor(BEVEL);
+		g.setColor(trim);
 		g.fillRect(2, 2, W - 4, 1);
 		g.fillRect(2, 2, 1, h - 4);
 		g.setColor(new Color(0x2A241C));
@@ -151,9 +157,9 @@ public class NativeDesign implements PopupDesign
 		g.fillRect(W - 3, 2, 1, h - 4);
 
 		// Title bar.
-		box(g, PAD, PAD, W - 2 * PAD, TITLE_H, BOX, bg);
+		box(g, PAD, PAD, W - 2 * PAD, TITLE_H, header, bg);
 		Gfx.textCentered(g, m.isPreview() ? "Collection Log - Preview" : "Collection Log", W / 2, PAD + 20, title,
-			Gfx.OSRS_ORANGE);
+			custom ? t.getText() : Gfx.OSRS_ORANGE);
 		if (m.hasLogProgress())
 		{
 			Gfx.textRight(g, "#" + Gfx.number(m.getLogObtained()), W - PAD - 10, PAD + 20, text, Gfx.OSRS_YELLOW);
@@ -168,14 +174,14 @@ public class NativeDesign implements PopupDesign
 		final Point c = iconCenter(m);
 		final int sw = 92;
 		final int sh = 84;
-		g.setColor(SLOT);
+		g.setColor(selected);
 		g.fillRect(c.x - sw / 2, c.y - sh / 2, sw, sh);
 		g.setColor(EDGE_DEEP);
 		g.drawRect(c.x - sw / 2, c.y - sh / 2, sw - 1, sh - 1);
-		g.setColor(Gfx.alpha(t.getPrimary(), 180));
+		g.setColor(custom ? t.getGlow() : Gfx.alpha(t.getPrimary(), 180));
 		g.drawRect(c.x - sw / 2 + 1, c.y - sh / 2 + 1, sw - 3, sh - 3);
 		Parts.icon(g, m.getIcon(), s, c.x, c.y, 2);
-		Gfx.textCentered(g, t.getLabel(), c.x, MID_Y + MID_H - 18, text, t.getPrimary());
+		Gfx.textCentered(g, t.getLabel(), c.x, MID_Y + MID_H - 18, text, t.getText());
 
 		// The facts.
 		final int rx = PAD + LEFT_W + PAD;
@@ -185,10 +191,11 @@ public class NativeDesign implements PopupDesign
 		final int tw = rw - 24;
 		Gfx.text(g, "New item:", tx, MID_Y + 22, text, Gfx.OSRS_ORANGE);
 		final Font nf = Gfx.fit(g, m.getItemName(), s.getBold(), new float[]{32f, 16f}, tw);
-		Gfx.text(g, Gfx.fitText(g, m.getItemName(), nf, tw), tx, MID_Y + (nf.getSize2D() > 20 ? 54 : 46), nf, Color.WHITE);
+		Gfx.text(g, Gfx.fitText(g, m.getItemName(), nf, tw), tx, MID_Y + (nf.getSize2D() > 20 ? 54 : 46), nf,
+			custom ? t.getText() : Color.WHITE);
 		g.setColor(EDGE);
 		g.fillRect(tx, MID_Y + 64, tw, 1);
-		g.setColor(BOX_BEVEL);
+		g.setColor(custom ? frame : BOX_BEVEL);
 		g.fillRect(tx, MID_Y + 65, tw, 1);
 		int y = MID_Y + 86;
 		for (String[] row : facts(m))
@@ -219,20 +226,21 @@ public class NativeDesign implements PopupDesign
 		for (int i = 0; i < cells.size(); i++)
 		{
 			final Rectangle r = cells.get(i);
-			g.setColor(Gfx.alpha(SLOT, bg));
+			final PopupModel.PageSlot slot = more && i == cells.size() - 1 ? null : slots.get(i);
+			final boolean isNew = slot != null && slot.getItemId() == m.getItemId();
+			g.setColor(Gfx.alpha(isNew ? selected : SLOT, bg));
 			g.fillRect(r.x, r.y, r.width, r.height);
 			g.setColor(EDGE_DEEP);
 			g.drawRect(r.x, r.y, r.width - 1, r.height - 1);
-			if (more && i == cells.size() - 1)
+			if (slot == null)
 			{
 				Gfx.textCentered(g, "+" + (m.getPageSlots().size() - i), (int) r.getCenterX(), (int) r.getCenterY() + 6, text,
 					Gfx.TEXT_DIM);
 				break;
 			}
-			final PopupModel.PageSlot slot = slots.get(i);
-			if (slot.getItemId() == m.getItemId())
+			if (isNew)
 			{
-				g.setColor(t.getPrimary());
+				g.setColor(t.getGlow());
 				g.drawRect(r.x + 1, r.y + 1, r.width - 3, r.height - 3);
 			}
 			Parts.slotIcon(g, m, slot, (int) r.getCenterX(), (int) r.getCenterY(), 36, 32);

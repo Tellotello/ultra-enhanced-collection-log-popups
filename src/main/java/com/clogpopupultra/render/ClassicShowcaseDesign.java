@@ -1,6 +1,5 @@
 package com.clogpopupultra.render;
 
-import com.clogpopupultra.RarityTier;
 import com.clogpopupultra.data.LuckMath;
 import com.clogpopupultra.model.PopupModel;
 import java.awt.BasicStroke;
@@ -124,7 +123,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 	@Override
 	public void paintBackground(Graphics2D g, PopupModel m, Style s)
 	{
-		final RarityTier t = m.getTier();
+		final TierColors t = s.colors(m.getTier());
 		final Shape body = outline(m);
 		final float bg = s.getBackgroundOpacity() / 100f;
 
@@ -208,7 +207,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 		return 24 + i * (tileW(n) + TILE_GAP);
 	}
 
-	private static void corners(Graphics2D g, RarityTier t)
+	private static void corners(Graphics2D g, TierColors t)
 	{
 		g.setColor(t.getPrimary());
 		g.setStroke(new BasicStroke(2f));
@@ -225,7 +224,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 	}
 
 	/** A cut gem on the frame with thin wings either side. */
-	private static void crest(Graphics2D g, RarityTier t, int cx, int cy, int r)
+	private static void crest(Graphics2D g, TierColors t, int cx, int cy, int r)
 	{
 		g.setPaint(new LinearGradientPaint(cx - 140, 0, cx + 140, 0, new float[]{0f, 0.5f, 1f},
 			new Color[]{Gfx.alpha(t.getPrimary(), 0), t.getPrimary(), Gfx.alpha(t.getPrimary(), 0)},
@@ -253,7 +252,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 		return p;
 	}
 
-	private static void panel(Graphics2D g, Style s, RarityTier t, int x, String title)
+	private static void panel(Graphics2D g, Style s, TierColors t, int x, String title)
 	{
 		g.setColor(new Color(0, 0, 0, 125));
 		g.fill(Gfx.chamfer(x, PANEL_Y, PANEL_W, PANEL_H, 8));
@@ -269,7 +268,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 		g.fillRect(x + PAD + 20 + tw, PANEL_Y + 21, PANEL_W - 2 * PAD - 20 - tw, 1);
 	}
 
-	private static void tile(Graphics2D g, RarityTier t, int x, int w)
+	private static void tile(Graphics2D g, TierColors t, int x, int w)
 	{
 		g.setColor(new Color(0, 0, 0, 125));
 		g.fill(Gfx.chamfer(x, TILE_Y, w, TILE_H, 7));
@@ -286,7 +285,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 	@Override
 	public void paintContent(Graphics2D g, PopupModel m, Style s, float reveal)
 	{
-		final RarityTier t = m.getTier();
+		final TierColors t = s.colors(m.getTier());
 		final float r = clamp(reveal);
 		final float count = ease(clamp((r - 0.15f) / 0.75f));
 
@@ -324,7 +323,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 	/** The name in big metallic letters, typed in left to right. */
 	private static void title(Graphics2D g, PopupModel m, Style s, float r)
 	{
-		final RarityTier t = m.getTier();
+		final TierColors t = s.colors(m.getTier());
 		final int maxW = W - 200;
 		final Font f = Gfx.fit(g, m.getItemName(), s.getBold(), new float[]{48f, 40f, 32f}, maxW);
 		final String name = Gfx.fitText(g, m.getItemName(), f, maxW);
@@ -362,15 +361,15 @@ public class ClassicShowcaseDesign implements PopupDesign
 		}
 	}
 
-	private static LinearGradientPaint metal(RarityTier t, int base, int ascent)
+	private static LinearGradientPaint metal(TierColors t, int base, int ascent)
 	{
 		return new LinearGradientPaint(0, base - ascent * 0.8f, 0, base, new float[]{0f, 0.45f, 0.55f, 1f},
-			new Color[]{Color.WHITE, Gfx.lighter(t.getPrimary(), 0.6f), Gfx.lighter(t.getPrimary(), 0.2f),
+			new Color[]{Color.WHITE, Gfx.lighter(t.getPrimary(), 0.6f), Gfx.lighter(t.getText(), 0.2f),
 				Gfx.lighter(t.getPrimary(), 0.75f)}, MultipleGradientPaint.CycleMethod.NO_CYCLE);
 	}
 
 	/** Tier name on a ribbon with notched tails. */
-	private static void ribbon(Graphics2D g, Style s, RarityTier t, float a)
+	private static void ribbon(Graphics2D g, Style s, TierColors t, float a)
 	{
 		if (a <= 0)
 		{
@@ -424,7 +423,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 			final Font f = s.bold(48f);
 			final String n = Gfx.number(Math.max(1, Math.round(m.getKillCount() * c)));
 			final FontMetrics fm = hg.getFontMetrics(f);
-			Gfx.crisp(hg, n, CX - Gfx.width(hg, n, f) / 2f, 190, f, metal(m.getTier(), 190, fm.getAscent()), true, true);
+			Gfx.crisp(hg, n, CX - Gfx.width(hg, n, f) / 2f, 190, f, metal(s.colors(m.getTier()), 190, fm.getAscent()), true, true);
 		}
 		else
 		{
@@ -485,7 +484,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 		final PopupModel slid = m.toBuilder().killCount(Math.max(1, Math.round(m.getKillCount() * c))).build();
 		Parts.luckBar(g, s, slid, x, LUCK_Y + 9, w, 12);
 		Gfx.text(g, Gfx.width(g, Parts.luckSentence(m), label) > w ? Parts.luckShort(m) : Parts.luckSentence(m), x, LUCK_Y + 50, label, Gfx.TEXT_LIGHT);
-		curve(g, m, x, CURVE_Y, w, CURVE_H, c);
+		curve(g, m, s, x, CURVE_Y, w, CURVE_H, c);
 		footer(g, m, s, x, w);
 	}
 
@@ -537,7 +536,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 	}
 
 	/** Share of players with the drop by each kill count, drawn left to right. */
-	private static void curve(Graphics2D g, PopupModel m, int x, int y, int w, int h, float c)
+	private static void curve(Graphics2D g, PopupModel m, Style s, int x, int y, int w, int h, float c)
 	{
 		final double p = m.getDropChance();
 		final int kc = m.getKillCount();
@@ -566,11 +565,11 @@ public class ClassicShowcaseDesign implements PopupDesign
 		area.closePath();
 		g.setColor(new Color(255, 255, 255, 14));
 		g.fillRect(x, y, w, h);
-		g.setPaint(new GradientPaint(0, y, Gfx.alpha(m.getTier().getPrimary(), 130), 0, y + h,
-			Gfx.alpha(m.getTier().getPrimary(), 10)));
+		g.setPaint(new GradientPaint(0, y, Gfx.alpha(s.colors(m.getTier()).getPrimary(), 130), 0, y + h,
+			Gfx.alpha(s.colors(m.getTier()).getPrimary(), 10)));
 		g.fill(area);
 		g.setStroke(new BasicStroke(1.5f));
-		g.setColor(Gfx.lighter(m.getTier().getPrimary(), 0.35f));
+		g.setColor(Gfx.lighter(s.colors(m.getTier()).getPrimary(), 0.35f));
 		g.draw(line);
 		g.setStroke(new BasicStroke(1f));
 		final double kx = x + w * Math.min(1, kc / maxK);
@@ -614,7 +613,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 			Gfx.textRight(g, known ? m.getPageObtained() + " / " + m.getPageTotal() : "? / " + m.getPageTotal(), x + w,
 				ROW0 + 56, label, oc);
 			Parts.bar(g, x, ROW0 + 63, w, 8, before + (after - before) * c,
-				m.isPageComplete() ? Parts.LUCKY : m.getTier().getPrimary());
+				m.isPageComplete() ? Parts.LUCKY : s.colors(m.getTier()).getGlow());
 		}
 		slots(g, m, s, c);
 	}
@@ -690,11 +689,11 @@ public class ClassicShowcaseDesign implements PopupDesign
 			if (isNew)
 			{
 				g.setPaint(new RadialGradientPaint(new Point2D.Float((float) r.getCenterX(), (float) r.getCenterY()),
-					r.width * 0.8f, new float[]{0f, 1f}, new Color[]{Gfx.alpha(m.getTier().getPrimary(), 0.75f * c),
-					Gfx.alpha(m.getTier().getPrimary(), 0f)}));
+					r.width * 0.8f, new float[]{0f, 1f}, new Color[]{Gfx.alpha(s.colors(m.getTier()).getPrimary(), 0.75f * c),
+					Gfx.alpha(s.colors(m.getTier()).getPrimary(), 0f)}));
 				g.fillRect(r.x - 8, r.y - 8, r.width + 16, r.height + 16);
 				g.setStroke(new BasicStroke(1.5f));
-				g.setColor(Gfx.alpha(Gfx.lighter(m.getTier().getPrimary(), 0.4f), c));
+				g.setColor(Gfx.alpha(Gfx.lighter(s.colors(m.getTier()).getPrimary(), 0.4f), c));
 				g.draw(Gfx.round(r.x + 1, r.y + 1, r.width - 2, r.height - 2, 4));
 				g.setStroke(new BasicStroke(1f));
 			}
@@ -724,7 +723,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 	/** The bottom row, kept quieter than the kill count above it: smaller numbers, softer colours. */
 	private static void tiles(Graphics2D g, PopupModel m, Style s, float c)
 	{
-		final RarityTier t = m.getTier();
+		final TierColors t = s.colors(m.getTier());
 		final List<TileKind> kinds = tileKinds(m);
 		final int n = kinds.size();
 		final int w = tileW(n);
@@ -740,7 +739,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 				case VALUE:
 					if (m.isPet())
 					{
-						tileText(g, s, x, w, "VALUE", null, "Priceless", RarityTier.PET.getPrimary());
+						tileText(g, s, x, w, "VALUE", null, "Priceless", t.getText());
 					}
 					else
 					{
@@ -754,7 +753,7 @@ public class ClassicShowcaseDesign implements PopupDesign
 						Gfx.number(Math.round(m.getLogObtained() * (0.9 + 0.1 * c))) + "/" + Gfx.number(m.getLogTotal()),
 						Gfx.TEXT_LIGHT);
 					Parts.bar(g, x + 16, TILE_Y + TILE_H - 10, w - 32, 4,
-						m.getLogObtained() / (double) m.getLogTotal() * c, t.getPrimary());
+						m.getLogObtained() / (double) m.getLogTotal() * c, t.getGlow());
 					break;
 				default:
 					tileText(g, s, x, w, m.getTabName().toUpperCase() + " - "

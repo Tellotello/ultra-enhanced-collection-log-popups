@@ -1,5 +1,6 @@
 package com.clogpopupultra;
 
+import java.awt.Color;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
@@ -32,6 +33,12 @@ public interface ClogPopupUltraConfig extends Config
 
 	@ConfigSection(name = "Sounds", description = "A sound per tier, bundled or your own WAV file", position = 4, closedByDefault = true)
 	String soundSection = "sounds";
+
+	@ConfigSection(name = "Colours", description = "Choose a colour for each rarity tier across all designs",
+		position = 5, closedByDefault = true)
+	String colorSection = "colours";
+	String COLOR_HELP = "Accent for this tier in every design. Close the picker to preview the change. "
+		+ "Right-click the setting to reset it. Dark colours are lightened for text.";
 
 	// ------------------------------------------------------------------ look
 
@@ -283,6 +290,52 @@ public interface ClogPopupUltraConfig extends Config
 		return 100_000_000;
 	}
 
+	// ------------------------------------------------------------------ colours
+
+	@ConfigItem(keyName = "editColor", name = "Live editor", position = -1, section = colorSection,
+		description = "Pick a tier to see a silent popup while you drag. Close the picker to save. "
+			+ "Reopen settings to refresh the colour swatch.")
+	default ColorChoice editColor()
+	{
+		return ColorChoice.NONE;
+	}
+
+	@ConfigItem(keyName = "colorCommon", name = "Common", description = COLOR_HELP, position = 0, section = colorSection)
+	default Color colorCommon()
+	{
+		return RarityTier.COMMON.getPrimary();
+	}
+
+	@ConfigItem(keyName = "colorUncommon", name = "Uncommon", description = COLOR_HELP, position = 1, section = colorSection)
+	default Color colorUncommon()
+	{
+		return RarityTier.UNCOMMON.getPrimary();
+	}
+
+	@ConfigItem(keyName = "colorRare", name = "Rare", description = COLOR_HELP, position = 2, section = colorSection)
+	default Color colorRare()
+	{
+		return RarityTier.RARE.getPrimary();
+	}
+
+	@ConfigItem(keyName = "colorVeryRare", name = "Very rare", description = COLOR_HELP, position = 3, section = colorSection)
+	default Color colorVeryRare()
+	{
+		return RarityTier.VERY_RARE.getPrimary();
+	}
+
+	@ConfigItem(keyName = "colorLegendary", name = "Legendary", description = COLOR_HELP, position = 4, section = colorSection)
+	default Color colorLegendary()
+	{
+		return RarityTier.LEGENDARY.getPrimary();
+	}
+
+	@ConfigItem(keyName = "colorPet", name = "Pet", description = COLOR_HELP, position = 5, section = colorSection)
+	default Color colorPet()
+	{
+		return RarityTier.PET.getPrimary();
+	}
+
 	// ------------------------------------------------------------------ sounds
 
 	@ConfigItem(keyName = "sounds", name = "Play sounds", description = "Play a sound with each popup", position = 0,
@@ -438,6 +491,32 @@ public interface ClogPopupUltraConfig extends Config
 		public String toString()
 		{
 			return label;
+		}
+	}
+
+	enum ColorChoice
+	{
+		NONE(null, ""),
+		COMMON(RarityTier.COMMON, "colorCommon"),
+		UNCOMMON(RarityTier.UNCOMMON, "colorUncommon"),
+		RARE(RarityTier.RARE, "colorRare"),
+		VERY_RARE(RarityTier.VERY_RARE, "colorVeryRare"),
+		LEGENDARY(RarityTier.LEGENDARY, "colorLegendary"),
+		PET(RarityTier.PET, "colorPet");
+
+		final RarityTier tier;
+		final String key;
+
+		ColorChoice(RarityTier tier, String key)
+		{
+			this.tier = tier;
+			this.key = key;
+		}
+
+		@Override
+		public String toString()
+		{
+			return tier == null ? "-" : tier.getLabel();
 		}
 	}
 

@@ -39,7 +39,7 @@ final class Parts
 	/** A round medallion with a tier-coloured ring and glow, and the icon upscaled in the middle. */
 	static void medallion(Graphics2D g, PopupModel m, Style s, int cx, int cy, int r, int iconScale)
 	{
-		final RarityTier t = m.getTier();
+		final TierColors t = s.colors(m.getTier());
 		g.setPaint(new RadialGradientPaint(new Point2D.Float(cx, cy), r,
 			new float[]{0f, 0.55f, 1f},
 			new Color[]{Gfx.alpha(t.getPrimary(), 120), Gfx.alpha(t.getSecondary(), 60), Gfx.alpha(Color.BLACK, 140)}));
@@ -141,12 +141,12 @@ final class Parts
 		return out;
 	}
 
-	static Color badgeColor(String kind)
+	static Color badgeColor(Style s, String kind)
 	{
 		switch (kind)
 		{
 			case "pet":
-				return RarityTier.PET.getPrimary();
+				return s.colors(RarityTier.PET).getText();
 			case "complete":
 				return new Color(0x3DDC84);
 			case "first":
@@ -181,7 +181,7 @@ final class Parts
 		int x = cx - total / 2;
 		for (String[] it : b)
 		{
-			x += chip(g, s, x, y, it[0], badgeColor(it[1])) + 10;
+			x += chip(g, s, x, y, it[0], badgeColor(s, it[1])) + 10;
 		}
 	}
 

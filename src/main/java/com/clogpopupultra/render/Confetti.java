@@ -1,6 +1,5 @@
 package com.clogpopupultra.render;
 
-import com.clogpopupultra.RarityTier;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -28,7 +27,7 @@ public final class Confetti
 	 * @param w, h screen size
 	 * @param t    seconds since the popup opened
 	 */
-	public static void paint(Graphics2D g, int w, int h, RarityTier tier, boolean rainbow, double t, float alpha)
+	public static void paint(Graphics2D g, int w, int h, TierColors colors, boolean rainbow, double t, float alpha)
 	{
 		if (t < 0.2 || t > LENGTH)
 		{
@@ -39,8 +38,8 @@ public final class Confetti
 		{
 			gg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			final double fade = Math.min(1, (LENGTH - t) / 1.2);
-			final Color[] palette = {tier.getPrimary(), Gfx.lighter(tier.getPrimary(), 0.5f), Color.WHITE,
-				new Color(0xFFD54A), tier.getSecondary()};
+			final Color[] palette = {colors.getPrimary(), Gfx.lighter(colors.getGlow(), 0.5f), Color.WHITE,
+				colors.isCustom() ? colors.getText() : new Color(0xFFD54A), colors.getSecondary()};
 			final double unit = Math.max(4, h / 160.0);
 			for (int i = 0; i < PIECES; i++)
 			{
@@ -63,7 +62,7 @@ public final class Confetti
 				{
 					continue;
 				}
-				final Color c = rainbow ? Color.getHSBColor((float) ((i * 0.077 + t * 0.2) % 1), 0.65f, 1f)
+				final Color c = rainbow && !colors.isCustom() ? Color.getHSBColor((float) ((i * 0.077 + t * 0.2) % 1), 0.65f, 1f)
 					: palette[i % palette.length];
 				final AffineTransform at = gg.getTransform();
 				gg.translate(x, y);

@@ -21,7 +21,7 @@ public class LiveCard
 {
 	private final PopupDesign design;
 	private final PopupModel model;
-	private final Style style;
+	private Style style;
 	private final float scale;
 
 	@Getter
@@ -68,25 +68,27 @@ public class LiveCard
 		buildHero();
 	}
 
-	/** The background layer, painted on demand (again if an icon arrives after it was dropped). */
-	private BufferedImage background()
+	/** A picker drag changes the paint, but not the geometry, sprite or reflection. */
+	void recolor(TierColors colors)
 	{
-		if (background == null)
+		style = style.withPalette(colors);
+		background = null;
+		settled = false;
+	}
+
+	private void paintBackground(BufferedImage target)
+	{
+		final Graphics2D g = target.createGraphics();
+		try
 		{
-			background = Gfx.newImage(width, height);
-			final Graphics2D g = background.createGraphics();
-			try
-			{
-				Gfx.hints(g);
-				g.scale(scale, scale);
-				design.paintBackground(g, model, style);
-			}
-			finally
-			{
-				g.dispose();
-			}
+			Gfx.hints(g);
+			g.scale(scale, scale);
+			design.paintBackground(g, model, style);
 		}
-		return background;
+		finally
+		{
+			g.dispose();
+		}
 	}
 
 	private void buildHero()
@@ -134,7 +136,20 @@ public class LiveCard
 			g.setComposite(AlphaComposite.Clear);
 			g.fillRect(0, 0, width, height);
 			g.setComposite(AlphaComposite.SrcOver);
-			g.drawImage(background(), 0, 0, null);
+			// Only an unfinished reveal needs a separate copy of the background for the next frame.
+			if (background == null && reveal >= 1f)
+			{
+				paintBackground(frame);
+			}
+			else
+			{
+				if (background == null)
+				{
+					background = Gfx.newImage(width, height);
+					paintBackground(background);
+				}
+				g.drawImage(background, 0, 0, null);
+			}
 			Gfx.hints(g);
 			g.scale(scale, scale);
 			design.paintContent(g, model, style, reveal);

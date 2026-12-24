@@ -12,6 +12,7 @@ import com.clogpopupultra.render.PopupDesign;
 import com.clogpopupultra.render.Scene;
 import com.clogpopupultra.render.ShowcaseDesign;
 import com.clogpopupultra.render.Style;
+import com.clogpopupultra.render.TierColors;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.GradientPaint;
@@ -21,6 +22,7 @@ import java.awt.event.MouseEvent;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Singleton;
@@ -63,6 +65,9 @@ import net.runelite.client.util.ImageCapture;
 public class PopupOverlay extends Overlay
 {
 	private static final double CLOSE_SECONDS = 0.6;
+	private static final double AFTER_PICKER_SECONDS = 1.0;
+	private static final long PICKER_FRAME_NANOS = 80_000_000L;
+	private static final long PICKER_IDLE_NANOS = 200_000_000L;
 	/** Time for item sprites to load before a popup is painted. */
 	private static final long SETTLE_MILLIS = 0;
 	private static final int MAX_QUEUE = 20;
@@ -89,7 +94,11 @@ public class PopupOverlay extends Overlay
 	private long lastNanos;
 	private boolean hovered;
 	private Rectangle cardOnScreen;
-	private boolean dirty;
+	private volatile boolean dirty;
+	/** Only colour samples use the picker's temporary value. A real unlock always takes priority. */
+	private PopupModel colorSample;
+	private AtomicReference<Color> liveColor;
+	private long lastRecolor;
 	private final TooltipComponent tooltip = new TooltipComponent();
 	/** Popup opacity while the right-click menu is open over it. */
 	private static final float MENU_FADE = 0.15f;
@@ -256,12 +265,31 @@ public class PopupOverlay extends Overlay
 		enqueue(m, true);
 	}
 
+	/** A colour change never clears real unlocks, even when one is still waiting in the queue. */
+	void previewColor(PopupModel sample, AtomicReference<Color> picker)
+	{
+		if (!sample.isPreview() || !clearRequested && (scene != null && !scene.getModel().isPreview()
+			|| queue.stream().anyMatch(p -> !p.model.isPreview())))
+		{
+			return;
+		}
+		clear();
+		enqueue(sample);
+		colorSample = sample;
+		liveColor = picker;
+	}
+
 	private void enqueue(PopupModel m, boolean held)
 	{
-		if (clearRequested)
+		if (clearRequested || colorSample != null)
 		{
-			// A clear asked for before this enqueue (preview replacing a popup): apply it first.
+			// A real unlock or a manual preview replaces the silent sample immediately.
 			clearRequested = false;
+			colorSample = null;
+			liveColor = null;
+			closeRequested = false;
+			clickArea = null;
+			hovered = false;
 			queue.clear();
 			scene = null;
 		}
@@ -321,7 +349,7 @@ public class PopupOverlay extends Overlay
 				{
 					final Graphics2D g = canvas.createGraphics();
 					s.draw(g, 0, 0, t, 0);
-					Confetti.paint(g, 640, 400, m.getTier(), true, t, 1f);
+					Confetti.paint(g, 640, 400, s.getColors(), true, t, 1f);
 					g.dispose();
 				}
 			}
@@ -358,6 +386,8 @@ public class PopupOverlay extends Overlay
 			clearRequested = false;
 			queue.clear();
 			scene = null;
+			colorSample = null;
+			liveColor = null;
 			hovered = false;
 		}
 		final boolean resized = resize();
@@ -374,6 +404,8 @@ public class PopupOverlay extends Overlay
 		final int cw = client.getCanvasWidth();
 		final int ch = client.getCanvasHeight();
 		final Rectangle area = popupArea(cw, ch);
+		final boolean rebuild = dirty;
+		dirty = false;
 		if (scene == null)
 		{
 			final Pending p = queue.peekFirst();
@@ -387,7 +419,7 @@ public class PopupOverlay extends Overlay
 			queuedMillis = p.at;
 			gamePopupToCome = !p.held && !p.model.isPreview();
 			screenshotPending = p.held && !p.model.isPreview();
-			fadesWhenHit = fadesWhenHit(p.model);
+			fadesWhenHit = p.model == colorSample || fadesWhenHit(p.model);
 			hitBeforeOpen = fadesWhenHit && lastDamageMillis > 0
 				&& sceneStartMillis - lastDamageMillis <= DAMAGE_LOOKBACK_MILLIS && Combat.underAttack(client);
 			log.debug("[clog] popup on screen: {} (tick {})", p.model.getItemName(), client.getTickCount());
@@ -397,26 +429,31 @@ public class PopupOverlay extends Overlay
 			lastLocation = getPreferredLocation();
 			lastSize = getPreferredSize();
 			movedMillis = 0;
-			sounds.play(p.model.getTier());
+			if (p.model != colorSample)
+			{
+				sounds.play(p.model.getTier());
+			}
 		}
-		else if (dirty || resized || area.width != sceneCanvasW || area.height != sceneCanvasH)
+		else if (rebuild || resized || area.width != sceneCanvasW || area.height != sceneCanvasH || recolor(now))
 		{
 			scene = build(scene.getModel(), area.width, area.height);
 		}
-		dirty = false;
 
-		// Two clocks: the animation always runs (effects, confetti, the floating item never freeze). The time towards
-		// closing pauses on hover only for previews, so they can be inspected; real popups always close on time, unless
-		// they are being moved. A preview that stepped aside closes on time too: no click reaches it.
+		// The animation keeps running even while the time towards closing is paused.
 		elapsed += dt;
 		final boolean moving = beingMoved();
 		// Hit while it shows (or just before): it fades right down and every click goes to the game, for the rest of its time.
 		final boolean aside = config.fadeOnDamage() && fadesWhenHit
 			&& (hitBeforeOpen || lastFightHitMillis >= sceneStartMillis);
-		final boolean pause = (moving || hovered && !aside && scene.getModel().isPreview()) && elapsed > Scene.ENTRY && closing == 0;
+		// A live sample stays up only while its picker is open. The mouse may still be over the popup when
+		// the picker closes. Only a regular preview should wait for the player to move it away.
+		final boolean editing = liveColor != null && liveColor.get() != null;
+		final boolean inspect = colorSample == null && scene.getModel().isPreview() && hovered && elapsed > Scene.ENTRY;
+		final boolean pause = closing == 0 && (moving && elapsed > Scene.ENTRY || !aside && (editing || inspect));
 		if (!pause)
 		{
-			if (shown >= config.duration())
+			final double duration = liveColor != null && !editing ? AFTER_PICKER_SECONDS : config.duration();
+			if (shown >= duration)
 			{
 				closing += dt / CLOSE_SECONDS;
 			}
@@ -435,6 +472,8 @@ public class PopupOverlay extends Overlay
 		if (closing >= 1)
 		{
 			scene = null;
+			colorSample = null;
+			liveColor = null;
 			hovered = false;
 			clickArea = null;
 			return null;
@@ -468,7 +507,7 @@ public class PopupOverlay extends Overlay
 		scene.draw(g, x, y, elapsed, closing, opacity);
 		if (config.effects() > 0 && config.confetti() && (m.isPageComplete() || m.isPet()) && Confetti.isActive(elapsed))
 		{
-			Confetti.paint(g, cw, ch, m.getTier(), m.isPet(), elapsed, (1f - (float) closing) * (menuOpen ? MENU_FADE : 1f));
+			Confetti.paint(g, cw, ch, scene.getColors(), m.isPet(), elapsed, (1f - (float) closing) * (menuOpen ? MENU_FADE : 1f));
 		}
 		// Request this frame after painting the reveal, without a tooltip even if a menu delayed it.
 		if (screenshotPending && closing == 0 && !menuOpen && scene.revealed(elapsed))
@@ -742,8 +781,25 @@ public class PopupOverlay extends Overlay
 		return view.isEmpty() ? new Rectangle(0, 0, cw, ch) : view;
 	}
 
+	/** Reuse the card during a drag. Rebuild the glow and other effect images once the colour settles. */
+	private boolean recolor(long now)
+	{
+		if (liveColor == null || now - lastRecolor < PICKER_FRAME_NANOS)
+		{
+			return false;
+		}
+		final Color c = liveColor.get();
+		if (c != null && !c.equals(scene.getColors().getPrimary()))
+		{
+			scene.previewColor(c);
+			lastRecolor = now;
+		}
+		return lastRecolor != 0 && now - lastRecolor >= PICKER_IDLE_NANOS;
+	}
+
 	private Scene build(PopupModel m, int cw, int ch)
 	{
+		lastRecolor = 0;
 		sceneCanvasW = cw;
 		sceneCanvasH = ch;
 		final PopupDesign design = design(config.design());
@@ -752,12 +808,14 @@ public class PopupOverlay extends Overlay
 		final float wanted = resizeFrom != null ? resizePercent / 100f : config.fillScreen() ? max : config.scale() / 100f;
 		maxScale = max;
 		final float scale = Math.max(0.2f, Math.min(wanted, max));
+		final Color picked = liveColor == null ? null : liveColor.get();
 		final Style style = Style.builder()
 			.bold(FontManager.getRunescapeBoldFont())
 			.plain(FontManager.getRunescapeFont())
 			.small(FontManager.getRunescapeSmallFont())
 			.smoothIcons(config.smoothIcons())
 			.backgroundOpacity(config.backgroundOpacity())
+			.palette(picked == null ? TierColors.from(m.getTier(), config) : TierColors.of(m.getTier(), picked))
 			.build();
 		return new Scene(design, m, style, scale, config.effects() / 100f, !config.animateReveal());
 	}

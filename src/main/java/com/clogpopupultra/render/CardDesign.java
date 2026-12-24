@@ -1,6 +1,5 @@
 package com.clogpopupultra.render;
 
-import com.clogpopupultra.RarityTier;
 import com.clogpopupultra.model.PopupModel;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -89,7 +88,7 @@ public class CardDesign implements PopupDesign
 	@Override
 	public void paint(Graphics2D g, PopupModel m, Style s)
 	{
-		final RarityTier t = m.getTier();
+		final TierColors t = s.colors(m.getTier());
 		final Color accent = t.getPrimary();
 		final Color shine = Gfx.lighter(accent, 0.65f);
 		final float bg = s.getBackgroundOpacity() / 100f;
@@ -127,7 +126,7 @@ public class CardDesign implements PopupDesign
 		final String no = number(m);
 		if (no != null)
 		{
-			Gfx.textRight(g, no, IN + IW - 10, ART_Y + 22, f, accent);
+			Gfx.textRight(g, no, IN + IW - 10, ART_Y + 22, f, t.getText());
 		}
 
 		// Tier and source.
@@ -138,7 +137,7 @@ public class CardDesign implements PopupDesign
 		g.draw(Gfx.round(IN + 0.5, TIER_Y + 0.5, IW - 1, 27, 4));
 		g.setColor(accent);
 		g.fill(new Ellipse2D.Double(IN + 10, TIER_Y + 10, 8, 8));
-		final int tw = Gfx.spaced(g, t.getLabel().toUpperCase(), IN + 26, TIER_Y + 20, f, accent, 1);
+		final int tw = Gfx.spaced(g, t.getLabel().toUpperCase(), IN + 26, TIER_Y + 20, f, t.getText(), 1);
 		final String src = Parts.sourceLine(m);
 		final int room = IW - 26 - tw - 20;
 		Gfx.textRight(g, Gfx.fitText(g, src, f, room), IN + IW - 10, TIER_Y + 20, f, MUTED);
@@ -151,7 +150,7 @@ public class CardDesign implements PopupDesign
 			final int lw = Gfx.width(g, row[0], f) + 12;
 			final Color vc = "luck".equals(row[2]) ? Parts.luckColor(m)
 				: "gp".equals(row[2]) ? Parts.valueColor(m.getValue())
-				: "pet".equals(row[2]) ? RarityTier.PET.getPrimary() : CREAM;
+				: "pet".equals(row[2]) ? t.getText() : CREAM;
 			Gfx.textRight(g, Gfx.fitText(g, row[1], f, IW - 8 - lw), IN + IW - 4, y, f, vc);
 			y += ROW_H;
 		}
@@ -192,7 +191,7 @@ public class CardDesign implements PopupDesign
 			final PopupModel.PageSlot slot = slots.get(i);
 			if (slot.getItemId() == m.getItemId())
 			{
-				g.setColor(accent);
+				g.setColor(t.getGlow());
 				g.draw(Gfx.round(r.x - 0.5, r.y - 0.5, r.width + 1, r.height + 1, 3.5));
 			}
 			Parts.slotIcon(g, m, slot, (int) r.getCenterX(), (int) r.getCenterY(), 21, 19);

@@ -1,6 +1,5 @@
 package com.clogpopupultra.render;
 
-import com.clogpopupultra.RarityTier;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.GradientPaint;
@@ -23,7 +22,7 @@ import java.awt.image.BufferedImage;
  */
 public final class GrandEffects
 {
-	private final RarityTier tier;
+	private final TierColors colors;
 	private final float intensity;
 	private final int r;
 	private final BufferedImage outerRing;
@@ -34,17 +33,17 @@ public final class GrandEffects
 	private final BufferedImage flash;
 	private final BufferedImage streak;
 
-	public GrandEffects(RarityTier tier, float intensity, int iconRadius)
+	public GrandEffects(TierColors colors, float intensity, int iconRadius)
 	{
-		this.tier = tier;
+		this.colors = colors;
 		this.intensity = intensity;
 		this.r = Math.max(20, iconRadius);
-		final Color c = tier.getPrimary();
+		final Color c = colors.getGlow();
 		outerRing = ring(c, (int) (r * 1.12), 36, true);
 		innerRing = ring(c, (int) (r * 0.84), 12, false);
 		pillar = pillar(c, (int) (r * 2.4), (int) (r * 2.6));
 		aurora = blob(c, r * 3);
-		aurora2 = blob(Color.getHSBColor(hue(c) + 0.08f, 0.6f, 1f), (int) (r * 2.4));
+		aurora2 = blob(colors.isCustom() ? Gfx.lighter(c, 0.3f) : Color.getHSBColor(hue(c) + 0.08f, 0.6f, 1f), (int) (r * 2.4));
 		flash = blob(Color.WHITE, (int) (r * 1.6));
 		streak = streak(Gfx.lighter(c, 0.5f), r * 7, Math.max(6, r / 10));
 	}
@@ -146,7 +145,7 @@ public final class GrandEffects
 				final double life = Math.sin(Math.PI * p);
 				final double size = (1.2 + hash(i * 3 + 3) * 2.2) * (r / 90.0);
 				Gfx.composite(gg, (float) (alpha * intensity * life * 0.8 * Math.min(1, t / 1.0)));
-				gg.setColor(i % 4 == 0 ? Color.WHITE : Gfx.lighter(tier.getPrimary(), 0.45f));
+				gg.setColor(i % 4 == 0 ? Color.WHITE : Gfx.lighter(colors.getGlow(), 0.45f));
 				gg.fill(new Ellipse2D.Double(x - size, y - size, size * 2, size * 2));
 			}
 		}
