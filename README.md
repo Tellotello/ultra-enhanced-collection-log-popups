@@ -1,55 +1,66 @@
 # Ultra Enhanced Collection Log Popups
 
-A huge, detailed, animated popup for every new collection log slot.
+Celebrate each new collection log slot with a popup showing the item, your kill count and your progress on the page.
 
-An independent plugin: it is not affiliated with, and shares no code with, Collection Log Popup Enhanced.
+**Try it without a drop.** Open the plugin settings in RuneLite, expand **Look** and choose a tier under
+**Show a preview**. Hover over the preview to pause it and inspect the slots, drop rate and luck chart.
 
-- **Six designs**: *Game style* (the default: a window like the game's own collection log, with the facts and the
-  page's slots), *Grand showcase* (a stage: the item floating over a pedestal inside a turning rune circle, the kill
-  count and GE value as the headline), *Grand showcase (classic)* (the first showcase layout, with the drop and the
-  page in panels either side of the item), *Collectible card* (a trading card with a foil border in the tier's colours),
-  *Banner* (a compact card with the page's slots) and *Plaque* (a slim minimal bar). Hover any of them for the details.
-- **Kill count** at the moment of the drop, front and centre.
-- **The drop**: its rate, how lucky you were (luck meter, the share of players who'd have it by your kill count, a
-  curve to hover over), kills early or past the rate, and kills since your last slot from that page.
-- **The page**: every slot on the item's log page with the new one glowing, and your progress on it (a ? until the plugin
-  has seen that page in your log, or knows every slot you have on that tab).
-- **Milestones**: your progress on the whole collection log and on the tab.
-- **This trip**: kills and time since you started on this boss this session, from the second kill on. Raids count from
-  the start of your first one.
-- **Personal records**: celebrates a new rarest slot (by drop rate; clue rewards and guaranteed drops don't count).
-- **Rarity tiers** (Common, Uncommon, Rare, Very rare, Legendary, Pet) by GE value (drop rate for untradeables) by default, or
-  by drop rate, value or both, with every threshold editable. Each tier has its own colours, glow, light rays, sparkles and sound.
-  In the default mode, milestones such as the Infernal cape, Dizana's quiver and both raid dusts get a Legendary
-  celebration. The Fire cape and Menaphite ornament kit get at least Very rare. Drop rates and luck stay the same.
-- **Colours** lets you customise each tier across all six designs. Choose a tier in **Live editor** to watch a silent
-  preview as you drag. Close the picker to save. The preview fades a second later.
-  Reopen settings to refresh its swatch. Clicking a swatch directly previews the colour when you close the picker.
-  Right-click a setting to reset it.
-- **Flair**: a soft cinematic vignette for the biggest drops, confetti for completed pages and pets. Effects at
-  0 stops all motion, for anyone sensitive to it: the popup just appears, still, and fades out.
-- **Hover** the popup to read details about slots, the rate and the luck curve (previews also pause).
-- **Click** the popup to close it early. Clicks anywhere else go to the game as usual. So do clicks on the popup in its
-  first 2 seconds or so, until RuneLite and Dink have taken their screenshots of it, unless something is attacking you:
-  then it closes right away. If you're hit in a fight
-  while it shows (something is still attacking you), it fades right down and every click goes to the game. A dead
-  boss's last hits, poison and venom don't count, and raid slots never fade (turn off **Fade when hit** to keep it
-  as it is).
-- **No spoilers in Chambers of Xeric**: the raid announces drops before you open the chest, so the popup waits until you
-  do, and chat shows ??? instead of the item. If RuneLite's Screenshot plugin and **Screenshot collection log entries**
-  are both on, you also get a second image in **Collection Log** with the revealed popup. The original stays in place.
-  Turn off **Hide Chambers drops** to see everything right away.
-- **Move it** like any RuneLite overlay: show a preview, hold Alt and drag it where you want it, or drag an edge to
-  resize it. Alt + right-click puts it back where the **Position** setting has it: inside the game view, so off the
-  inventory and tabs in fixed mode and in layouts like Fixed Resizable Hybrid's.
-- **Size**: 75% by default, which suits most clients; small labels switch to the game's own small font so they stay
-  sharp. 100%, 200% and 300% use the game fonts' exact sizes. Scale it up freely (no cap but your game window), or
-  turn on **Fill screen**.
-- **Your own sounds**: pick *Custom WAV file...* as any tier's sound and choose a WAV file. MP3s don't work; convert them
-  to WAV first. The first 30 seconds are copied to the plugin's folder,
-  `.runelite/plugin-data/ultra-enhanced-collection-log-popups`. **Your WAV files** lists which file each tier plays.
+## Choose a design
 
-Use **Show a preview** in the settings to see any tier without waiting for a drop.
+| Design | What you'll see |
+| --- | --- |
+| **Game style** (default) | A window like the in-game collection log, with the new item and its page of slots. |
+| **Grand showcase** | The item floats above a pedestal inside a rotating rune circle, with your kill count and GE value below. |
+| **Grand showcase (classic)** | The item sits between two panels showing drop details and page progress. |
+| **Collectible card** | A trading card with a foil border in the item's rarity colour. |
+| **Banner** | A compact popup with a row of slots from the page. |
+| **Plaque** | A slim bar that leaves most of the game visible. |
+
+## Controls
+
+- **Move or resize** a preview with **Alt + drag**. Drag an edge to resize or the middle to move.
+- **Alt + right-click** restores your **Position** setting. The popup centres on the game view in fixed mode and Fixed Resizable Hybrid.
+- **Scale** starts at 75%. Try 100%, 200% or 300% for sharp game fonts, or use **Fill screen**.
+- **Left-click** to close. For about two seconds, clicks pass through to the game so RuneLite and Dink can take screenshots.
+  If something is attacking you, you can close the popup right away.
+- **Fade when hit** dims the popup when you take damage in a fight and lets clicks through.
+  Raid slots, poison, venom and a dead boss's final hit are exempt.
+
+## Customise the celebration
+
+- Find **Colours** at the bottom of settings. Choose a tier in **Live editor** for a silent preview as you drag.
+  Close the picker to save. The preview fades a second later. Reopen settings to refresh the swatch.
+  You can also click a swatch to pick a colour directly or right-click the setting to reset it.
+- Under **Sounds**, choose a sound for each tier. Select **Custom WAV file...** to use your own.
+  Convert MP3s to WAV first. The plugin copies up to 30 seconds to `.runelite/plugin-data/ultra-enhanced-collection-log-popups`.
+  **Your WAV files** lists the file each tier uses.
+- **Flair** controls glow, light rays, sparkles, cinematic dimming and confetti for pets and completed pages.
+  Set **Effects** to 0 for a still popup that simply fades out.
+
+### Rarity tiers
+
+The six tiers are **Common**, **Uncommon**, **Rare**, **Very rare**, **Legendary** and **Pet**.
+By default, the plugin uses GE value for tradeable items and drop rate for untradeables. Under **Rarity tiers**,
+you can change the thresholds or use drop rate, value or the rarer of the two.
+
+In the default mode, the Infernal cape, Dizana's quiver and both raid dusts get a Legendary celebration.
+The Fire cape and Menaphite ornament kit get at least Very rare. These upgrades leave the drop rate and luck calculation unchanged.
+
+## Read your popup
+
+- **Luck** estimates the percentage of players who would have the item by your kill count at the displayed drop rate.
+- **Progress** highlights your new slot and tracks the page, tab and full log. Seeing `?` on a page?
+  Open your collection log and click **Search** once so the plugin can learn which slots you already have.
+- **Trip stats** show your time and kills from the second kill onwards. Raid trips start with your first raid.
+  You can also see how many kills you went between new slots on the same page.
+- **Personal records** celebrate your rarest drop so far. Clue rewards and guaranteed drops are excluded.
+
+## Chambers of Xeric
+
+- **Hide Chambers drops** shows `???` in chat and delays the popup until you open the chest or leave the raid.
+  Turn it off to see the drop when Olm dies.
+- Enable **Screenshot collection log entries** in RuneLite's **Screenshot** plugin to save a second image
+  in **Collection Log** when you open the chest. You keep the original screenshot too.
 
 ## How it works
 
@@ -57,34 +68,30 @@ Use **Show a preview** in the settings to see any tier without waiting for a dro
   popup, so it works with either game setting on.
 - The structure of the collection log (tabs, pages and items) is read from the game cache, so new content works on
   release day. Kill counts come from the game's chat messages; log and tab totals from the game's own counters.
-- Which slots you already own is only known to the client while the collection log is open. The plugin remembers what
-  it sees each time you open the log (open it and click Search once to see everything), plus every new slot it
-  detects. A page it hasn't seen shows ? instead of a count, without "obtained" shading, unless the plugin knows as many
-  slots on that tab as the game counts there.
+- The plugin remembers the pages you open and every new slot you unlock. For pages it hasn't seen, it shows
+  `?` and skips the slot shading until it can account for every item you've obtained on that tab.
 - Drop rates come from a table bundled with the plugin, generated from the
   [Old School RuneScape Wiki](https://oldschool.runescape.wiki/) drop tables (CC BY-NC-SA 3.0). When several monsters drop an
-  item, the rate is that of the monster whose loot just came, or the range over all of them.
-- Raid uniques show a chance per raid: the wiki's share of purples times your chance of a purple. Chambers of Xeric uses
-  your team's points for the purple and your share of them for who gets it, and says what it holds for ("at 190k points").
-  Tombs of Amascut uses your raid level and about 20,000 points; Theatre of Blood assumes a four-player team. Estimates are
-  marked "~". Luck takes every raid so far to be like this one: the plugin doesn't know the points or levels of the raids
-  before. Hover the rate to see how it was worked out. Other raid rewards
-  (ornament kits, dust, jewels, Lil' Zik) show the wiki's chance per completion.
+  item, the popup shows the rate for the monster you killed, or a range if the source is unclear.
+- For raid uniques, the plugin multiplies your chance of getting a purple by the item's share of the purple table.
+  In **Chambers of Xeric**, team points determine the purple roll and your share of the points determines your chance
+  of receiving it. **Tombs of Amascut** uses your raid level and about 20,000 points. **Theatre of Blood** assumes a
+  four-player team. A `~` marks an estimate. Hover over the rate for the calculation.
+- **Raid luck** assumes the same odds on every run. The plugin doesn't track past points or raid levels.
+  Other rewards such as ornament kits, dust, jewels and Lil' Zik use the wiki's rate per completion.
 - Fortis Colosseum rewards show the chance per full run: the chest rolls after every wave, so all twelve waves'
   rolls are combined. The count is your Sol Heredit kill count.
 - Doom of Mokhaiotl uniques show the chance across the delve levels your run cleared, read from the game's
   "Delve level" lines: every level rolls, at better odds the deeper it is.
 - Nothing is sent over the network.
 
-### Other plugins
+### Screenshots and other plugins
 
-The game's chat line, notification script and notification text are left untouched; only the drawing of the game's
-small popup is hidden while this popup is on screen (optional). Plugins that react to new slots, such as Dink or
-Discord loot loggers, and the core Screenshot plugin keep working as before.
+- **Hide the game's popup** leaves chat messages and notifications available to Dink and other loot loggers.
+- By default the popup shows the full item name and numbers immediately. With **Type-in reveal** on,
+  screenshots may catch the text halfway through the animation.
 
-Those plugins grab the very next frame when a slot arrives. The popup is built in the same game tick, ahead of them,
-and its first frame is already complete (only the light effects animate in), so their screenshots show the whole
-popup. Turning on **Type-in reveal** animates the text and numbers instead, which screenshots may catch half-way.
+This is an independent plugin. It has no affiliation with Collection Log Popup Enhanced and shares no code with it.
 
 ## Credits
 
